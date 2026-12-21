@@ -32,8 +32,8 @@ import net.minecraft.client.Minecraft;
 /** With Auto Update on, downloads a newer release from GitHub and swaps the jar once the game has closed. */
 final class Updater {
 	private static final String ID = "packed-ice-miner";
-	private static final String LATEST = "https://api.github.com/repos/untorn/Packed-ice-miner/releases/latest";
-	private static final String DOWNLOADS = "https://github.com/untorn/Packed-ice-miner/releases/download/";
+	static final String LATEST = "https://api.github.com/repos/untorn/Packed-ice-miner/releases/latest";
+	static final String DOWNLOADS = "https://github.com/untorn/Packed-ice-miner/releases/download/";
 	private static final int MAX_SIZE = 32 << 20;
 
 	/** A checked download waiting next to the current jar; Fabric ignores it until it ends in .jar. */
