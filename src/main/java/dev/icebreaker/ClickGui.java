@@ -239,7 +239,9 @@ public class ClickGui extends Screen {
 			new Slider("Speed", 0, 5, 0.1, config.menuGradientSpeed, v -> config.menuGradientSpeed = v)));
 		general.add(List.of(
 			new Choice("Behind the menu", Config.BACKGROUNDS, () -> config.menuBackground, v -> config.menuBackground = v),
-			new Toggle("Holiday Effects", () -> config.menuSnow, () -> config.menuSnow = !config.menuSnow)));
+			new Toggle("Holiday Effects", () -> config.menuSnow, () -> config.menuSnow = !config.menuSnow),
+			new Toggle("Home Screen", () -> config.homeScreen, () -> config.homeScreen = !config.homeScreen),
+			new Toggle("Restyle Menus", () -> config.menuRestyle, () -> config.menuRestyle = !config.menuRestyle)));
 		theme = theme();
 	}
 
