@@ -41,6 +41,7 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (Boolean.getBoolean("bench")) { dev.icebreaker.PerfBench.run(context); return; }
 		checkAimMath();
 		Config.instance = new Config();
 		Config.instance.silentAim = true;
