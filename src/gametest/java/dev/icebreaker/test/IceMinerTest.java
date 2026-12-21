@@ -368,12 +368,37 @@ public class IceMinerTest implements FabricClientGameTest {
 		clickMenu(context, 32, 263, 0);
 		clickMenu(context, 200, 100, 0);
 		check(Config.instance.blockOutline, "Block Outline turns on from the Visuals tab");
-		int[][] cards = {{200, 100}, {510, 100}, {200, 168}, {510, 168}, {200, 236}, {510, 236}, {200, 304}, {510, 304}};
+		int[][] cards = {{200, 100}, {510, 100}, {200, 168}, {510, 168}, {200, 236}, {510, 236}, {200, 304}, {510, 304}, {200, 372}};
 		for (int i = 0; i < cards.length; i++) {
 			clickMenu(context, cards[i][0], cards[i][1], 1);
 			context.waitTicks(12);
 			context.takeScreenshot("visual-page-" + i);
 		}
+		clickMenu(context, 200, 372, 0);
+		check(!Config.instance.iosLook, "iOS Look turns off from its card");
+		context.waitTicks(12);
+		context.takeScreenshot("classic-visuals");
+		clickMenu(context, 200, 100, 1);
+		context.waitTicks(12);
+		context.takeScreenshot("classic-page");
+		clickMenu(context, 200, 100, 1);
+		clickMenu(context, 32, 351, 0);
+		context.waitTicks(20);
+		context.takeScreenshot("classic-settings");
+		context.runOnClient(mc -> {
+			Config.instance.menuTheme = 9;
+			Config.instance.menuBend = true;
+		});
+		context.waitTicks(12);
+		context.takeScreenshot("classic-holiday");
+		context.runOnClient(mc -> {
+			Config.instance.menuTheme = 0;
+			Config.instance.menuBend = false;
+		});
+		clickMenu(context, 32, 263, 0);
+		context.waitTicks(12);
+		clickMenu(context, 200, 372, 0);
+		check(Config.instance.iosLook, "iOS Look turns back on");
 		clickMenu(context, 32, 351, 0);
 		context.waitTicks(20);
 		context.takeScreenshot("settings");

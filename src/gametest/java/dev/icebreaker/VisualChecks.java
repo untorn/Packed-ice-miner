@@ -59,6 +59,12 @@ public final class VisualChecks {
 		context.getInput().releaseKey(GLFW.GLFW_KEY_D);
 		check(context.computeOnClient(mc -> Visuals.trail()) > 5, "trail follows the player");
 		check(context.computeOnClient(mc -> Visuals.hides(Config.instance.hideFire)), "No Render hides fire");
+		context.runOnClient(mc -> {
+			Config.instance.iosLook = false;
+			Hud.notify("Classic look", Hud.ON);
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("classic-notification");
 		server.runCommand("setblock 0 102 -2 air");
 		server.runCommand("tp @a 0.5 101 0.5 180 35");
 		context.runOnClient(mc -> {

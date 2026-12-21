@@ -10,13 +10,24 @@ final class IceUi {
 	static final int[] ACCENTS = {0xBE64E1, 0x5CA0F5, 16747403, 10521599, 9961355, 14671839, 0x60FFC6, 0xD844EA, -1005227, -12594580, -33393, -7350017};
 	static final int[] BACKS = {-16119286, 0x141720, -1726280692, -1726672860, -1726996979, -1728053248, -1726797010, -1725690581, -11916779, -15912416, -11400168, -15784126};
 	static final int MUTED = -7698791;
-	/** Corner radius of windows and of the cards inside them. */
-	static final int WINDOW = 30, CARD = 18;
 
 	/** Theme drawn right now while one theme wipes over another, or -1 for the chosen one. */
 	static int shown = -1;
 
 	private IceUi() {
+	}
+
+	/** Whether the iOS look is on instead of the classic one. */
+	static boolean ios() {
+		return Config.instance.iosLook;
+	}
+
+	static int windowRadius() {
+		return ios() ? 30 : 12;
+	}
+
+	static int cardRadius() {
+		return ios() ? 18 : 12;
 	}
 
 	static int theme() {
@@ -44,7 +55,7 @@ final class IceUi {
 	}
 
 	static void panel(GuiGraphics g, float x, float y, float w, float h, int color, int edge, float opacity) {
-		float r = Math.min(CARD, h / 2);
+		float r = Math.min(cardRadius(), h / 2);
 		MenuDraw.shadow(g, x, y, w, h, r, 10, fade(0x26000000, opacity));
 		MenuDraw.shape(g, x, y, w, h, r, false, fade(color, opacity));
 		MenuDraw.shape(g, x, y, w, h, r, true, fade(edge, opacity));

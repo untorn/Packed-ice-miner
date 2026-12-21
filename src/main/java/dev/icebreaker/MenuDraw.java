@@ -223,7 +223,9 @@ final class MenuDraw {
 			float x0 = x <= sx ? sx - pad : x, y0 = y <= sy ? sy - pad : y;
 			float x1 = x + w >= sx + sw ? sx + sw + pad : x + w, y1 = y + h >= sy + sh ? sy + sh + pad : y + h;
 			float radius = Math.round(256 * Math.min(0.5F, r / Math.min(sw, sh)));
-			if (pipeline == GLASS && Config.instance.menuBend) radius += 256;
+			if (pipeline == GLASS && Config.instance.menuBend) radius += IceUi.ios() ? 256 : -256;
+			// The shaders draw the classic look for negative values.
+			if (!IceUi.ios()) radius -= 129;
 			for (float value : new float[] {x0, y0, x1, y1, radius + (x0 - sx + pad) / (sw + 2 * pad), mode + (y0 - sy + pad) / (sh + 2 * pad),
 				radius + (x1 - sx + pad) / (sw + 2 * pad), mode + (y1 - sy + pad) / (sh + 2 * pad)}) corners.add(value);
 			colors.add(topLeft);

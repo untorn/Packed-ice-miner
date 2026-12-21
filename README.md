@@ -25,7 +25,7 @@ A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice wit
 | Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD |
 | Movement | Freecam, FreeLook, Spectate |
 | Render | Farm Mode, No Render |
-| Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat |
+| Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, iOS Look |
 
 There are also 12 menu themes and profiles that save every setting. You can copy one module's settings, or all of them, to the clipboard and paste them back in to share a setup.
 

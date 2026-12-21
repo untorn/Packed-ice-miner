@@ -27,7 +27,7 @@ public class Config {
 	static final String FORMAT = "icebreaker-config-2";
 	static final String MODULE_FORMAT = "icebreaker-module-config-1";
 	static final String[] MODULES = {"ice_miner", "freecam", "free_look", "auto_walk", "render", "block_lists", "hud",
-		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "menu"};
+		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "menu"};
 	static final String[] MODES = {"Packed ice", "Packed + ice", "Every extra", "Whitelist only", "Ice only"};
 	static final String[] STYLES = {"Relaxed", "Direct", "Careful"};
 	static final String[] REDSTONE = {"Show", "No Dust", "Hide All"};
@@ -230,6 +230,7 @@ public class Config {
 	public int fogColor = 0xFFC0CB;
 	public int fogStart = 24;
 	public int fogEnd = 160;
+	public boolean iosLook = true;
 	public boolean farmMode;
 	public boolean farmTnt = true;
 	public boolean farmItems = true;
@@ -332,6 +333,7 @@ public class Config {
 			"through_walls=spectateWalls", "control_my_player=spectateControl", "key=@spectate"},
 		{"enabled=farmMode", "tnt=farmTnt", "dropped_items=farmItems", "explosions=farmExplosions", "block_particles=farmBlocks",
 			"show_items_within=farmItemRange", "xp_orbs=farmXp", "falling_blocks=farmFalling", "notes=farmNotes", "pistons=farmPistons", "sounds=farmSounds", "sound_limit=farmSoundLimit", "redstone=farmRedstone", "key=@farm"},
+		{"enabled=iosLook"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground"},

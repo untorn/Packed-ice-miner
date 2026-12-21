@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 
 /** Snow, lights and decorations for the four holiday themes, in menu units with the window at 0, 0. */
 final class Holiday {
-	private static final float W = 800, H = 504, R = IceUi.WINDOW;
+	private static final float W = 800, H = 504;
 	private static final int SNOW = -722690, SNOW_SHADE = -5653288, GOLD = -14006, RED = -2084022, ICE = -853761;
 	/** Per theme: wash top, wash bottom, accent, rail, and two aurora colors. */
 	private static final int[][] PALETTES = {
@@ -108,9 +108,9 @@ final class Holiday {
 	/** Color, light and aurora over the empty window. */
 	static void wash(GuiGraphics g, float a) {
 		int[] p = palette();
-		new Batch(g).gradient(0, 0, W, H, R, fade(mix(p[0], -1, 0.06F), 0.52F * a), fade(mix(p[0], p[1], 0.35F), 0.52F * a),
+		new Batch(g).gradient(0, 0, W, H, IceUi.windowRadius(), fade(mix(p[0], -1, 0.06F), 0.52F * a), fade(mix(p[0], p[1], 0.35F), 0.52F * a),
 			fade(mix(p[1], 0xff000000, 0.12F), 0.58F * a), fade(mix(p[0], p[1], 0.65F), 0.56F * a)).draw(g);
-		if (gingerbread()) MenuDraw.cookie(g, 0, 0, W, H, R, fade(-1, 0.4F * a));
+		if (gingerbread()) MenuDraw.cookie(g, 0, 0, W, H, IceUi.windowRadius(), fade(-1, 0.4F * a));
 		Batch b = new Batch(g);
 		int glow = fade(mix(p[2], -1, 0.4F), 0.1F * a), clear = glow & 0xffffff;
 		inWindow(b, 0, 0, W / 2, 90, clear, glow, clear, clear);
@@ -134,11 +134,11 @@ final class Holiday {
 	}
 
 	private static void inWindow(Batch b, float x, float y, float w, float h, int topLeft, int topRight, int bottomRight, int bottomLeft) {
-		b.part(x, y, w, h, 0, 0, W, H, R, 0, topLeft, topRight, bottomRight, bottomLeft);
+		b.part(x, y, w, h, 0, 0, W, H, IceUi.windowRadius(), 0, topLeft, topRight, bottomRight, bottomLeft);
 	}
 
 	static void card(GuiGraphics g, float x, float y, float w, float h, float a) {
-		float R = Math.min(IceUi.CARD, h / 2);
+		float R = Math.min(IceUi.cardRadius(), h / 2);
 		int[] p = palette();
 		int top = fade(mix(mix(p[0], p[1], Mth.clamp(y / H, 0, 1)), -1, 0.07F), 0.72F * a);
 		int bottom = fade(mix(mix(p[0], p[1], Mth.clamp((y + h) / H, 0, 1)), 0xff000000, 0.1F), 0.75F * a);
@@ -156,7 +156,7 @@ final class Holiday {
 
 	private static void frostSmall(Batch b, float cx, float cy, int dx, float x, float y, float w, float h, float a) {
 		int strong = fade(-1510145, 0.24F * a), none = strong & 0xffffff;
-		b.part(dx > 0 ? cx : cx - 30, cy, 30, 30, x, y, w, h, IceUi.CARD, 0, dx > 0 ? strong : none, dx > 0 ? none : strong, none, none);
+		b.part(dx > 0 ? cx : cx - 30, cy, 30, 30, x, y, w, h, IceUi.cardRadius(), 0, dx > 0 ? strong : none, dx > 0 ? none : strong, none, none);
 		for (int i = 0; i < 4; i++) dot(b, cx + dx * (3 + i * 4.5F), cy + 2 + i % 2 * 2.5F, (0.9F + i % 3 * 0.4F) / 2, fade(-1, 0.55F * a));
 		snowflake(b, cx + dx * 9, cy + 9, 3.2F, 0, 0.35F * a);
 	}
@@ -219,11 +219,12 @@ final class Holiday {
 	/** Gingerbread gets piped icing with candy, the others a line that changes color. */
 	private static void border(Batch b, float x, float w, float a) {
 		if (!gingerbread()) {
-			b.outline(x, 0, w, H, fade(borderColor(), 0.55F * a), R);
+			b.outline(x, 0, w, H, fade(borderColor(), 0.55F * a), IceUi.windowRadius());
 			return;
 		}
+		int R = IceUi.windowRadius();
 		float left = x + 4, right = x + w - 4, bottom = H - 4, gap = 1.9F;
-		int bottomDots = (int) ((right - left - 2 * R) / gap), sideDots = (int) ((bottom - 4 - 2 * R) / gap), cornerDots = 21;
+		int bottomDots = (int) ((right - left - 2 * R) / gap), sideDots = (int) ((bottom - 4 - 2 * R) / gap), cornerDots = IceUi.ios() ? 21 : 11;
 		int total = bottomDots + 2 * sideDots + 2 * cornerDots;
 		for (int pass = 0; pass < 2; pass++) {
 			for (int i = 0; i < total; i += pass == 0 ? 1 : 23) {
@@ -237,7 +238,7 @@ final class Holiday {
 					py = 4 + R + k % sideDots * gap;
 				} else {
 					int k = i - bottomDots - 2 * sideDots;
-					double angle = Math.PI / 2 * (1 + (k < cornerDots ? 1 : -1) * (k % cornerDots / 20.0));
+					double angle = Math.PI / 2 * (1 + (k < cornerDots ? 1 : -1) * (k % cornerDots / (cornerDots - 1.0)));
 					px = (k < cornerDots ? left + R : right - R) + cos(angle) * R;
 					py = bottom - R + sin(angle) * R;
 				}
