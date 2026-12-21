@@ -68,7 +68,7 @@ public final class MenuDraw {
 
 	private static RenderPipeline.Builder blurPipeline(String name, String shader) {
 		return RenderPipeline.builder().withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
-			.withVertexShader("core/screenquad").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
+			.withVertexShader("core/screenquad").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/" + shader))
 			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 			.withColorTargetState(ColorTargetState.DEFAULT).withPrimitiveTopology(PrimitiveTopology.TRIANGLES);
 	}
