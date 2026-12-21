@@ -71,9 +71,10 @@ tasks.named('build') {
 			merge.ok
 		}
 		def outputs = new java.util.concurrent.ConcurrentHashMap()
-		ports.collect {
-			def port = file("../packed-ice-miner-${it}")
-			Thread.start { outputs[it] = runIn(port, "${port}/gradlew.bat".toString(), 'build', '--no-daemon', '--console=plain').output }
+		ports.collect { mc ->
+			def port = file("../packed-ice-miner-${mc}")
+			// Named, because inside the thread's closure "it" is that closure's own, empty argument.
+			Thread.start { outputs[mc] = runIn(port, "${port}/gradlew.bat".toString(), 'build', '--no-daemon', '--console=plain').output }
 		}*.join()
 		ports.each {
 			if (outputs[it]?.contains("Added the Minecraft ${it} jar")) logger.lifecycle("Added the Minecraft ${it} jar to release ${version}")
