@@ -83,6 +83,10 @@ public class ClickGui extends Screen {
 	private static final int GRID_ROWS = 6;
 	private static final String[] DECOR = {"gingerbread", "tree", "candycane", "igloo"};
 	private static final String[] ICONS = {"\uea1f", "\uea0e", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
+	private static final String[] APP_ICONS = {"\uea1f", "\uea0f", "\uea1d", "\uea18", "\uea17", "\uea05", "\uea06", "\uea11", "\uea1a",
+		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14"};
+	private static final int[] APP_COLORS = {0x0A84FF, 0x5E5CE6, 0x30B0C7, 0x30C050, 0xFF9500, 0xFF453A, 0xAF52DE, 0xFF375F, 0x00B8A9,
+		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84};
 	private record Region(float x, float y, float w, float h, int button, Runnable action) {
 		boolean contains(float mx, float my) {
 			return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -117,7 +121,7 @@ public class ClickGui extends Screen {
 	private long lastTickSound;
 	private long frame, transitionStarted, entranceStarted, resetUntil, pasteUntil, noteUntil;
 	private String note = "";
-	private float unit, ox, oy, mx, my, dt, alpha, opacity, transitionFrom, paneX, dragTrack;
+	private float unit, ox, oy, mx, my, dt, alpha, opacity, transitionFrom, paneX, dragTrack, popHeight;
 	private int category, moduleRow, page = -1, theme, accent, background, muted = MUTED, faint = -9276551;
 	private boolean closing, movingHud, dragging, searching, selectAll;
 	private List<Hud.Box> hudBoxes;
@@ -676,10 +680,11 @@ public class ClickGui extends Screen {
 
 	/** Frosted panel in the theme color; colors with their own alpha keep it as their tint. */
 	private void panel(GuiGraphics g, float x, float y, float w, float h, int color, int edge) {
-		shadow(g, x, y, w, h, 12, 10, fade(0x26000000));
-		surface(g, x, y, w, h, 12, color);
+		float r = h > 480 ? IceUi.WINDOW : Math.min(IceUi.CARD, h / 2);
+		shadow(g, x, y, w, h, r, 10, fade(0x26000000));
+		surface(g, x, y, w, h, r, color);
 		if (Holiday.active() && w < 800 && color >>> 24 == 255) Holiday.card(g, x, y, w, h, opacity);
-		shape(g, x, y, w, h, 12, true, fade(edge));
+		shape(g, x, y, w, h, r, true, fade(edge));
 	}
 
 	private void surface(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
@@ -756,9 +761,28 @@ public class ClickGui extends Screen {
 		regions.add(new Region(x, top, w, Math.min(y + h, clipBottom) - top, button, action));
 	}
 
+	private void knob(GuiGraphics g, float x, float y, float w, float h) {
+		shadow(g, x, y + 1, w, h, h / 2, 3, fade(0x50000000));
+		rect(g, x, y, w, h, h / 2, -1);
+	}
+
+	/** Text and icons on top of the accent color; bright accents need dark ones. */
+	private int onAccent() {
+		return (accent >> 16 & 255) * 0.3F + (accent >> 8 & 255) * 0.59F + (accent & 255) * 0.11F > 170 ? 0xff1c1c1e : -1;
+	}
+
+	/** Rounded app-style icon of a module. */
+	private void appIcon(GuiGraphics g, int index, float x, float y, float size) {
+		int color = APP_COLORS[index] | 0xff000000, top = fade(ARGB.srgbLerp(0.22F, color, -1)), bottom = fade(color);
+		new Batch(g).gradient(x, y, size, size, size * 0.28F, top, top, bottom, bottom).draw(g);
+		float glyph = size * 0.58F;
+		ICON.draw(g, APP_ICONS[index], x + (size - ICON.width(APP_ICONS[index], glyph)) / 2, y + (size - glyph) / 2, glyph, fade(-1));
+	}
+
 	private void drawSwitch(GuiGraphics g, float x, float y, float on) {
-		rect(g, x, y, 34, 20, 10, ARGB.srgbLerp(on, ARGB.srgbLerp(0.18F, background, -1), accent));
-		rect(g, x + 3 + 14 * on, y + 3, 14, 14, 7, ARGB.srgbLerp(on, -7435620, -1));
+		rect(g, x, y, 34, 20, 10, ARGB.srgbLerp(on, 0x52a0a0aa, accent));
+		float stretch = 4 * Mth.sin(on * Mth.PI);
+		knob(g, x + 2 + (14 - stretch) * on, y + 2, 16 + stretch, 16);
 		if (Holiday.active() && on > 0.05F) Holiday.hat(g, x + 3 + 14 * on, y + 3, on, opacity);
 	}
 
@@ -862,6 +886,7 @@ public class ClickGui extends Screen {
 		else if (category == SETTINGS) drawSettings(g);
 		else drawPanelRows(g, elapsed);
 		drawFooterButtons(g);
+		rect(g, 330, 496, 140, 3, 1.5F, 0x60ffffff);
 		g.pose().popMatrix();
 		opacity = alpha;
 		if (page >= 0) drawPopover(g);
@@ -955,8 +980,8 @@ public class ClickGui extends Screen {
 	}
 
 	private void drawRail(GuiGraphics g) {
-		surface(g, 7, 7, 52, 490, 10, rail);
-		shape(g, 7, 7, 52, 490, 10, true, fade(0x10ffffff));
+		surface(g, 7, 7, 52, 490, 17, rail);
+		shape(g, 7, 7, 52, 490, 17, true, fade(0x10ffffff));
 		logo(g, 12, 12, 42, opacity);
 		int line = fade(0x24ffffff);
 		new Batch(g).gradient(15, 61, 18, 1, 0, 0xffffff, line, line, 0xffffff).gradient(33, 61, 18, 1, 0, line, 0xffffff, 0xffffff, line).draw(g);
@@ -964,14 +989,13 @@ public class ClickGui extends Screen {
 		rect(g, 20, 109, 24, 1, 0, 0x24ffffff);
 		int current = searching ? SEARCH : category;
 		float y = ease("rail:slide", 70 + current * 44, 13);
-		rect(g, 3, y + 9, 3, 16, 1.5F, accent);
-		rect(g, 15, y, 34, 34, 10, deep());
+		rect(g, 15, y, 34, 34, 10, accent);
 		for (int i = 0; i < ICONS.length; i++) {
 			int index = i;
 			int top = 70 + i * 44;
 			float hover = ease("rail:"+i, over(15, top, 34, 34) ? 1 : 0, 16);
 			rect(g, 15, top, 34, 34, 10, Math.round(18 * hover)<<24|0xffffff);
-			ICON.draw(g, ICONS[i], 32 - ICON.width(ICONS[i], 17) / 2, top + 8, 17, fade(ARGB.srgbLerp(ease("rail:on"+i, current == i ? 1 : 0, 10), ARGB.srgbLerp(hover * 0.8F, muted, -1777931), light())));
+			ICON.draw(g, ICONS[i], 32 - ICON.width(ICONS[i], 17) / 2, top + 8, 17, fade(ARGB.srgbLerp(ease("rail:on"+i, current == i ? 1 : 0, 10), ARGB.srgbLerp(hover * 0.8F, muted, -1777931), onAccent())));
 			click(9, top - 3, 48, 40, () -> {
 				category(index == SEARCH ? ALL : index);
 				searching = index == SEARCH;
@@ -1031,16 +1055,17 @@ public class ClickGui extends Screen {
 		float hover = ease("row:"+index, over(x, y, 341, 58) ? 1 : 0, 16);
 		float pick = ease("open:"+index, page == index ? 1 : 0, 14);
 		panel(g, x, y, 341, 58, card(), ARGB.srgbLerp(pick, 318767103, accent&0xd9ffffff));
-		rect(g, x, y, 341, 58, 12, Math.round(14 * hover) << 24 | 0xffffff);
-		text(g, NAMES[index], x + 16, y + 13, 14, -1);
+		rect(g, x, y, 341, 58, IceUi.CARD, Math.round(14 * hover) << 24 | 0xffffff);
+		appIcon(g, index, x + 12, y + 12, 34);
+		text(g, NAMES[index], x + 57, y + 13, 14, -1);
 		String found = searching && !query.isEmpty() && !matches(NAMES[index] + " " + DESC[index]) ? matchingSetting(index) : null;
-		marquee(g, found != null ? "Setting: " + found : DESC[index], x + 16, y + 34, 309, 11.5F, found != null ? accent : muted);
+		marquee(g, found != null ? "Setting: " + found : DESC[index], x + 57, y + 34, 268, 11.5F, found != null ? accent : muted);
 		for (Setting row : modules.get(index)) {
 			if (row instanceof Keybind key && key.mapping != PackedIceMiner.GUI_KEY && !key.mapping.isUnbound()) {
 				String label = key.mapping.getTranslatedKeyMessage().getString();
 				float w = Math.max(20, MEDIUM.width(label, 10.5F) + 10);
 				if (w < 120) {
-					rect(g, x + 285 - w, y + 11, w, 20, 6, 0x33000000);
+					rect(g, x + 285 - w, y + 11, w, 20, 10, 0x33000000);
 					text(g, label, x + 285 - (w + MEDIUM.width(label, 10.5F)) / 2, y + 15, 10.5F, -3882798);
 				}
 				break;
@@ -1088,8 +1113,15 @@ public class ClickGui extends Screen {
 		panel(g, x, y, 224, h, card(), 318767103);
 		BOLD.draw(g, title, x + 8, y + 11, 13.5F, fade(accent));
 		y += 34;
-		for (Setting row : rows) y += drawSetting(g, row, x + 8, y);
+		for (Setting row : rows) {
+			if (row != rows.getFirst()) separator(g, x + 8, y);
+			y += drawSetting(g, row, x + 8, y);
+		}
 		wrap(g, note, x + 8, y + 10);
+	}
+
+	private void separator(GuiGraphics g, float x, float y) {
+		rect(g, x, y - 1, 216, 1, 0, 0x14ffffff);
 	}
 
 	private void drawPopover(GuiGraphics g) {
@@ -1103,24 +1135,24 @@ public class ClickGui extends Screen {
 			return;
 		}
 		Toggle master = (Toggle)modules.get(page).getFirst();
-		rect(g, x, 16, 26, 26, 8, deep());
-		ICON.draw(g, ICONS[tab(page)], x + 6, 22, 14, fade(light()));
+		appIcon(g, page, x, 16, 26);
 		BOLD.draw(g, NAMES[page], x + 34, 20, 15, fade(-1));
 		drawSwitch(g, x + 174, 19, ease("master:"+page, master.state.getAsBoolean() ? 1 : 0, 14));
 		click(x, 15, 208, 28, () -> toggle(master));
 		marquee(g, DESC[page], x, 52, 208, 11, muted);
-		rect(g, x, 76, 208, 1, 0, 0x22ffffff);
 		List<Setting> rows = modules.get(page);
 		float scroll = ease("pop:scroll", popScroll, 12), y = 88 - scroll;
 		clipTop = 78;
 		clipBottom = 447;
 		g.enableScissor((int) paneX, 78, (int) paneX + 240, 447);
+		if (rows.size() > 1) rect(g, x - 8, y - 4, 224, popHeight + 8, 14, 0x12ffffff);
 		for (int i = 1; i < rows.size(); i++) {
 			Setting row = rows.get(i);
 			int h = row instanceof Slider ? 40 : row instanceof Choice choice && choice.fits() ? 52 : 30;
 			if (y + h > 78 && y < 447) {
 				float edge = Math.min(scroll > 0 ? (y + h - 78) / 26 : 1, scroll < popRange ? (447 - y) / 26 : 1);
 				opacity = alpha * in * Mth.clamp(in * 1.6F - i * 0.05F, 0, 1) * Mth.clamp(edge, 0, 1);
+				if (i > 1) separator(g, x, y);
 				drawSetting(g, row, x, y);
 			}
 			y += h;
@@ -1129,12 +1161,13 @@ public class ClickGui extends Screen {
 		clipTop = -1000;
 		clipBottom = 1000;
 		opacity = alpha * in;
-		popRange = Math.max(0, y + scroll - 447);
+		popHeight = y + scroll - 88;
+		popRange = Math.max(0, y + scroll - 441);
 		popScroll = Math.min(popScroll, popRange);
 		if (popRange > 0) {
 			float bar = 359 * 359 / (359 + popRange), top = 88 + (359 - bar) * scroll / popRange;
-			rect(g, x + 215, top, 3, bar, 1.5F, 0x67ffffff);
-			if (Holiday.active()) Holiday.candyBar(g, x + 215, top, 3, bar, opacity);
+			rect(g, x + 218, top, 3, bar, 1.5F, 0x67ffffff);
+			if (Holiday.active()) Holiday.candyBar(g, x + 218, top, 3, bar, opacity);
 		}
 		Hud.Notification notice = Hud.latest();
 		String hint = HINTS[page];
@@ -1182,20 +1215,19 @@ public class ClickGui extends Screen {
 		}
 		if (row instanceof Choice c && c.fits()) {
 			text(g, c.label, x, y + 2, 12.5F, -1645840);
-			rect(g, x, y + 20, 208, 26, 9, rail);
-			shape(g, x, y + 20, 208, 26, 9, true, fade(0x15ffffff));
+			rect(g, x, y + 20, 208, 26, 13, 0x3da0a0aa);
 			float w = 208F / c.options.length;
 			int now = c.value.getAsInt();
-			rect(g, x + ease("choice:"+page+":"+c.label, now, 16) * w + 2, y + 22, w - 4, 22, 7, deep());
+			rect(g, x + ease("choice:"+page+":"+c.label, now, 16) * w + 2, y + 22, w - 4, 22, 11, 0x5cffffff);
 			for (int k = 0; k < c.options.length; k++) {
 				int index = k;
 				Face face = now == k ? BOLD : MEDIUM;
-				face.draw(g, c.options[k], x + (k + 0.5F) * w - face.width(c.options[k], 12) / 2, y + 26, 12, fade(now == k ? light() : -4672314));
+				face.draw(g, c.options[k], x + (k + 0.5F) * w - face.width(c.options[k], 12) / 2, y + 26, 12, fade(now == k ? -1 : -4672314));
 				click(x + k * w, y + 20, w, 26, () -> choose(c, index));
 			}
 			return 52;
 		}
-		if (over(x, y, 208, 30)) rect(g, x - 5, y, 218, 30, 6, 0x10ffffff);
+		if (over(x, y, 208, 30)) rect(g, x - 5, y, 218, 30, 9, 0x10ffffff);
 		if (row instanceof Toggle t) {
 			text(g, t.label, x, y + 7, 12.5F, -1645840);
 			drawSwitch(g, x + 174, y + 5, ease("switch:"+page+":"+t.label, t.state.getAsBoolean() ? 1 : 0, 14));
@@ -1217,7 +1249,7 @@ public class ClickGui extends Screen {
 			click(x, y, 208, 30, a.action);
 		} else if (row instanceof ColorButton b) {
 			text(g, b.label, x, y + 7, 12.5F, -1645840);
-			rect(g, x + 179, y + 6, 29, 18, 5, b.color.getAsInt()|0xff000000);
+			rect(g, x + 188, y + 5, 20, 20, 10, b.color.getAsInt()|0xff000000);
 			click(x, y, 208, 30, () -> {
 				picker = b;
 				int rgb = b.color.getAsInt();
@@ -1233,8 +1265,8 @@ public class ClickGui extends Screen {
 		float size = Math.min(12, 95 / Math.max(1, MEDIUM.width(value, 1)));
 		float width = MEDIUM.width(value, size);
 		float box = ease("value:"+page+label, width, 16);
-		rect(g, x + 196 - box, y + 4, box + 12, 22, 7, 0x18ffffff);
-		swap(g, MEDIUM, "text:"+page+label, value, x + 202, y + 8, size, light(), 1);
+		rect(g, x + 192 - box, y + 4, box + 16, 22, 11, 0x24ffffff);
+		swap(g, MEDIUM, "text:"+page+label, value, x + 200, y + 8, size, light(), 1);
 	}
 
 	private void drawSlider(GuiGraphics g, Slider s, float x, float y, float width) {
@@ -1243,21 +1275,21 @@ public class ClickGui extends Screen {
 		if (slider == s) words.put("text:"+page+s.label, new String[] {value, null});
 		swap(g, MEDIUM, "text:"+page+s.label, value, x + width, y + 2, 12.5F, -6514514, 1);
 		float ratio = ease("fill:"+page + s.label, (float)s.value, 22);
-		rect(g, x, y + 24, width, 5, 2.5F, ARGB.srgbLerp(0.1F, rail | 0xff000000, -1));
-		rect(g, x, y + 24, 7 + (width - 14) * ratio, 5, 2.5F, accent);
-		rect(g, x + (width - 14) * ratio, y + 19.5F, 14, 14, 7, -1);
+		rect(g, x, y + 25, width, 4, 2, 0x52a0a0aa);
+		rect(g, x, y + 25, 9 + (width - 18) * ratio, 4, 2, accent);
+		knob(g, x + (width - 18) * ratio, y + 18, 18, 18);
 		if (over(x, y, width, 39)) hovered = s;
 		click(x, y + 14, width, 22, () -> {
 			slider = s;
 			sound("gui_click", 1);
-			dragTrack = x + 7;
+			dragTrack = x + 9;
 			applySlider();
 		});
 	}
 
 	private void applySlider() {
 		double before = slider.amount();
-		slider.setValue((mx - dragTrack) / 194);
+		slider.setValue((mx - dragTrack) / 190);
 		if (before != slider.amount() && frame - lastTickSound > 22000000L) {
 			sound("gui_slider", 0.9F + 0.35F * (float)slider.value);
 			lastTickSound = frame;
@@ -1265,8 +1297,7 @@ public class ClickGui extends Screen {
 	}
 
 	private void drawRuleSettings(GuiGraphics g, float x) {
-		rect(g, x, 18, 32, 32, 10, accent & 0x30ffffff);
-		ICON.draw(g, ICONS[MINER], x + 8, 26, 16, fade(accent));
+		appIcon(g, 5, x, 18, 32);
 		BOLD.draw(g, "Mining rules", x + 42, 16, 16, fade(-1));
 		text(g, config.areaMiner ? "Selected area" : config.autoWalk || config.layerMining || config.mode == 2 || config.mode == 3 ? "Schematic only" : "Nearby blocks", x + 42, 37, 11.5F, muted);
 		rect(g, x, 67, 208, 1, 0, 0x24ffffff);
@@ -1297,8 +1328,8 @@ public class ClickGui extends Screen {
 		}
 		drawSwitch(g, x + 174, 351, ease("rules:highlight", config.renderHighlights ? 1 : 0, 16));
 		click(x, 345, 208, 30, () -> config.renderHighlights = !config.renderHighlights);
-		rect(g, x, 444, 208, 38, 10, accent & (over(x, 444, 208, 38) ? 0x5affffff : 0x36ffffff));
-		BOLD.draw(g, "Done", x + 104 - BOLD.width("Done", 13) / 2, 455, 13, fade(accent));
+		rect(g, x, 444, 208, 38, 19, over(x, 444, 208, 38) ? ARGB.srgbLerp(0.15F, accent, -1) : accent);
+		BOLD.draw(g, "Done", x + 104 - BOLD.width("Done", 13) / 2, 455, 13, fade(onAccent()));
 		click(x, 444, 208, 38, this::back);
 	}
 
@@ -1340,9 +1371,9 @@ public class ClickGui extends Screen {
 				boolean on = list.contains(id);
 				int color = k == 1 ? 0xffff8989 : k == 2 ? PEACH : accent;
 				boolean hover = over(x - 30, y, 60, 32);
-				rect(g, x - 9, y + 7, 18, 18, 5, on ? color & 0x50ffffff : hover ? 0x24ffffff : 0x08ffffff);
-				shape(g, x - 9, y + 7, 18, 18, 5, true, fade(on || hover ? color : 0x48ffffff));
-				if (on) ICON.draw(g, "\uea05", x - ICON.width("\uea05", 13) / 2, y + 9.5F, 13, fade(color));
+				rect(g, x - 9, y + 7, 18, 18, 9, on ? color : hover ? 0x24ffffff : 0x08ffffff);
+				shape(g, x - 9, y + 7, 18, 18, 9, true, fade(on || hover ? color : 0x48ffffff));
+				if (on) ICON.draw(g, "\uea05", x - ICON.width("\uea05", 11) / 2, y + 10.5F, 11, fade(0xff1c1c1e));
 				click(x - 30, y, 60, 32, () -> {
 					if (!list.remove(id)) list.add(id);
 					editor.filter(editor.query);
@@ -1352,7 +1383,7 @@ public class ClickGui extends Screen {
 		if (editor.matches.isEmpty()) text(g, "No matching blocks", 98, 124, 13, muted);
 		int total = editor.matches.size();
 		text(g, total == 0 ? "0 results" : (editor.offset + 1) + " - " + Math.min(total, editor.offset + editor.limit) + " of " + total, 86, 439, 12, muted);
-		rect(g, 626, 432, 152, 28, 8, editor.onlyRules ? accent & 0x40ffffff : 0x18ffffff);
+		rect(g, 626, 432, 152, 28, 14, editor.onlyRules ? accent & 0x40ffffff : 0x18ffffff);
 		String filter = editor.onlyRules ? "Show all blocks" : "Show my rules";
 		text(g, filter, 702 - MEDIUM.width(filter, 12) / 2, 439, 12, accent);
 		click(626, 432, 152, 28, () -> {

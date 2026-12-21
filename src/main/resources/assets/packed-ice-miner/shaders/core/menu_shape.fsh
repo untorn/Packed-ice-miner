@@ -8,7 +8,10 @@ void main() {
     vec2 size = 1.0 / max(fwidth(texCoord0), vec2(0.00001));
     float r = floor(texCoord0.x) * max(0.0, min(size.x, size.y) - 3.0) / 256.0;
     vec2 q = (abs(fract(texCoord0) - 0.5) - 0.5) * size + r + 1.5;
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    // Corners flow into the sides like on an iPhone; circles and capsules stay round.
+    float n = floor(texCoord0.x) < 115.0 ? 2.6 : 2.0;
+    vec2 c = pow(max(q, 0.0), vec2(n));
+    float d = pow(c.x + c.y, 1.0 / n) + min(max(q.x, q.y), 0.0) - r;
     float mode = floor(texCoord0.y);
     float aa = max(1.0, fwidth(d));
     float a = clamp(0.5 - d / aa, 0.0, 1.0);

@@ -114,7 +114,7 @@ final class MenuDraw {
 				Bounds p = glyph.planeBounds;
 				Bounds uv = glyph.atlasBounds;
 				if (p != null && uv != null) {
-					float top = this == ICON ? (1 - p.top - p.bottom) * 0.5F : 0.89F - p.top;
+					float top = this == ICON ? (1 - p.top + p.bottom) * 0.5F : 0.89F - p.top;
 					g.pose().pushMatrix();
 					g.pose().translate(x + size * p.left, y + size * top);
 					g.pose().scale(size * (p.right - p.left), size * (p.top - p.bottom));

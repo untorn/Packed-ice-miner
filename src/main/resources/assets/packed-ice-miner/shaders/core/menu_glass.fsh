@@ -11,7 +11,10 @@ void main() {
     float bend = step(256.0, texCoord0.x);
     float r = (floor(texCoord0.x) - 256.0 * bend) * max(0.0, min(size.x, size.y) - 3.0) / 256.0;
     vec2 q = (abs(fract(texCoord0) - 0.5) - 0.5) * size + r + 1.5;
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    // Corners flow into the sides like on an iPhone; circles and capsules stay round.
+    float n = (floor(texCoord0.x) - 256.0 * bend) < 115.0 ? 2.6 : 2.0;
+    vec2 c = pow(max(q, 0.0), vec2(n));
+    float d = pow(c.x + c.y, 1.0 / n) + min(max(q.x, q.y), 0.0) - r;
     float a = clamp(0.5 - d / max(1.0, fwidth(d)), 0.0, 1.0);
     if (a <= 0.0) discard;
     vec2 uv = gl_FragCoord.xy / textureSize(Sampler0, 0);
