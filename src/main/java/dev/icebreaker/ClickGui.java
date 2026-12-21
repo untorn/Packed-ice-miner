@@ -560,6 +560,7 @@ public class ClickGui extends Screen {
 			rows.add(new Toggle("Hide Notes", () -> config.farmNotes, () -> config.farmNotes = !config.farmNotes));
 			rows.add(new Choice("Redstone", Config.REDSTONE, () -> config.farmRedstone, value -> config.farmRedstone = value));
 			rows.add(new Toggle("Instant Pistons", () -> config.farmPistons, () -> config.farmPistons = !config.farmPistons));
+			rows.add(new Toggle("Delay Farm Updates", () -> config.farmDelay, () -> config.farmDelay = !config.farmDelay));
 			rows.add(new Toggle("Mute Repeated Sounds", () -> config.farmSounds, () -> config.farmSounds = !config.farmSounds));
 			rows.add(new Slider("Repeats Allowed", 1, 20, 1, config.farmSoundLimit, value -> config.farmSoundLimit = (int) value));
 			rows.add(new Keybind("Farm Mode Key", PackedIceMiner.FARM_KEY));

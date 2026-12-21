@@ -38,7 +38,7 @@ abstract class ClientLevelMixin {
 	// Powered dust changes its state all the time; rebuilding chunks for it is wasted while it is hidden.
 	@Inject(method = "sendBlockUpdated", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$hiddenRedstone(BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
-		if (before.getBlock() == after.getBlock() && Farm.hides(after)) {
+		if (Farm.skipsRedraw(pos, before, after)) {
 			ci.cancel();
 		}
 	}
