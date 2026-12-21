@@ -1,5 +1,6 @@
 package dev.icebreaker;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.core.BlockPos;
@@ -11,7 +12,19 @@ public final class FeatureChecks {
 		System.out.println("[FeatureChecks] ok: " + message);
 	}
 
+	private static void shape(String name, int sides, int lines, BlockPos... blocks) {
+		LongOpenHashSet set = new LongOpenHashSet();
+		for (BlockPos pos : blocks) set.add(pos.asLong());
+		BlockShape shape = new BlockShape(set);
+		check(shape.sides() == sides && shape.lines() == lines, "outline of " + name + ": " + shape.sides() + " sides, " + shape.lines() + " lines");
+	}
+
 	public static void run(ClientGameTestContext context, TestServerContext server) {
+		BlockPos at = new BlockPos(-1, -1, -1);
+		shape("one block", 6, 12, at);
+		shape("a row", 6, 12, at, at.east(), at.east(2));
+		shape("a corner", 10, 18, at, at.east(), at.south());
+		shape("two apart", 12, 24, at, at.east(2));
 		String original = context.computeOnClient(mc -> Config.export());
 		server.runCommand("setblock 0 102 -2 packed_ice");
 		server.runCommand("setblock 1 102 -2 ice");

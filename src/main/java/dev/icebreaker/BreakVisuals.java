@@ -1,9 +1,13 @@
 package dev.icebreaker;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.gizmos.Gizmos;
@@ -39,6 +43,7 @@ public final class BreakVisuals {
 	private static Vec3 targetCorner;
 	private static float targetAlpha;
 	private static long lastFrame;
+	private static final Group EXTRAS = new Group(), HIGHLIGHTS = new Group();
 
 	private BreakVisuals() {
 	}
@@ -59,11 +64,11 @@ public final class BreakVisuals {
 		return AFTERIMAGES.size();
 	}
 
-	static void render(Minecraft mc) {
+	static void render(Minecraft mc, Frustum view) {
 		if (mc.player == null) {
 			return;
 		}
-		renderSurvey(mc);
+		renderSurvey(mc, view);
 		long now = Util.getMillis();
 		float elapsed = now - lastFrame;
 		lastFrame = now;
@@ -96,7 +101,68 @@ public final class BreakVisuals {
 		return Survey.extraAt(mc, pos, false) && IceMiner.matchesFilters(mc.level.getBlockState(pos).getBlock());
 	}
 
-	private static void renderSurvey(Minecraft mc) {
+	/** Blocks that share one highlight. Working out their shape can take longer than a frame, so that happens on another thread. */
+	private static final class Group {
+		private LongOpenHashSet blocks;
+		private BlockShape shape;
+		private int next, started, shown;
+
+		void set(LongOpenHashSet changed) {
+			if (changed.equals(blocks)) return;
+			blocks = changed;
+			int id = ++started;
+			CompletableFuture.supplyAsync(() -> new BlockShape(changed), Util.backgroundExecutor()).thenAcceptAsync(made -> {
+				if (id <= shown) return;
+				shown = id;
+				shape = made;
+			}, Minecraft.getInstance());
+		}
+
+		void remove(long pos) {
+			if (blocks == null || !blocks.contains(pos)) return;
+			LongOpenHashSet left = blocks.clone();
+			left.remove(pos);
+			set(left);
+		}
+
+		void clear() {
+			blocks = null;
+			shape = null;
+			shown = started;
+			next = 0;
+		}
+	}
+
+	static void forget(BlockPos pos) {
+		EXTRAS.remove(pos.asLong());
+		HIGHLIGHTS.remove(pos.asLong());
+	}
+
+	static void clearSurvey() {
+		EXTRAS.clear();
+		HIGHLIGHTS.clear();
+	}
+
+	private static void draw(Minecraft mc, Group group, Set<BlockPos> found, boolean extras, ExtraTrace trace, GizmoStyle style, Frustum view) {
+		int now = mc.player.tickCount;
+		// Big groups change little from one tick to the next and take the longest, so they refresh less often.
+		if (group.blocks == null || trace != null || now >= group.next || now < group.next - 40) {
+			LongOpenHashSet blocks = new LongOpenHashSet(found.size());
+			for (BlockPos pos : found) {
+				if (extras && !visibleExtra(mc, pos)) continue;
+				if (trace != null) trace.mark(pos);
+				blocks.add(pos.asLong());
+			}
+			group.set(blocks);
+			group.next = now + Math.min(20, 1 + blocks.size() / 2000);
+		}
+		BlockShape shape = group.shape;
+		if (shape == null) return;
+		var gizmo = Gizmos.addGizmo((primitives, alpha) -> shape.draw(primitives, style, alpha, view));
+		if (Config.instance.throughBlocks) gizmo.setAlwaysOnTop();
+	}
+
+	private static void renderSurvey(Minecraft mc, Frustum view) {
 		Config config = Config.instance;
 		if (config.showArea && config.areaMiner) {
 			if (WorkArea.first != null) mark(new AABB(WorkArea.first), style(0x6de4a8));
@@ -108,20 +174,11 @@ public final class BreakVisuals {
 		}
 		ExtraTrace trace = ExtraTrace.begin();
 		if (config.renderExtras) {
-			GizmoStyle style = style(config.extraColor);
-			for (BlockPos pos : Survey.extras()) {
-				if (visibleExtra(mc, pos)) {
-					if (trace != null) trace.mark(pos);
-					mark(new AABB(pos), style);
-				}
-			}
+			draw(mc, EXTRAS, Survey.extras(), true, trace, style(config.extraColor), view);
 		}
 		if (trace != null) trace.finish(mc);
 		if (config.renderHighlights) {
-			GizmoStyle style = style(config.highlightColor);
-			for (BlockPos pos : Survey.highlights()) {
-				mark(new AABB(pos), style);
-			}
+			draw(mc, HIGHLIGHTS, Survey.highlights(), false, null, style(config.highlightColor), view);
 		}
 		if (config.renderEntities) {
 			GizmoStyle style = style(config.highlightColor);
