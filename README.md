@@ -49,6 +49,16 @@ The jar appears in `build/libs`. The last part of the version goes up by one wit
 
 Some servers don't allow automatic mining or walking. Check the rules before you use them.
 
+## Credits
+
+Parts of this mod come from other projects:
+
+- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, and some of the sounds, icons and holiday art.
+- **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module.
+- **[Inter](https://rsms.me/inter/)** by Rasmus Andersson: the menu font, under the SIL Open Font License.
+
+Goobaa Client and CorzClient are marked All Rights Reserved. Those parts belong to their authors.
+
 ## License
 
-[MIT](LICENSE)
+The original code in this repo is under the [MIT License](LICENSE). That license does not cover the parts listed in Credits.
