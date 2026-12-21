@@ -24,14 +24,17 @@ tasks.named('remapJar') {
 }
 // Backs up every successful build and gives it its own release. Only runs where "git config icebreaker.autopush true" was set.
 tasks.named('build') {
+	def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 	doLast {
-		def run = { String... args ->
-			def builder = new ProcessBuilder(args.toList()).directory(projectDir).redirectErrorStream(true)
+		def runIn = { File dir, String... args ->
+			def builder = new ProcessBuilder(args.toList()).directory(dir).redirectErrorStream(true)
 			builder.environment().put('GIT_TERMINAL_PROMPT', '0')
+			if (dir != projectDir) builder.environment().put('JAVA_HOME', java25.get().metadata.installationPath.asFile.path)
 			def process = builder.start()
 			def output = process.inputStream.text.trim()
 			[ok: process.waitFor() == 0, output: output]
 		}
+		def run = { String... args -> runIn(projectDir, *args) }
 		def git = { String... args -> run('git', *args) }
 		if (git('config', '--get', 'icebreaker.autopush').output != 'true') return
 		def steps = [['add', '-A'], ['commit', '-m', "Build ${version}".toString()], ['push', 'origin', 'HEAD']]
@@ -53,7 +56,20 @@ tasks.named('build') {
 			logger.lifecycle("Released ${version}: ${release.output}")
 		} else {
 			logger.warn("Not released, gh failed: ${release.output}")
+			return
 		}
+		// The Minecraft 26.4 version lives in its own folder next to this one: bring it up to date, then it adds its jar to the release.
+		def port = file('../packed-ice-miner-26.4')
+		if (!port.isDirectory()) return
+		def merge = runIn(port, 'git', 'merge', '--no-edit', 'main')
+		if (!merge.ok) {
+			runIn(port, 'git', 'merge', '--abort')
+			logger.warn("No Minecraft 26.4 jar, main does not merge into mc-26.4: ${merge.output}")
+			return
+		}
+		def built = runIn(port, "${port}/gradlew.bat".toString(), 'build', '--no-daemon', '--console=plain')
+		if (built.output.contains('Added the Minecraft 26.4 jar')) logger.lifecycle("Added the Minecraft 26.4 jar to release ${version}")
+		else logger.warn("No Minecraft 26.4 jar:\n${built.output}")
 	}
 }
 group = 'dev.icebreaker'

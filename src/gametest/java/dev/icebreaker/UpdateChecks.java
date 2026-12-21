@@ -12,6 +12,7 @@ import java.util.HexFormat;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import net.minecraft.client.Minecraft;
 
 public final class UpdateChecks {
 	private static byte[] served;
@@ -60,6 +61,9 @@ public final class UpdateChecks {
 		Config.instance.autoUpdate = false;
 		Config.instance.lastVersion = "";
 		check(!Updater.changed() && !Updater.changed(), "a first start is not an update");
+		Updater.first = true;
+		Updater.tick(Minecraft.getInstance());
+		check(!Updater.first && Hud.latest().text().equals("Press Right Shift for Ice Miner"), "a first start shows the menu key");
 		Config.instance.lastVersion = "1.0.1";
 		check(Updater.changed() && !Updater.changed(), "a new version is announced once");
 		try {
