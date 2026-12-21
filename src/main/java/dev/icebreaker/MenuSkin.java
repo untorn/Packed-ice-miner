@@ -3,6 +3,7 @@ package dev.icebreaker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
@@ -18,7 +19,7 @@ public final class MenuSkin {
 	/** The graphics the last widget sprite went to, for the label that follows it; used once, so a label never gets an old frame's. */
 	private static GuiGraphicsExtractor graphics;
 
-	/** Set while one of Minecraft's lists draws its rows. */
+	/** Set while one of Minecraft's lists draws its rows, or a text box its text. */
 	public static boolean inList;
 
 	public static boolean active() {
@@ -102,6 +103,21 @@ public final class MenuSkin {
 		if (mixed[0] || string.isBlank() || !MenuDraw.MEDIUM.covers(string)) return false;
 		MenuDraw.MEDIUM.draw(g, string, x, y + 0.25F, 8.5F, tint[0] == null ? color : color & 0xff000000 | tint[0].getValue());
 		return true;
+	}
+
+	/** Whether a text box shows its text in the menu's font. Other mods' boxes may draw their own, so they keep Minecraft's. */
+	public static boolean typed(EditBox box, boolean bordered, boolean formatted) {
+		return active() && bordered && !formatted && box.getClass().getName().startsWith("net.minecraft.") && MenuDraw.MEDIUM.covers(box.getValue());
+	}
+
+	public static int textWidth(String text) {
+		return Math.round(MenuDraw.MEDIUM.width(text, 8.5F));
+	}
+
+	/** The start of the text, or its end, that fits the width. */
+	public static String fit(String text, int width, boolean end) {
+		while (!text.isEmpty() && textWidth(text) > width) text = end ? text.substring(1) : text.substring(0, text.length() - 1);
+		return text;
 	}
 
 	/** The loading screen's background: the night of the home screen instead of Mojang red. */
