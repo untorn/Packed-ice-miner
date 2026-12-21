@@ -187,6 +187,7 @@ public class ClickGui extends Screen {
 			new Action("Theme", () -> THEMES[theme], () -> category(THEME_TAB)),
 			new Toggle("Notifications", () -> config.notifications, () -> config.notifications = !config.notifications),
 			new Action("HUD Layout", () -> "Edit", this::moveHud),
+			new Toggle("Auto Update", () -> config.autoUpdate, Updater::toggle),
 			new Action("Reset All Settings", () -> frame < resetUntil ? "Confirm" : "Reset", () -> {
 				if (frame >= resetUntil) {
 					resetUntil = frame + 3000000000L;
@@ -1171,7 +1172,7 @@ public class ClickGui extends Screen {
 
 	private void drawSettings(GuiGraphics g) {
 		String[] titles = {"Menu", "Keybinds", "Profiles"};
-		String[] notes = {"", "Click a key, then press the new one. Escape clears it.", "Profiles keep every setting. Rename uses the name on your clipboard."};
+		String[] notes = {Updater.status(), "Click a key, then press the new one. Escape clears it.", "Profiles keep every setting. Rename uses the name on your clipboard."};
 		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 70, 396, titles[i], general.get(i), notes[i]);
 		text(g, "Scroll over a slider for fine adjustments.", 86, 478, 11.5F, muted);
 	}

@@ -59,6 +59,7 @@ public class PackedIceMiner implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Config.load();
+		Updater.init();
 		KeyBindingHelper.registerKeyBinding(GUI_KEY);
 		KeyBindingHelper.registerKeyBinding(FIRST_KEY);
 		KeyBindingHelper.registerKeyBinding(SECOND_KEY);
@@ -86,6 +87,7 @@ public class PackedIceMiner implements ClientModInitializer {
 				if (mc.screen == null && mc.player != null) WorkArea.select(mc, false);
 			}
 			Farm.tick(mc);
+			Updater.tick(mc);
 			Survey.refresh(mc);
 			Support.tick(mc);
 			AutoWalk.tick(mc);

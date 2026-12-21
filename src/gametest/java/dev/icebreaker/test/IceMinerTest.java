@@ -64,7 +64,7 @@ public class IceMinerTest implements FabricClientGameTest {
 				&& Config.exportModule(0).contains("\"aim_speed\":\"10\"") && Config.exportModule(0).contains("\"mode\":\"Ice only\""),
 				"module paste uses names and keeps values in range");
 			int fields = (int) java.util.Arrays.stream(Config.class.getFields())
-				.filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !f.getName().equals("version")).count();
+				.filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !f.getName().equals("version") && !f.getName().equals("autoUpdate")).count();
 			int exported = com.google.gson.JsonParser.parseString(Config.export()).getAsJsonObject().getAsJsonObject("modules")
 				.entrySet().stream().mapToInt(e -> e.getValue().getAsJsonObject().size()).sum();
 			check(exported == fields + 10, "full config covers every setting and key: " + exported + " of " + (fields + 10));
@@ -92,6 +92,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			placeIce(server);
 			world.getClientWorld().waitForChunksRender(false, 1200);
 
+			context.runOnClient(mc -> dev.icebreaker.UpdateChecks.run());
 			dev.icebreaker.VisualChecks.run(context, server);
 			checkVisualMenu(context);
 			dev.icebreaker.FarmChecks.run(context, server);
@@ -405,9 +406,9 @@ public class IceMinerTest implements FabricClientGameTest {
 		boolean sounds = Config.instance.menuSounds;
 		clickMenu(context, 200, 119, 0);
 		check(Config.instance.menuSounds != sounds, "Settings tab toggles menu sounds");
-		clickMenu(context, 200, 349, 0);
+		clickMenu(context, 200, 379, 0);
 		check(Config.instance.blockOutline, "reset asks first");
-		clickMenu(context, 200, 349, 0);
+		clickMenu(context, 200, 379, 0);
 		check(!Config.instance.blockOutline && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).contains("\"block_outline\":{\"enabled\":\"true\""),
 			"second click resets and copies the old config");
 		clickMenu(context, 32, 307, 0);

@@ -230,6 +230,8 @@ public class Config {
 	public int fogColor = 0xFFC0CB;
 	public int fogStart = 24;
 	public int fogEnd = 160;
+	/** Left out of LAYOUT on purpose: a pasted config must not turn on downloads. */
+	public boolean autoUpdate;
 	public boolean iosLook = true;
 	public boolean farmMode;
 	public boolean farmTnt = true;

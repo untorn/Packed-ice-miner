@@ -1,0 +1,116 @@
+package dev.icebreaker;
+
+import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+
+public final class UpdateChecks {
+	private static byte[] served;
+	private static String digest, tag, address;
+
+	private static void check(boolean value, String message) {
+		if (!value) throw new AssertionError(message);
+		System.out.println("[UpdateChecks] ok: " + message);
+	}
+
+	private static byte[] jar(String id, String version, String minecraft) throws IOException {
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		try (ZipOutputStream zip = new ZipOutputStream(out)) {
+			zip.putNextEntry(new ZipEntry("fabric.mod.json"));
+			zip.write(("{\"id\":\"" + id + "\",\"version\":\"" + version + "\",\"depends\":{\"minecraft\":\"" + minecraft
+				+ "\",\"java\":\">=21\",\"fabric-api\":\"*\"}}").getBytes(StandardCharsets.UTF_8));
+		}
+		return out.toByteArray();
+	}
+
+	private static void serve(byte[] jar) throws Exception {
+		served = jar;
+		digest = "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar));
+	}
+
+	private static void refused(String base, Path jar, String message) throws IOException {
+		boolean refused = false;
+		try {
+			Updater.download(base + "latest", base + "files/", jar, "1.0.5");
+		} catch (Exception e) {
+			refused = true;
+		}
+		try (var files = Files.list(jar.getParent())) {
+			check(refused && files.count() == 1, message);
+		}
+	}
+
+	public static void run() {
+		check(!new Config().autoUpdate, "Auto Update is off by default");
+		String original = Config.export();
+		Config.paste(original.replaceFirst("\"menu\"\\s*:\\s*\\{", "$0\"autoUpdate\":\"true\",\"auto_update\":\"true\","));
+		check(!Config.instance.autoUpdate, "a pasted config cannot turn on Auto Update");
+		Config.instance.autoUpdate = true;
+		Config.paste(original);
+		check(Config.instance.autoUpdate, "pasting a config keeps Auto Update as it was");
+		Config.instance.autoUpdate = false;
+		try {
+			HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+			String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+			server.createContext("/", exchange -> {
+				byte[] body = exchange.getRequestURI().getPath().equals("/latest")
+					? ("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"packed-ice-miner-1.0.10.jar\",\"digest\":\"" + digest
+						+ "\",\"browser_download_url\":\"" + address + "\"}]}").getBytes(StandardCharsets.UTF_8) : served;
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+				exchange.close();
+			});
+			server.start();
+			Path jar = Files.write(Files.createTempDirectory("update-check").resolve("my-ice-miner.jar"), jar("packed-ice-miner", "1.0.5", "*"));
+			tag = "v1.0.10";
+			address = base + "files/new.jar";
+			serve(jar("packed-ice-miner", "1.0.10", "1.21.11"));
+			check(Updater.download(base + "latest", base + "files/", jar, "1.0.10") == null, "the same version is not an update");
+			check(Updater.download(base + "latest", base + "files/", jar, "1.0.11") == null, "an older release is not an update");
+			address = base + "elsewhere/new.jar";
+			refused(base, jar, "a download from another address is refused");
+			address = base + "files/new.jar";
+			digest = "sha256:00";
+			refused(base, jar, "a wrong checksum is refused");
+			tag = "v../../1.0.10";
+			refused(base, jar, "an odd version is refused");
+			tag = "v1.0.10";
+			serve(jar("packed-ice-miner", "1.0.10", "1.99"));
+			refused(base, jar, "a release for another Minecraft version is refused");
+			serve(jar("other-mod", "1.0.10", "1.21.11"));
+			refused(base, jar, "another mod is refused");
+
+			serve(jar("packed-ice-miner", "1.0.10", "1.21.11"));
+			Updater.Update update = Updater.download(base + "latest", base + "files/", jar, "1.0.5");
+			server.stop(0);
+			check(update != null && Files.exists(jar) && Files.exists(update.staged()) && !Files.exists(update.target()), "a newer release waits next to the current jar");
+			ZipFile lock = new ZipFile(jar.toFile());
+			Thread.ofPlatform().start(() -> {
+				try {
+					Thread.sleep(1200);
+					lock.close();
+				} catch (Exception e) {
+					throw new IllegalStateException(e);
+				}
+			});
+			UpdateSwap.swap(jar, update.staged(), update.target());
+			try (var files = Files.list(jar.getParent())) {
+				check(files.toList().equals(java.util.List.of(update.target())) && java.util.Arrays.equals(Files.readAllBytes(update.target()), served),
+					"the swap waits for the lock and leaves only the new jar");
+			}
+			Files.delete(update.target());
+			Files.delete(jar.getParent());
+		} catch (Exception e) {
+			throw new AssertionError(e);
+		}
+	}
+}
