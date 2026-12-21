@@ -47,7 +47,7 @@ You need Java 21.
 ./gradlew build
 ```
 
-The jar appears in `build/libs`. The last part of the version goes up by one with every build.
+The jar appears in `build/libs`. The last part of the version goes up by one with every build. Every build is also on the [releases page](https://github.com/untorn/Packed-ice-miner/releases) as a pre-release. Auto Update only installs full releases.
 
 ## Good to know
 

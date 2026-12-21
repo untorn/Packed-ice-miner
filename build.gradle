@@ -22,16 +22,17 @@ tasks.named('remapJar') {
 		}
 	}
 }
-// Backs up every successful build. Only runs where "git config icebreaker.autopush true" was set.
+// Backs up every successful build and gives it its own release. Only runs where "git config icebreaker.autopush true" was set.
 tasks.named('build') {
 	doLast {
-		def git = { String... args ->
-			def builder = new ProcessBuilder(['git', *args]).directory(projectDir).redirectErrorStream(true)
+		def run = { String... args ->
+			def builder = new ProcessBuilder(args.toList()).directory(projectDir).redirectErrorStream(true)
 			builder.environment().put('GIT_TERMINAL_PROMPT', '0')
 			def process = builder.start()
 			def output = process.inputStream.text.trim()
 			[ok: process.waitFor() == 0, output: output]
 		}
+		def git = { String... args -> run('git', *args) }
 		if (git('config', '--get', 'icebreaker.autopush').output != 'true') return
 		def steps = [['add', '-A'], ['commit', '-m', "Build ${version}".toString()], ['push', 'origin', 'HEAD']]
 		def failed = steps.find { step ->
@@ -39,7 +40,20 @@ tasks.named('build') {
 			if (!result.ok) logger.warn("Not pushed to GitHub, git ${step[0]} failed: ${result.output}")
 			!result.ok
 		}
-		if (!failed) logger.lifecycle("Pushed ${version} to GitHub")
+		if (failed) return
+		logger.lifecycle("Pushed ${version} to GitHub")
+		def previous = git('describe', '--tags', '--abbrev=0')
+		def changes = git('log', previous.ok ? "${previous.output}..HEAD".toString() : 'HEAD', '--invert-grep', '--grep=^Build ', '--format=- %s').output
+		// A pre-release, because Auto Update installs the latest full release for everyone who turned it on.
+		def release = run('gh', 'release', 'create', "v${version}".toString(), tasks.remapJar.archiveFile.get().asFile.path, '--prerelease',
+			'--target', git('rev-parse', 'HEAD').output, '--title', "Packed Ice Miner ${version}".toString(),
+			'--notes', "Test build.\n\n${changes ?: '- No code changes'}\n\nCredits and license are in the README.".toString())
+		if (release.ok) {
+			git('fetch', '--tags', 'origin')
+			logger.lifecycle("Released ${version}: ${release.output}")
+		} else {
+			logger.warn("Not released, gh failed: ${release.output}")
+		}
 	}
 }
 group = 'dev.icebreaker'
