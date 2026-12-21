@@ -1,6 +1,7 @@
 package dev.icebreaker;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 final class IceUi {
@@ -59,6 +60,15 @@ final class IceUi {
 		MenuDraw.shadow(g, x, y, w, h, r, 10, fade(0x26000000, opacity));
 		MenuDraw.shape(g, x, y, w, h, r, false, fade(color, opacity));
 		MenuDraw.shape(g, x, y, w, h, r, true, fade(edge, opacity));
+	}
+
+	/** Rounded app-style icon with a glyph of the icon font. */
+	static void appIcon(GuiGraphics g, String icon, int color, float x, float y, float size, float opacity) {
+		int top = fade(ARGB.srgbLerp(0.22F, color | 0xff000000, -1), opacity), bottom = fade(color | 0xff000000, opacity);
+		new MenuDraw.Batch(g).gradient(x, y, size, size, size * 0.28F, top, top, bottom, bottom).draw(g);
+		if (icon == null) return;
+		float glyph = size * 0.58F;
+		MenuDraw.ICON.draw(g, icon, x + (size - MenuDraw.ICON.width(icon, glyph)) / 2, y + (size - glyph) / 2, glyph, fade(-1, opacity));
 	}
 
 	static void logo(GuiGraphics g, float x, float y, float size, float opacity) {

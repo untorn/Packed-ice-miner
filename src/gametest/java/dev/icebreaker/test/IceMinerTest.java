@@ -57,6 +57,9 @@ public class IceMinerTest implements FabricClientGameTest {
 		});
 		context.waitTicks(40);
 		context.takeScreenshot("home");
+		context.clickScreenButton("menu.multiplayer");
+		context.runOnClient(mc -> check(mc.screen instanceof net.minecraft.client.gui.screens.multiplayer.SafetyScreen
+			|| mc.screen instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen, "Multiplayer on the home screen opens Minecraft's own page"));
 		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(mc.screen)));
 		context.waitTicks(20);
 		context.takeScreenshot("home-worlds-list");
@@ -94,17 +97,10 @@ public class IceMinerTest implements FabricClientGameTest {
 		});
 		context.runOnClient(mc -> {
 			mc.setScreen(null);
-			check(homeButtons(mc.screen).containsAll(java.util.List.of("Singleplayer", "Multiplayer", "Ice Miner")), "the home screen is Minecraft's title screen with our button");
+			check(mc.screen.getClass() == net.minecraft.client.gui.screens.TitleScreen.class, "the home screen is Minecraft's own title screen");
 			Config.instance.homeScreen = false;
-			mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
-			check(!homeButtons(mc.screen).contains("Ice Miner"), "turning the home screen off brings back the title screen");
+			check(!dev.icebreaker.MenuSkin.panorama(null, mc.screen), "turning the home screen off brings back the title screen");
 		});
-	}
-
-	private static java.util.List<String> homeButtons(net.minecraft.client.gui.screens.Screen screen) {
-		check(screen.getClass() == net.minecraft.client.gui.screens.TitleScreen.class, "the title screen is Minecraft's own");
-		return screen.children().stream().filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
-			.map(w -> ((net.minecraft.client.gui.components.AbstractWidget) w).getMessage().getString()).toList();
 	}
 
 	@Override

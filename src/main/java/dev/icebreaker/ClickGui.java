@@ -817,17 +817,13 @@ public class ClickGui extends Screen {
 
 	/** Rounded app-style icon of a module. */
 	private void appIcon(GuiGraphics g, int index, float x, float y, float size) {
-		int color = APP_COLORS[index] | 0xff000000, top = fade(ARGB.srgbLerp(0.22F, color, -1)), bottom = fade(color);
-		new Batch(g).gradient(x, y, size, size, size * 0.28F, top, top, bottom, bottom).draw(g);
+		IceUi.appIcon(g, index == IOS ? null : APP_ICONS[index], APP_COLORS[index], x, y, size, opacity);
 		if (index == IOS) {
 			float w = size * 0.32F, h = size * 0.58F, px = x + (size - w) / 2, py = y + (size - h) / 2, edge = size * 0.05F;
 			rect(g, px, py, w, h, size * 0.09F, -1);
 			rect(g, px + edge, py + edge, w - 2 * edge, h - 2 * edge, size * 0.05F, APP_COLORS[index] | 0xff000000);
 			rect(g, px + w * 0.34F, py + 2 * edge, w * 0.32F, edge, edge / 2, -1);
-			return;
 		}
-		float glyph = size * 0.58F;
-		ICON.draw(g, APP_ICONS[index], x + (size - ICON.width(APP_ICONS[index], glyph)) / 2, y + (size - glyph) / 2, glyph, fade(-1));
 	}
 
 	private void drawSwitch(GuiGraphics g, float x, float y, float on) {
