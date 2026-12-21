@@ -26,10 +26,12 @@ tasks.named('remapJar') {
 tasks.named('build') {
 	def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 	doLast {
+		// Read here, because the port builds run on their own threads, where Gradle cannot resolve it.
+		def javaHome = java25.get().metadata.installationPath.asFile.path
 		def runIn = { File dir, String... args ->
 			def builder = new ProcessBuilder(args.toList()).directory(dir).redirectErrorStream(true)
 			builder.environment().put('GIT_TERMINAL_PROMPT', '0')
-			if (dir != projectDir) builder.environment().put('JAVA_HOME', java25.get().metadata.installationPath.asFile.path)
+			if (dir != projectDir) builder.environment().put('JAVA_HOME', javaHome)
 			def process = builder.start()
 			def output = process.inputStream.text.trim()
 			[ok: process.waitFor() == 0, output: output]
