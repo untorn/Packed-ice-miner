@@ -44,9 +44,18 @@ There are also 12 menu themes and profiles that save every setting. You can copy
 
 Off by default. Turn it on in the Settings tab and the mod checks this repo for a newer release each time the game starts. It checks the download against its SHA-256 checksum and swaps the jar after you quit. With it off, the mod never goes online for updates.
 
+### Home Screen
+
+Replaces the title screen with a frozen lake at night. Your three latest worlds and servers are in the panel on the left, one click from playing. Minecraft's own menus get the same look. Turn either off under Themes → Background: **Home Screen** and **Restyle Menus**.
+
+![The home screen](docs/home.png)
+
 ### Farm Mode
 
 Hides TNT, dropped items, explosions, redstone and more to raise your FPS near big farms. It only changes what you see; the farm keeps working.
+
+- **Redstone → Hide Farm** also hides pistons, observers, every kind of rail, note blocks and redstone lamps, and doesn't draw blocks while pistons push them.
+- **Delay Farm Updates** redraws farm machinery at most once a second instead of every tick.
 
 ![Farm Mode off and on](docs/farm-mode.png)
 
