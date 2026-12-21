@@ -83,6 +83,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(mc.gui.screen(), mc.options, false)));
 		context.waitTicks(20);
 		context.takeScreenshot("home-options");
+		context.runOnClient(mc -> dev.icebreaker.UpdateChecks.labels());
 		context.runOnClient(mc -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> {}));
 		context.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen);
 		context.waitTicks(20);
