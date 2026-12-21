@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -459,11 +460,11 @@ public final class Visuals {
 		});
 	}
 
-	static void crosshair(GuiGraphicsExtractor g, HudElement vanilla) {
+	static void crosshair(GuiGraphicsExtractor g, DeltaTracker delta, HudElement vanilla) {
 		Minecraft mc = Minecraft.getInstance();
 		Config config = Config.instance;
 		if (!config.crosshair || mc.player == null || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) {
-			vanilla.extractRenderState(g);
+			vanilla.extractRenderState(g, delta);
 			return;
 		}
 		int color = ARGB.opaque(config.crosshairTheme ? IceUi.accent() : config.crosshairColor);

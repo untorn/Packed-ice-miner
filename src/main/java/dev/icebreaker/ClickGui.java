@@ -26,7 +26,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -148,7 +147,7 @@ public class ClickGui extends Screen {
 	private void sound(String name, float pitch) {
 		if (config.menuSounds) {
 			SoundEvent event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("packed-ice-miner", "menu." + name));
-			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(event), pitch, (float)config.menuVolume * 0.65F));
+			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, (float)config.menuVolume * 0.65F));
 		}
 	}
 
@@ -840,7 +839,7 @@ public class ClickGui extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g) {
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		if (!movingHud && minecraft.level != null) {
 			g.nextStratum();
 			if (config.menuBackground == 1) g.blurBeforeThisStratum();
@@ -848,7 +847,7 @@ public class ClickGui extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		long now = System.nanoTime();
 		dt = Math.min(0.1F, (now - frame) * 1E-9F);
 		frame = now;
@@ -873,8 +872,8 @@ public class ClickGui extends Screen {
 		unit = Math.max(0.05F, Math.min(size / guiScale, Math.min((width - inset) / w, (height - inset) / 504F))) * (closing || !ios() ? 0.94F + 0.06F * alpha : 0.86F + 0.14F * spring("open", 1));
 		ox = (width - w * unit) / 2;
 		oy = (height - 504 * unit) / 2;
-		mx = (g.mouseX() - ox) / unit;
-		my = (g.mouseY() - oy) / unit;
+		mx = (mouseX - ox) / unit;
+		my = (mouseY - oy) / unit;
 		gradientAngle = (gradientAngle + dt * (float) (config.menuGradientSpeed * Math.PI / 4)) % Mth.TWO_PI;
 		captureBlur((float) config.menuBlur);
 		float progress = wipeFrom < 0 ? 1 : (now - wipeStarted) / 1.6E9F;
@@ -1529,7 +1528,7 @@ public class ClickGui extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (closing || unit == 0) return true;
 		if (movingHud) {
-			if (event.isLeftMouse()) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				for (Hud.Box box : hudBoxes.reversed()) {
 					if (!box.contains(event.x(), event.y())) continue;
 					selectedBox = box;
@@ -1542,14 +1541,14 @@ public class ClickGui extends Screen {
 			return true;
 		}
 		if (listening != null) {
-			if (!event.isLeftMouse()) bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
 			listening = null;
 			return true;
 		}
 		typing = null;
 		mx = (float)(event.x() - ox) / unit;
 		my = (float)(event.y() - oy) / unit;
-		int button = event.isLeftMouse() ? 0 : event.isRightMouse() ? 1 : -1;
+		int button = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? 0 : event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? 1 : -1;
 		for (Region r : regions.reversed()) {
 			if (r.button == button && r.contains(mx, my)) {
 				r.action.run();

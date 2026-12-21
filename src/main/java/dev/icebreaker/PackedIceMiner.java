@@ -93,18 +93,18 @@ public class PackedIceMiner implements ClientModInitializer {
 			AutoWalk.tick(mc);
 			Visuals.tick(mc);
 		});
-		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> g -> Visuals.crosshair(g, vanilla));
-		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> g -> {
-			if (!Visuals.hides(Config.instance.hideScoreboard)) vanilla.extractRenderState(g);
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (g, delta) -> Visuals.crosshair(g, delta, vanilla));
+		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> (g, delta) -> {
+			if (!Visuals.hides(Config.instance.hideScoreboard)) vanilla.extractRenderState(g, delta);
 		});
-		HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, vanilla -> g -> {
-			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.extractRenderState(g);
+		HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, vanilla -> (g, delta) -> {
+			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.extractRenderState(g, delta);
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (player instanceof LocalPlayer local) Visuals.attack(local, entity);
 			return InteractionResult.PASS;
 		});
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("packed-ice-miner", "hud"), Hud::render);
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("packed-ice-miner", "hud"), (g, delta) -> Hud.render(g));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (pressed(TOGGLE_KEY)) {
 				IceMiner.setEnabled(mc, !IceMiner.isEnabled());

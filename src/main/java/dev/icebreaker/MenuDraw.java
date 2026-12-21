@@ -1,7 +1,6 @@
 package dev.icebreaker;
 
 import com.google.gson.Gson;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -11,6 +10,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -19,14 +19,13 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPassLayouts;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -36,12 +35,12 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 public final class MenuDraw {
-	private static final GuiPipeline FONT = pipeline("menu_font");
-	static final GuiPipeline AVATAR = pipeline("menu_avatar");
-	private static final GuiPipeline SHAPE = pipeline("menu_shape");
-	private static final GuiPipeline TEXTURED = gui(builder("menu_texture", "menu_shape").withShaderDefine("TEXTURED"));
-	private static final GuiPipeline GLASS = pipeline("menu_glass");
-	private static final GuiPipeline TRIANGLES = pipeline("menu_triangles");
+	private static final RenderPipeline FONT = pipeline("menu_font");
+	static final RenderPipeline AVATAR = pipeline("menu_avatar");
+	private static final RenderPipeline SHAPE = pipeline("menu_shape");
+	private static final RenderPipeline TEXTURED = builder("menu_texture", "menu_shape").withShaderDefine("TEXTURED").build();
+	private static final RenderPipeline GLASS = pipeline("menu_glass");
+	private static final RenderPipeline TRIANGLES = pipeline("menu_triangles");
 	private static final RenderPipeline BLUR_DOWN = blurPipeline("menu_blur_down").build();
 	private static final RenderPipeline BLUR_UP = blurPipeline("menu_blur_up").withShaderDefine("UP").build();
 	private static final TextureTarget[] DOWN = new TextureTarget[6], UP = new TextureTarget[6];
@@ -52,13 +51,8 @@ public final class MenuDraw {
 	static final Face ICON = new Face("menu_icons");
 	private static final Identifier MASK = asset("icebreaker");
 
-	private static GuiPipeline pipeline(String name) {
-		return gui(builder(name, name));
-	}
-
-	private static GuiPipeline gui(RenderPipeline.Builder builder) {
-		RenderPipeline pipeline = builder.build();
-		return GuiPipeline.of(() -> pipeline);
+	private static RenderPipeline pipeline(String name) {
+		return builder(name, name).build();
 	}
 
 	private static RenderPipeline.Builder builder(String name, String shader) {
@@ -72,7 +66,7 @@ public final class MenuDraw {
 
 	private static RenderPipeline.Builder blurPipeline(String name) {
 		return RenderPipeline.builder().withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
-			.withVertexShader("core/screentriangle").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
+			.withVertexShader("core/screenquad").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
 			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 			.withColorTargetState(ColorTargetState.DEFAULT).withPrimitiveTopology(PrimitiveTopology.TRIANGLES);
 	}
@@ -175,8 +169,8 @@ public final class MenuDraw {
 	private static RenderTarget blur(RenderPipeline pipeline, RenderTarget from, RenderTarget to, float offset) {
 		var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(),
 			new Vector4f(from.width, from.height, offset, 0), new Vector3f(), new Matrix4f());
-		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner menu blur", RenderPassLayouts.COLOR_ONLY, to.getColorTextureView())) {
-			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
+		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner menu blur", to.getColorTextureView(), Optional.empty())) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
 			pass.setUniform("Sampler0", from.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			pass.setUniform("DynamicTransforms", transforms);
 			pass.draw(3, 1, 0, 0);
@@ -186,12 +180,12 @@ public final class MenuDraw {
 
 	private static TextureSetup texture(Identifier id) {
 		var texture = Minecraft.getInstance().getTextureManager().getTexture(id);
-		return TextureSetup.singleTexture(texture.textureView(), texture.sampler());
+		return TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler());
 	}
 
 	/** Many rounded shapes drawn as one element, in the order they were added. */
 	static final class Batch implements GuiElementRenderState {
-		private final GuiPipeline pipeline;
+		private final RenderPipeline pipeline;
 		private final TextureSetup texture;
 		private final Matrix3x2f pose;
 		private final ScreenRectangle scissor;
@@ -204,7 +198,7 @@ public final class MenuDraw {
 			this(g, SHAPE, texture(MASK));
 		}
 
-		private Batch(GuiGraphicsExtractor g, GuiPipeline pipeline, TextureSetup texture) {
+		private Batch(GuiGraphicsExtractor g, RenderPipeline pipeline, TextureSetup texture) {
 			this.pipeline = pipeline;
 			this.texture = texture;
 			pose = new Matrix3x2f(g.pose());
@@ -275,7 +269,7 @@ public final class MenuDraw {
 		}
 
 		@Override
-		public GuiPipeline pipeline() {
+		public RenderPipeline pipeline() {
 			return pipeline;
 		}
 
@@ -344,7 +338,7 @@ public final class MenuDraw {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(w, h);
-		g.blit(GuiPipeline.TEXTURED, asset(name), 0, 0, 0, 0, 1, 1, 1, 1, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, asset(name), 0, 0, 0, 0, 1, 1, 1, 1, color);
 		g.pose().popMatrix();
 	}
 }

@@ -5,7 +5,7 @@ plugins {
 // The version comes from main, so both Minecraft versions share one release: merge main, then build here.
 version = "1.0.${file('build-number.txt').text.trim()}"
 tasks.named('jar') {
-	archiveClassifier = 'mc26.4'
+	archiveClassifier = 'mc26.3'
 	doFirst { fileTree(destinationDirectory) { include 'packed-ice-miner-*.jar'; exclude "*-${version}-*" }.each { it.delete() } }
 }
 // Pushes every successful build and adds its jar to main's release. Only runs where "git config icebreaker.autopush true" was set.
@@ -29,7 +29,7 @@ tasks.named('build') {
 			if (!result.ok) logger.warn("Not published, ${step[0]} ${step[1]} failed: ${result.output}")
 			!result.ok
 		}
-		if (!failed) logger.lifecycle("Added the Minecraft 26.4 jar to release ${version}")
+		if (!failed) logger.lifecycle("Added the Minecraft 26.3 jar to release ${version}")
 	}
 }
 group = 'dev.icebreaker'
@@ -42,11 +42,11 @@ repositories {
 }
 
 dependencies {
-	minecraft 'com.mojang:minecraft:26.4.1'
+	minecraft 'com.mojang:minecraft:26.3'
 	implementation 'net.fabricmc:fabric-loader:0.20.1'
-	implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.4.1'
-	implementation 'maven.modrinth:litematica:0.30.2'
-	implementation 'maven.modrinth:malilib:0.31.1'
+	implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.3'
+	implementation 'maven.modrinth:litematica:0.29.2'
+	implementation 'maven.modrinth:malilib:0.30.3'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
