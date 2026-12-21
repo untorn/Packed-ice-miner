@@ -30,9 +30,12 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
 
 public class IceMinerTest implements FabricClientGameTest {
 	private static volatile boolean refuseBreaking;
@@ -95,6 +98,7 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (Boolean.getBoolean("live_update")) { context.runOnClient(mc -> dev.icebreaker.UpdateChecks.live()); return; }
 		checkAimMath();
 		Config.instance = new Config();
 		Config.instance.silentAim = true;
@@ -151,6 +155,16 @@ public class IceMinerTest implements FabricClientGameTest {
 			server.runCommand("item replace entity @a hotbar.4 with diamond_pickaxe[enchantments={efficiency:5}]");
 			placeIce(server);
 			world.getClientLevel().waitForChunksRender(false, 1200);
+			context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+			context.waitTicks(10);
+			context.takeScreenshot("pause");
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				mc.reloadResourcePacks();
+			});
+			context.waitTicks(2);
+			context.takeScreenshot("loading");
+			context.waitFor(mc -> mc.getOverlay() == null, 1200);
 
 			context.runOnClient(mc -> dev.icebreaker.UpdateChecks.run());
 			dev.icebreaker.VisualChecks.run(context, server);
@@ -328,6 +342,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			checkIceTargets(context, server);
 			checkStartMoving(context, server);
 			checkMoving(context, server);
+			checkMoveFix(context, server);
 			timeSpeeds(context, server);
 			placeIce(server);
 			context.waitTicks(40);
@@ -371,10 +386,10 @@ public class IceMinerTest implements FabricClientGameTest {
 		int y = switch (label) {
 			case "Auto Walk", "Show Extras" -> 29;
 			case "Mode" -> 103;
-			case "Aim Speed" -> 174;
-			case "Toggle Key" -> 263;
-			case "Menu Key", "Move HUD" -> 293;
-			case "Reset Position" -> 323;
+			case "Aim Speed" -> 204;
+			case "Toggle Key" -> 293;
+			case "Move HUD" -> 293;
+			case "Menu Key", "Reset Position" -> 323;
 			case "Freecam Key" -> 253;
 			case "FreeLook Key" -> 243;
 			case "Whitelist" -> 133;
@@ -939,6 +954,81 @@ public class IceMinerTest implements FabricClientGameTest {
 		Config.instance.silentAim = true;
 	}
 
+	/** With Move Fix, mining goes on while moving, and every step is one vanilla would make with the aim the server gets. */
+	private static void checkMoveFix(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @a");
+		server.runCommand("item replace entity @a hotbar.1 with diamond_pickaxe[enchantments={efficiency:5}]");
+		Config.instance.silentAim = true;
+		Config.instance.moveFix = true;
+		for (String move : new String[] {"walk", "sprint", "jump", "sprint jump", "back"}) {
+			boolean back = move.equals("back");
+			setUp(context, server, "0.5 101 " + (back ? "-6.5" : "7.5"));
+			server.runCommand("fill -2 101 -6 -2 102 5 packed_ice");
+			server.runCommand("fill 2 101 -6 2 102 5 packed_ice");
+			server.runCommand("tp @a 0.5 101 " + (back ? "-6.5" : "7.5") + " 180 10");
+			context.waitTicks(20);
+			context.runOnClient(mc -> {
+				IceMiner.setEnabled(mc, true);
+				if (back) mc.options.keyDown.setDown(true);
+			});
+			if (!back) setKeys(context, move);
+			java.util.List<Float> aims = new java.util.ArrayList<>();
+			Vec3 from = context.computeOnClient(mc -> mc.player.position());
+			Vec3 last = from, step = Vec3.ZERO;
+			int aimed = 0, steps = 0;
+			float worst = 0, turned = 0;
+			boolean grounded = true, slowed = true;
+			for (int tick = 0; tick < 40; tick++) {
+				context.waitTick();
+				Vec3 at = context.computeOnClient(mc -> mc.player.position());
+				boolean ground = context.computeOnClient(mc -> mc.player.onGround());
+				if (!context.computeOnClient(mc -> isLookingAhead(mc.player))) check(false, "Move Fix leaves the camera alone: " + move + ", tick " + tick);
+				float sent = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getYRot());
+				if (aims.size() > 3) {
+					if (aims.subList(aims.size() - 3, aims.size()).stream().noneMatch(yaw -> Math.abs(Mth.wrapDegrees(yaw - sent)) < 0.01F)) check(false,
+						"the server gets the aim while moving: " + move + ", tick " + tick);
+					// What the keys added this tick, after the ground or air slowed the step before.
+					double slow = slowed ? 0.546 : 0.91;
+					double x = at.x - last.x - step.x * slow, z = at.z - last.z - step.z * slow;
+					if (grounded && !ground && context.computeOnClient(mc -> mc.player.isSprinting())) {
+						x += Mth.sin(aims.getLast() * Mth.DEG_TO_RAD) * 0.2;
+						z -= Mth.cos(aims.getLast() * Mth.DEG_TO_RAD) * 0.2;
+					}
+					Input keys = context.computeOnClient(mc -> mc.player.input.keyPresses);
+					int forward = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0), right = (keys.right() ? 1 : 0) - (keys.left() ? 1 : 0);
+					if (context.computeOnClient(mc -> !mc.player.horizontalCollision) && Math.hypot(x, z) > 0.01) {
+						float pushed = (float) (Mth.atan2(-x, z) * Mth.RAD_TO_DEG);
+						float keyed = aims.getLast() + (float) (Mth.atan2(right, forward) * Mth.RAD_TO_DEG);
+						worst = Math.max(worst, Math.abs(Mth.wrapDegrees(pushed - keyed)));
+						steps++;
+					}
+				}
+				float aim = context.computeOnClient(mc -> IceMiner.isAiming() ? IceMiner.sentYaw() : mc.player.getYRot());
+				turned = Math.max(turned, Math.abs(Mth.wrapDegrees(aim - 180)));
+				if (Math.abs(Mth.wrapDegrees(aim - 180)) > 1) aimed++;
+				aims.add(aim);
+				step = at.subtract(last);
+				last = at;
+				slowed = grounded;
+				grounded = ground;
+			}
+			long mined = context.computeOnClient(mc -> BlockPos.betweenClosedStream(-2, 101, -6, 2, 102, 5)
+				.filter(pos -> Math.abs(pos.getX()) == 2 && mc.level.getBlockState(pos).isAir()).count());
+			Vec3 way = last.subtract(from);
+			System.out.println("[IceMinerTest] Move Fix " + move + ": mined " + mined + ", went " + way + ", aimed away " + aimed + " ticks, up to " + turned
+				+ " degrees, steps off by up to " + worst + " degrees in " + steps);
+			check(mined >= 5 && aimed > 10, "Move Fix mines while moving: " + move);
+			check(steps > 15 && worst < 1, "Move Fix steps match the sent aim: " + move);
+			check((back ? way.z : -way.z) > 5 && Math.abs(way.x) < 0.5, "Move Fix walks where the camera points: " + move);
+			context.runOnClient(mc -> KeyMapping.releaseAll());
+			context.waitTicks(60);
+			context.runOnClient(mc -> IceMiner.setEnabled(mc, false));
+			context.waitTicks(15);
+			check(!context.computeOnClient(mc -> IceMiner.isAiming()), "Move Fix returns the aim: " + move);
+		}
+		Config.instance.moveFix = false;
+	}
+
 	/** Returns the blocks mined in 60 ticks. */
 	private static Set<BlockPos> mineWhileMoving(ClientGameTestContext context, TestServerContext server, String move, boolean mod) {
 		setUp(context, server, "0.5 101 7.5");
@@ -982,8 +1072,8 @@ public class IceMinerTest implements FabricClientGameTest {
 	private static void setKeys(ClientGameTestContext context, String move) {
 		context.runOnClient(mc -> {
 			mc.options.keyUp.setDown(true);
-			mc.options.keySprint.setDown(move.equals("sprint"));
-			mc.options.keyJump.setDown(move.equals("jump"));
+			mc.options.keySprint.setDown(move.startsWith("sprint"));
+			mc.options.keyJump.setDown(move.endsWith("jump"));
 		});
 	}
 

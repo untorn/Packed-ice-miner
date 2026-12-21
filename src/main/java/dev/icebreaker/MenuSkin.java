@@ -7,6 +7,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
+import java.util.Objects;
 
 /** Minecraft's own buttons, sliders, fields, tabs and lists, drawn in the style of the menu. */
 public final class MenuSkin {
@@ -15,6 +17,9 @@ public final class MenuSkin {
 
 	/** The graphics the last widget sprite went to, for the label that follows it; used once, so a label never gets an old frame's. */
 	private static GuiGraphicsExtractor graphics;
+
+	/** Set while one of Minecraft's lists draws its rows. */
+	public static boolean inList;
 
 	public static boolean active() {
 		return Config.instance.menuRestyle;
@@ -78,6 +83,38 @@ public final class MenuSkin {
 		TextColor color = message.getStyle().getColor();
 		MenuDraw.BOLD.draw(g, text, widget.getX() + (widget.getWidth() - width) / 2, widget.getY() + (widget.getHeight() - size) / 2, size,
 			IceUi.fade(color == null ? -1 : color.getValue() | 0xff000000, widget.getAlpha()));
+		return true;
+	}
+
+	/** Text in a row of one of Minecraft's lists, in the menu's font; false leaves it to Minecraft, as for text in several colors. */
+	public static boolean listText(GuiGraphicsExtractor g, FormattedCharSequence text, int x, int y, int color) {
+		if (!inList || !active() || ARGB.alpha(color) == 0) return false;
+		StringBuilder plain = new StringBuilder();
+		TextColor[] tint = new TextColor[1];
+		boolean[] mixed = new boolean[1];
+		text.accept((index, style, codepoint) -> {
+			if (!plain.isEmpty() && !Objects.equals(style.getColor(), tint[0])) mixed[0] = true;
+			tint[0] = style.getColor();
+			plain.appendCodePoint(codepoint);
+			return true;
+		});
+		String string = plain.toString();
+		if (mixed[0] || string.isBlank() || !MenuDraw.MEDIUM.covers(string)) return false;
+		MenuDraw.MEDIUM.draw(g, string, x, y + 0.25F, 8.5F, tint[0] == null ? color : color & 0xff000000 | tint[0].getValue());
+		return true;
+	}
+
+	/** The loading screen's background: the night of the home screen instead of Mojang red. */
+	public static int loadingBackground(int original) {
+		return active() ? 0xff070b16 : original;
+	}
+
+	/** The loading bar as a thin track with the theme color; false leaves it to Minecraft. */
+	public static boolean loadingBar(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float progress, float alpha) {
+		if (!active()) return false;
+		int a = Math.round(alpha * 255), middle = (y0 + y1) / 2;
+		g.fill(x0, middle - 1, x1, middle + 1, ARGB.color(a / 5, 255, 255, 255));
+		g.fill(x0, middle - 1, x0 + Math.round((x1 - x0) * progress), middle + 1, ARGB.color(a, IceUi.accent()));
 		return true;
 	}
 
