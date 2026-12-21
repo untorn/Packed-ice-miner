@@ -42,31 +42,20 @@ public class IceMinerTest implements FabricClientGameTest {
 	private static volatile boolean sprinted, jumped;
 	private static final BlockPos WANTED = new BlockPos(2, 101, 2);
 
-	/** The home screen and Minecraft's menus behind it; the rest of the test uses the classic title screen. */
+	/** The restyled title screen and Minecraft's menus behind it; the rest of the test uses the classic one. */
 	private static void checkHome(ClientGameTestContext context) {
-		context.waitFor(mc -> mc.gui.screen() instanceof dev.icebreaker.HomeScreen);
-		// Two servers that refuse the connection, so the rows show a name and a status without reaching the internet.
+		context.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen);
+		// Two servers that refuse the connection, so the list shows a name and a status without reaching the internet.
 		context.runOnClient(mc -> {
 			var servers = new net.minecraft.client.multiplayer.ServerList(mc);
 			servers.load();
 			servers.add(new net.minecraft.client.multiplayer.ServerData("Frozen Peaks", "127.0.0.1:1", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false);
 			servers.add(new net.minecraft.client.multiplayer.ServerData("Ice Factory", "127.0.0.1:2", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false);
 			servers.save();
-			mc.gui.setScreen(new dev.icebreaker.HomeScreen());
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
 		});
 		context.waitTicks(40);
 		context.takeScreenshot("home");
-		context.runOnClient(mc -> {
-			try {
-				var tab = dev.icebreaker.HomeScreen.class.getDeclaredField("tab");
-				tab.setAccessible(true);
-				tab.setInt(mc.gui.screen(), 1);
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
-		});
-		context.waitTicks(20);
-		context.takeScreenshot("home-servers");
 		context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(mc.gui.screen())));
 		context.waitTicks(20);
 		context.takeScreenshot("home-worlds-list");
@@ -104,11 +93,17 @@ public class IceMinerTest implements FabricClientGameTest {
 		});
 		context.runOnClient(mc -> {
 			mc.gui.setScreen(null);
-			check(mc.gui.screen() instanceof dev.icebreaker.HomeScreen, "no screen without a world opens the home screen");
+			check(homeButtons(mc.gui.screen()).containsAll(java.util.List.of("Singleplayer", "Multiplayer", "Ice Miner")), "the home screen is Minecraft's title screen with our button");
 			Config.instance.homeScreen = false;
 			mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
-			check(mc.gui.screen().getClass() == net.minecraft.client.gui.screens.TitleScreen.class, "turning the home screen off brings back the title screen");
+			check(!homeButtons(mc.gui.screen()).contains("Ice Miner"), "turning the home screen off brings back the title screen");
 		});
+	}
+
+	private static java.util.List<String> homeButtons(net.minecraft.client.gui.screens.Screen screen) {
+		check(screen.getClass() == net.minecraft.client.gui.screens.TitleScreen.class, "the title screen is Minecraft's own");
+		return screen.children().stream().filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
+			.map(w -> ((net.minecraft.client.gui.components.AbstractWidget) w).getMessage().getString()).toList();
 	}
 
 	@Override
