@@ -50,7 +50,7 @@ Off by default. Turn it on in the Settings tab and the mod checks this repo for 
 
 ### Home Screen
 
-Replaces the title screen with a frozen lake at night. Your three latest worlds and servers are in the panel on the left, one click from playing. Minecraft's own menus get the same look. Turn either off under Themes → Background: **Home Screen** and **Restyle Menus**.
+Minecraft's own title screen over a frozen lake at night, with an **Ice Miner** button in the corner. Buttons that other mods add, like Mod Menu or an account switcher, stay where they are. Minecraft's other menus get the same look. Turn either off under Themes → Background: **Home Screen** and **Restyle Menus**.
 
 ![The home screen](docs/home.png)
 

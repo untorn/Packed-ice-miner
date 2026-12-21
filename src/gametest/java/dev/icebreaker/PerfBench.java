@@ -61,7 +61,7 @@ public final class PerfBench {
 			mc.getWindow().setWindowed(1920, 1080);
 		});
 		// The home screen against Minecraft's title screen, before any world is loaded.
-		context.runOnClient(mc -> mc.setScreen(new HomeScreen()));
+		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
 		context.waitTicks(20);
 		report("home screen", frames(context, 40, t -> {}));
 		context.runOnClient(mc -> {

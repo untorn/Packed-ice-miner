@@ -10,6 +10,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
+import java.time.LocalTime;
 import java.util.Objects;
 
 /** Minecraft's own buttons, sliders, fields, tabs and lists, drawn in the style of the menu. */
@@ -20,7 +21,7 @@ public final class MenuSkin {
 	/** The graphics the last widget sprite went to, for the label that follows it; used once, so a label never gets an old frame's. */
 	private static GuiGraphics graphics;
 
-	/** Set while one of Minecraft's lists draws its rows, or a text box its text. */
+	/** Set while one of Minecraft's lists draws its rows, a text box its text, or the title screen draws. */
 	public static boolean inList;
 
 	public static boolean active() {
@@ -168,13 +169,26 @@ public final class MenuSkin {
 		return true;
 	}
 
-	/** The home screen's scene in place of the panorama behind Minecraft's menus. */
-	public static boolean panorama(GuiGraphics g) {
+	/** The mod's name and a greeting in place of the Minecraft logo; false leaves it to Minecraft. */
+	public static boolean logo(GuiGraphics g, int width, float alpha) {
+		if (!Config.instance.homeScreen) return false;
+		int hour = LocalTime.now().getHour();
+		String name = "Packed Ice Miner", greeting = (hour < 5 || hour >= 18 ? "Good evening, " : hour < 12 ? "Good morning, " : "Good afternoon, ")
+			+ Minecraft.getInstance().getUser().getName();
+		float x = (width - 34 - MenuDraw.BOLD.width(name, 24)) / 2;
+		IceUi.logo(g, x, 32, 28, alpha);
+		MenuDraw.BOLD.draw(g, name, x + 34, 34, 24, IceUi.fade(-1, alpha));
+		MenuDraw.MEDIUM.draw(g, greeting, (width - MenuDraw.MEDIUM.width(greeting, 10)) / 2, 66, 10, IceUi.fade(0xffc9d3e6, alpha));
+		return true;
+	}
+
+	/** The frozen lake in place of the panorama: sharp on the title screen, blurred behind Minecraft's other menus. */
+	public static boolean panorama(GuiGraphics g, boolean title) {
 		if (!Config.instance.homeScreen) return false;
 		Minecraft minecraft = Minecraft.getInstance();
 		var window = minecraft.getWindow();
 		// Blurred here: Minecraft only blurs what was drawn before the layer its panorama is in.
-		Scene.draw(g, (int) minecraft.mouseHandler.getScaledXPos(window), (int) minecraft.mouseHandler.getScaledYPos(window), 7, true);
+		Scene.draw(g, (int) minecraft.mouseHandler.getScaledXPos(window), (int) minecraft.mouseHandler.getScaledYPos(window), title ? (float) Config.instance.menuBlur : 7, !title);
 		return true;
 	}
 
