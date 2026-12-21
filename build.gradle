@@ -23,7 +23,8 @@ tasks.named('remapJar') {
 	}
 }
 // The lines main added since a release that a Minecraft 26 folder lacks: settling a merge conflict on the port's side drops them silently.
-// Lines the port had to rewrite for its own Minecraft show up too, so read the list rather than trusting a count.
+// Lines the port had to rewrite for its own Minecraft show up too: check them, then "checkPorts -Paccept" keeps them in checked-gaps.txt and quiet.
+def checkedGaps = file('checked-gaps.txt')
 def portGaps = { String base, String mc ->
 	def port = file("../packed-ice-miner-${mc}")
 	def git = { String... args -> new ProcessBuilder(['git', *args]).directory(projectDir).redirectErrorStream(true).start().inputStream.getText('UTF-8') }
@@ -39,14 +40,17 @@ def portGaps = { String base, String mc ->
 			.collect { it.substring(1).trim().replaceAll(/\s+/, ' ') }.findAll { it.length() >= 12 && !text.contains(it) }
 			.each { gaps << "${path}: ${it}" }
 	}
-	gaps
+	def checked = checkedGaps.exists() ? checkedGaps.readLines('UTF-8') as Set : []
+	gaps.findAll { !checked.contains("${mc} ${it}".toString()) }
 }
 tasks.register('checkPorts') {
 	description = 'Lists what main added since the last release (or -Psince=<tag>) that each Minecraft 26 folder lacks.'
 	doLast {
+		if (hasProperty('accept')) checkedGaps.text = ''
 		def base = findProperty('since') ?: new ProcessBuilder('git', 'describe', '--tags', '--abbrev=0').directory(projectDir).start().inputStream.text.trim()
 		['26.1', '26.2', '26.3', '26.4'].findAll { file("../packed-ice-miner-${it}").isDirectory() }.each { mc ->
 			def gaps = portGaps(base, mc)
+			if (hasProperty('accept')) gaps.each { checkedGaps.append("${mc} ${it}\n", 'UTF-8') }
 			logger.lifecycle("Minecraft ${mc}: ${gaps.size()} lines from main since ${base} not found" + gaps.collect { "\n  ${it}" }.join(''))
 		}
 	}
