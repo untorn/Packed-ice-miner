@@ -43,6 +43,7 @@ final class Updater {
 	private static volatile String status = "";
 	private static volatile boolean running;
 	private static boolean told, changed;
+	static boolean first;
 
 	private Updater() {
 	}
@@ -58,6 +59,7 @@ final class Updater {
 				LogUtils.getLogger().warn("Could not install {}", update.version, e);
 			}
 		}, "Ice Miner updater"));
+		first = Config.instance.lastVersion.isEmpty();
 		changed = changed();
 		check();
 	}
@@ -85,7 +87,11 @@ final class Updater {
 	}
 
 	static void tick(Minecraft mc) {
-		if (mc.player == null) return;
+		if (mc.player == null || mc.gui.screen() != null) return;
+		if (first) {
+			first = false;
+			Hud.notify("Press " + PackedIceMiner.GUI_KEY.getTranslatedKeyMessage().getString() + " for Ice Miner", Hud.ON);
+		}
 		if (changed) {
 			changed = false;
 			Hud.notify("Ice Miner is now " + version(), Hud.ON);
