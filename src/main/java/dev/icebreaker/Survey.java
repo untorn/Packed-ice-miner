@@ -70,6 +70,7 @@ public final class Survey {
 			changed = true;
 		}
 		if (changed) {
+			BreakVisuals.clearSurvey();
 			EXTRAS.reset();
 			boxes = area != null ? List.of(area) : !Config.instance.areaMiner && level != null && LITEMATICA ? LitematicaCompat.boxes() : List.of();
 		}
@@ -102,6 +103,7 @@ public final class Survey {
 	}
 
 	static void forget(BlockPos pos) {
+		BreakVisuals.forget(pos);
 		EXTRAS.remove(pos);
 		HIGHLIGHTS.remove(pos);
 	}

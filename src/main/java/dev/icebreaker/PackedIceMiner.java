@@ -120,7 +120,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		LevelExtractionEvents.END_EXTRACTION.register(context -> {
 			Minecraft mc = Minecraft.getInstance();
 			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameRenderThreadGizmos()) {
-				BreakVisuals.render(mc);
+				BreakVisuals.render(mc, context.camera().getCullFrustum());
 				Visuals.render(mc, context.camera(), context.levelState(), ((GameRendererAccessor) mc.gameRenderer).packedIceMiner$blockOutline());
 			}
 		});
