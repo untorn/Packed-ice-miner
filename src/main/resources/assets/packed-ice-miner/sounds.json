@@ -1,0 +1,47 @@
+{
+  "menu.bind_remove": {
+    "sounds": [
+      "packed-ice-miner:menu/bind_remove"
+    ]
+  },
+  "menu.bind_success": {
+    "sounds": [
+      "packed-ice-miner:menu/bind_success"
+    ]
+  },
+  "menu.boolean_value": {
+    "sounds": [
+      "packed-ice-miner:menu/boolean_value"
+    ]
+  },
+  "menu.expand_module": {
+    "sounds": [
+      "packed-ice-miner:menu/expand_module"
+    ]
+  },
+  "menu.guiclose": {
+    "sounds": [
+      "packed-ice-miner:menu/guiclose"
+    ]
+  },
+  "menu.guiopen": {
+    "sounds": [
+      "packed-ice-miner:menu/guiopen"
+    ]
+  },
+  "menu.type_click": {
+    "sounds": [
+      "packed-ice-miner:menu/type_click"
+    ]
+  },
+  "menu.gui_click": {
+    "sounds": [
+      "packed-ice-miner:menu/gui_click"
+    ]
+  },
+  "menu.gui_slider": {
+    "sounds": [
+      "packed-ice-miner:menu/gui_slider"
+    ]
+  }
+}

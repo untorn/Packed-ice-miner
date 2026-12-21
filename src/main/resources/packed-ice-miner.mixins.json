@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "dev.icebreaker.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["BlockStateBaseMixin", "EntityMixin", "PistonHeadRendererMixin", "SoundEngineMixin", "EntityRenderDispatcherMixin", "LightTextureMixin", "ScreenEffectRendererMixin", "EntityRendererMixin", "LavaFogEnvironmentMixin", "MobEffectFogEnvironmentMixin", "AtmosphericFogEnvironmentMixin", "GuiMixin", "ParticleEngineMixin", "ItemInHandRendererMixin", "LivingEntityMixin", "LevelMixin", "ClientLevelDataMixin", "EnvironmentAttributeProbeMixin", "CameraMixin", "GameRendererMixin", "KeyboardInputMixin", "ClientLevelMixin", "LivingEntityRendererMixin", "LevelRendererMixin", "LocalPlayerMixin", "MinecraftMixin", "MouseHandlerMixin", "MultiPlayerGameModeAccessor"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

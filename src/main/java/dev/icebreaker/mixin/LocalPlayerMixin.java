@@ -1,0 +1,20 @@
+package dev.icebreaker.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import dev.icebreaker.IceMiner;
+import net.minecraft.client.player.LocalPlayer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(LocalPlayer.class)
+abstract class LocalPlayerMixin {
+	@ModifyExpressionValue(method = {"tick", "sendPosition"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getYRot()F"))
+	private float packedIceMiner$sentYaw(float original) {
+		return IceMiner.useSilentAim() ? IceMiner.sentYaw() : original;
+	}
+
+	@ModifyExpressionValue(method = {"tick", "sendPosition"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getXRot()F"))
+	private float packedIceMiner$sentPitch(float original) {
+		return IceMiner.useSilentAim() ? IceMiner.sentPitch() : original;
+	}
+}

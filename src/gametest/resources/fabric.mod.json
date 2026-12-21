@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "packed-ice-miner-test",
+	"version": "1.0.0",
+	"name": "Packed Ice Miner Test",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.icebreaker.test.IceMinerTest"]
+	}
+}

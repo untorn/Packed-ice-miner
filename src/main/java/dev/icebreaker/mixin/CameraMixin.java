@@ -1,0 +1,67 @@
+package dev.icebreaker.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.icebreaker.Config;
+import dev.icebreaker.FreeLook;
+import dev.icebreaker.Freecam;
+import dev.icebreaker.Spectate;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Camera.class)
+abstract class CameraMixin {
+	@Shadow private boolean detached;
+	@Shadow protected abstract void setPosition(Vec3 position);
+	@Shadow protected abstract void setRotation(float yaw, float pitch);
+	@Shadow protected abstract void move(float forward, float up, float left);
+	@Shadow private float getMaxZoom(float distance) { throw new AssertionError(); }
+
+	@ModifyExpressionValue(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getViewYRot(F)F"))
+	private float packedIceMiner$yaw(float original) {
+		return FreeLook.rotatesView() ? FreeLook.yaw() : original;
+	}
+
+	@ModifyExpressionValue(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getViewXRot(F)F"))
+	private float packedIceMiner$pitch(float original) {
+		return FreeLook.rotatesView() ? FreeLook.pitch() : original;
+	}
+
+	@WrapOperation(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F"))
+	private float packedIceMiner$distance(Camera camera, float distance, Operation<Float> original) {
+		if (FreeLook.active()) {
+			distance *= (float) Config.instance.lookDistance / 4;
+			if (Config.instance.throughWalls) {
+				return distance;
+			}
+		}
+		return original.call(camera, distance);
+	}
+
+	@Inject(method = "setup", at = @At("TAIL"))
+	private void packedIceMiner$detach(Level level, Entity entity, boolean thirdPerson, boolean front, float partial, CallbackInfo ci) {
+		Minecraft mc = Minecraft.getInstance();
+		if (Freecam.active() && entity == mc.player) {
+			detached = Config.instance.showBody;
+			setPosition(Freecam.update(mc));
+			setRotation(Freecam.yaw(), Freecam.pitch());
+		} else if (Spectate.viewing() && entity == mc.player) {
+			detached = true;
+			setPosition(Spectate.update(partial));
+			setRotation(Spectate.yaw(), Spectate.pitch());
+			if (!Spectate.firstPerson()) {
+				float distance = (float) Config.instance.spectateDistance;
+				move(-(Config.instance.spectateWalls ? distance : getMaxZoom(distance)), 0, 0);
+			}
+		}
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "packed-ice-miner",
+	"version": "${version}",
+	"name": "Packed Ice Miner",
+	"icon": "assets/packed-ice-miner/textures/menu/icebreaker.png",
+	"description": "Mines leftover packed ice in reach while leaving Litematica schematic ice alone.",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.icebreaker.PackedIceMiner"]
+	},
+	"mixins": ["packed-ice-miner.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.17.0",
+		"minecraft": "1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"litematica": "*"
+	}
+}

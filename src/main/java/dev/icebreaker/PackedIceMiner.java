@@ -1,0 +1,126 @@
+package dev.icebreaker;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.HashSet;
+import java.util.Set;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import org.lwjgl.glfw.GLFW;
+
+public class PackedIceMiner implements ClientModInitializer {
+	private static final KeyMapping.Category CATEGORY =
+		KeyMapping.Category.register(Identifier.fromNamespaceAndPath("packed-ice-miner", "main"));
+	static final KeyMapping GUI_KEY = new KeyMapping(
+		"key.packed-ice-miner.gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY);
+	static final KeyMapping TOGGLE_KEY = new KeyMapping(
+		"key.packed-ice-miner.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+
+	static final KeyMapping FREECAM_KEY = new KeyMapping(
+		"key.packed-ice-miner.freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	static final KeyMapping FREELOOK_KEY = new KeyMapping(
+		"key.packed-ice-miner.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+
+	static final KeyMapping SPECTATE_KEY = new KeyMapping(
+		"key.packed-ice-miner.spectate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+
+	static final KeyMapping FARM_KEY = new KeyMapping(
+		"key.packed-ice-miner.farm", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+
+	static final KeyMapping FIRST_KEY = new KeyMapping(
+		"key.packed-ice-miner.first", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	static final KeyMapping SECOND_KEY = new KeyMapping(
+		"key.packed-ice-miner.second", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	static final KeyMapping ZOOM_KEY = new KeyMapping(
+		"key.packed-ice-miner.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	static final KeyMapping PROFILE_KEY = new KeyMapping(
+		"key.packed-ice-miner.profile", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+
+	private static final Set<KeyMapping> HELD = new HashSet<>();
+
+	/** One press per physical press: holding a key makes the OS repeat it, and vanilla counts every repeat as a click. */
+	static boolean pressed(KeyMapping key) {
+		boolean clicked = false;
+		while (key.consumeClick()) clicked = true;
+		boolean fresh = key.isDown() ? HELD.add(key) : !HELD.remove(key);
+		return clicked && fresh;
+	}
+
+	@Override
+	public void onInitializeClient() {
+		Config.load();
+		KeyBindingHelper.registerKeyBinding(GUI_KEY);
+		KeyBindingHelper.registerKeyBinding(FIRST_KEY);
+		KeyBindingHelper.registerKeyBinding(SECOND_KEY);
+		KeyBindingHelper.registerKeyBinding(ZOOM_KEY);
+		KeyBindingHelper.registerKeyBinding(PROFILE_KEY);
+		KeyBindingHelper.registerKeyBinding(TOGGLE_KEY);
+		KeyBindingHelper.registerKeyBinding(FREECAM_KEY);
+		KeyBindingHelper.registerKeyBinding(FREELOOK_KEY);
+		KeyBindingHelper.registerKeyBinding(SPECTATE_KEY);
+		KeyBindingHelper.registerKeyBinding(FARM_KEY);
+		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+			Freecam.tick(mc);
+			FreeLook.tick(mc);
+			Spectate.tick(mc);
+			if (pressed(FARM_KEY)) {
+				if (mc.screen == null && mc.player != null) Farm.toggle();
+			}
+			if (pressed(PROFILE_KEY)) {
+				if (mc.screen == null && mc.player != null) Profiles.next(mc);
+			}
+			if (pressed(FIRST_KEY)) {
+				if (mc.screen == null && mc.player != null) WorkArea.select(mc, true);
+			}
+			if (pressed(SECOND_KEY)) {
+				if (mc.screen == null && mc.player != null) WorkArea.select(mc, false);
+			}
+			Farm.tick(mc);
+			Survey.refresh(mc);
+			Support.tick(mc);
+			AutoWalk.tick(mc);
+			Visuals.tick(mc);
+		});
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (g, delta) -> Visuals.crosshair(g, delta, vanilla));
+		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> (g, delta) -> {
+			if (!Visuals.hides(Config.instance.hideScoreboard)) vanilla.render(g, delta);
+		});
+		HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, vanilla -> (g, delta) -> {
+			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.render(g, delta);
+		});
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (player instanceof LocalPlayer local) Visuals.attack(local, entity);
+			return InteractionResult.PASS;
+		});
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("packed-ice-miner", "hud"), Hud::render);
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (pressed(TOGGLE_KEY)) {
+				IceMiner.setEnabled(mc, !IceMiner.isEnabled());
+			}
+			if (pressed(GUI_KEY)) {
+				if (mc.player != null && mc.screen == null) {
+					mc.setScreen(new ClickGui());
+				}
+			}
+			Survey.tick(mc);
+			IceMiner.tick(mc);
+		});
+		WorldRenderEvents.END_EXTRACTION.register(context -> {
+			Minecraft mc = Minecraft.getInstance();
+			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameGizmos()) {
+				BreakVisuals.render(mc);
+				Visuals.render(mc, context.camera(), context.worldState(), context.blockOutlines());
+			}
+		});
+	}
+}
