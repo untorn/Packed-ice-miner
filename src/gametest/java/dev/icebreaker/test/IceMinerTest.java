@@ -40,6 +40,59 @@ public class IceMinerTest implements FabricClientGameTest {
 	private static volatile boolean sprinted, jumped;
 	private static final BlockPos WANTED = new BlockPos(2, 101, 2);
 
+	/** The home screen and Minecraft's menus behind it; the rest of the test uses the classic title screen. */
+	private static void checkHome(ClientGameTestContext context) {
+		context.waitFor(mc -> mc.screen instanceof dev.icebreaker.HomeScreen);
+		// Two servers that refuse the connection, so the rows show a name and a status without reaching the internet.
+		context.runOnClient(mc -> {
+			var servers = new net.minecraft.client.multiplayer.ServerList(mc);
+			servers.load();
+			servers.add(new net.minecraft.client.multiplayer.ServerData("Frozen Peaks", "127.0.0.1:1", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false);
+			servers.add(new net.minecraft.client.multiplayer.ServerData("Ice Factory", "127.0.0.1:2", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false);
+			servers.save();
+			mc.setScreen(new dev.icebreaker.HomeScreen());
+		});
+		context.waitTicks(40);
+		context.takeScreenshot("home");
+		context.runOnClient(mc -> {
+			try {
+				var tab = dev.icebreaker.HomeScreen.class.getDeclaredField("tab");
+				tab.setAccessible(true);
+				tab.setInt(mc.screen, 1);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+		context.waitTicks(20);
+		context.takeScreenshot("home-servers");
+		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(mc.screen)));
+		context.waitTicks(20);
+		context.takeScreenshot("home-worlds-list");
+		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(mc.screen)));
+		context.waitTicks(20);
+		context.takeScreenshot("home-servers-list");
+		context.runOnClient(mc -> {
+			var servers = new net.minecraft.client.multiplayer.ServerList(mc);
+			servers.load();
+			while (servers.size() > 0) servers.remove(servers.get(0));
+			servers.save();
+		});
+		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(mc.screen, mc.options, false)));
+		context.waitTicks(20);
+		context.takeScreenshot("home-options");
+		context.runOnClient(mc -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> {}));
+		context.waitFor(mc -> mc.screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen);
+		context.waitTicks(20);
+		context.takeScreenshot("home-create-world");
+		context.runOnClient(mc -> {
+			mc.setScreen(null);
+			check(mc.screen instanceof dev.icebreaker.HomeScreen, "no screen without a world opens the home screen");
+			Config.instance.homeScreen = false;
+			mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+			check(mc.screen.getClass() == net.minecraft.client.gui.screens.TitleScreen.class, "turning the home screen off brings back the title screen");
+		});
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		checkAimMath();
@@ -86,6 +139,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			check(rejected == 2 && Config.instance.aimSpeed == Config.MAX_SPEED, "invalid paste changes nothing");
 			Config.paste(copied);
 		});
+		checkHome(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			server.runCommand("gamemode survival @a");
