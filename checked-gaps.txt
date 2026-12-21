@@ -1,0 +1,3 @@
+26.3 src/main/java/dev/icebreaker/mixin/GuiGraphicsMixin.java: @Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V", at = @At("HEAD"), cancellable = true)
+26.4 src/main/java/dev/icebreaker/mixin/GuiGraphicsMixin.java: @Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V", at = @At("HEAD"), cancellable = true)
+26.4 src/main/java/dev/icebreaker/mixin/GuiGraphicsMixin.java: private void packedIceMiner$separator(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int w, int h, int textureW, int textureH, CallbackInfo ci) {
