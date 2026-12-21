@@ -18,6 +18,16 @@ abstract class AbstractSelectionListMixin {
 		if (MenuSkin.active()) ci.cancel();
 	}
 
+	@Inject(method = "renderListItems", at = @At("HEAD"))
+	private void packedIceMiner$rowsStart(CallbackInfo ci) {
+		MenuSkin.inList = true;
+	}
+
+	@Inject(method = "renderListItems", at = @At("RETURN"))
+	private void packedIceMiner$rowsEnd(CallbackInfo ci) {
+		MenuSkin.inList = false;
+	}
+
 	@Inject(method = "renderListSeparators", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$separators(GuiGraphics g, CallbackInfo ci) {
 		AbstractWidget list = (AbstractWidget) (Object) this;

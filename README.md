@@ -40,6 +40,10 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 
 There are also 12 menu themes and profiles that save every setting. You can copy one module's settings, or all of them, to the clipboard and paste them back in to share a setup.
 
+### Silent Aim and Move Fix
+
+**Silent Aim** mines without turning your camera. It lets go while you move, unless **Move Fix** is on too: then it keeps mining as you walk, sprint or jump, and you still go where you look. Both are off by default.
+
 ### Auto Update
 
 Off by default. Turn it on in the Settings tab and the mod checks this repo for a newer release each time the game starts. It checks the download against its SHA-256 checksum and swaps the jar after you quit. With it off, the mod never goes online for updates.

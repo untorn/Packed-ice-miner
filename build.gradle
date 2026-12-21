@@ -22,6 +22,35 @@ tasks.named('remapJar') {
 		}
 	}
 }
+// The lines main added since a release that a Minecraft 26 folder lacks: settling a merge conflict on the port's side drops them silently.
+// Lines the port had to rewrite for its own Minecraft show up too, so read the list rather than trusting a count.
+def portGaps = { String base, String mc ->
+	def port = file("../packed-ice-miner-${mc}")
+	def git = { String... args -> new ProcessBuilder(['git', *args]).directory(projectDir).redirectErrorStream(true).start().inputStream.getText('UTF-8') }
+	def gaps = []
+	git('diff', '--name-only', base, 'HEAD', '--', 'src').readLines().findAll { it ==~ /.*\.(java|json|fsh|vsh|glsl)/ && file(it).isFile() }.each { path ->
+		def theirs = file("${port}/${path}")
+		if (!theirs.isFile()) {
+			gaps << "${path}: the whole file"
+			return
+		}
+		def text = theirs.getText('UTF-8').replace('GuiGraphicsExtractor', 'GuiGraphics').replaceAll(/\s+/, ' ')
+		git('diff', '-U0', base, 'HEAD', '--', path).readLines().findAll { it.startsWith('+') && !it.startsWith('+++') }
+			.collect { it.substring(1).trim().replaceAll(/\s+/, ' ') }.findAll { it.length() >= 12 && !text.contains(it) }
+			.each { gaps << "${path}: ${it}" }
+	}
+	gaps
+}
+tasks.register('checkPorts') {
+	description = 'Lists what main added since the last release (or -Pbase=<tag>) that each Minecraft 26 folder lacks.'
+	doLast {
+		def base = findProperty('base') ?: new ProcessBuilder('git', 'describe', '--tags', '--abbrev=0').directory(projectDir).start().inputStream.text.trim()
+		['26.1', '26.2', '26.3', '26.4'].findAll { file("../packed-ice-miner-${it}").isDirectory() }.each { mc ->
+			def gaps = portGaps(base, mc)
+			logger.lifecycle("Minecraft ${mc}: ${gaps.size()} lines from main since ${base} not found" + gaps.collect { "\n  ${it}" }.join(''))
+		}
+	}
+}
 // Backs up every successful build and gives it its own release. Only runs where "git config icebreaker.autopush true" was set.
 tasks.named('build') {
 	def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
@@ -70,6 +99,10 @@ tasks.named('build') {
 			}
 			merge.ok
 		}
+		if (previous.ok) ports.each { mc ->
+			def gaps = portGaps(previous.output, mc)
+			if (gaps) logger.warn("Minecraft ${mc} may be missing ${gaps.size()} lines from main, check them:" + gaps.take(30).collect { "\n  ${it}" }.join(''))
+		}
 		def outputs = new java.util.concurrent.ConcurrentHashMap()
 		ports.collect { mc ->
 			def port = file("../packed-ice-miner-${mc}")
@@ -80,6 +113,8 @@ tasks.named('build') {
 			if (outputs[it]?.contains("Added the Minecraft ${it} jar")) logger.lifecycle("Added the Minecraft ${it} jar to release ${version}")
 			else logger.warn("No Minecraft ${it} jar:\n${outputs[it]}")
 		}
+		def jars = run('gh', 'release', 'view', "v${version}".toString(), '--json', 'assets', '--jq', '.assets | length')
+		if (!jars.ok || jars.output != "${ports.size() + 1}") logger.warn("Release ${version} should have ${ports.size() + 1} jars, it has ${jars.output}")
 	}
 }
 group = 'dev.icebreaker'

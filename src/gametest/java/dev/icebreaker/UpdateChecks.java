@@ -50,6 +50,19 @@ public final class UpdateChecks {
 		}
 	}
 
+	/** Fetches the real latest release as version 1.0.0 would and swaps it in for a stand-in jar. Only with -Dlive_update=true, since it goes online. */
+	public static void live() {
+		try {
+			Path jar = Files.write(Files.createTempDirectory("ice-miner-live").resolve("packed-ice-miner-1.0.0.jar"), new byte[] {0});
+			Updater.Update update = Updater.download(Updater.LATEST, Updater.DOWNLOADS, jar, "1.0.0");
+			check(update != null, "the latest release " + (update == null ? "" : update.version()) + " has a jar for this Minecraft that passes its checks");
+			UpdateSwap.swap(jar, update.staged(), update.target());
+			check(!Files.exists(jar) && Files.size(update.target()) > 100000, "it replaces the old jar as " + update.target().getFileName());
+		} catch (Exception e) {
+			throw new AssertionError("the real update failed", e);
+		}
+	}
+
 	public static void run() {
 		check(!new Config().autoUpdate, "Auto Update is off by default");
 		String original = Config.export();

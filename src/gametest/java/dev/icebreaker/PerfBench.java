@@ -9,19 +9,24 @@ import org.lwjgl.opengl.GL11;
 
 public final class PerfBench {
 	private static double[] frames(ClientGameTestContext context, TestServerContext server, int ticks, boolean busy) {
+		return frames(context, ticks, busy ? t -> {
+			if (t % 2 == 0) server.runCommand("fill -17 101 -44 -17 101 -14 " + (t % 4 == 0 ? "redstone_block" : "air"));
+			server.runCommand("summon tnt -6 124 -34 {fuse:1}");
+			server.runCommand("summon tnt 6 124 -34 {fuse:1}");
+		} : t -> {});
+	}
+
+	private static double[] frames(ClientGameTestContext context, int ticks, java.util.function.IntConsumer tick) {
 		java.util.List<Double> times = new java.util.ArrayList<>();
 		for (int t = 0; t < ticks; t++) {
-			if (busy) {
-				if (t % 2 == 0) server.runCommand("fill -17 101 -44 -17 101 -14 " + (t % 4 == 0 ? "redstone_block" : "air"));
-				server.runCommand("summon tnt -6 124 -34 {fuse:1}");
-				server.runCommand("summon tnt 6 124 -34 {fuse:1}");
-			}
+			tick.accept(t);
 			context.waitTick();
 			boolean warm = t >= ticks / 4;
 			context.runOnClient(mc -> {
 				for (int i = 0; i < 3; i++) {
 					long start = System.nanoTime();
-					try (var ignored = mc.levelRenderer.collectPerFrameGizmos()) {
+					if (mc.level == null) mc.gameRenderer.render(mc.getDeltaTracker(), true);
+					else try (var ignored = mc.levelRenderer.collectPerFrameGizmos()) {
 						mc.gameRenderer.render(mc.getDeltaTracker(), true);
 					}
 					mc.getMainRenderTarget().blitToScreen();
@@ -55,6 +60,25 @@ public final class PerfBench {
 			Config.instance.menuTheme = 0;
 			mc.getWindow().setWindowed(1920, 1080);
 		});
+		// The home screen against Minecraft's title screen, before any world is loaded.
+		context.runOnClient(mc -> mc.setScreen(new HomeScreen()));
+		context.waitTicks(20);
+		report("home screen", frames(context, 40, t -> {}));
+		context.runOnClient(mc -> {
+			Config.instance.homeScreen = false;
+			mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+		});
+		context.waitTicks(20);
+		report("title screen", frames(context, 40, t -> {}));
+		context.runOnClient(mc -> {
+			Config.instance.homeScreen = true;
+			mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(mc.screen, mc.options));
+		});
+		context.waitTicks(20);
+		report("options, restyled", frames(context, 40, t -> {}));
+		context.runOnClient(mc -> Config.instance.menuRestyle = false);
+		report("options, vanilla", frames(context, 40, t -> {}));
+		context.runOnClient(mc -> Config.instance.menuRestyle = true);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
 			for (String command : new String[] {"gamemode creative @a", "gamerule spawn_mobs false", "gamerule max_block_modifications 200000", "fill -20 98 -60 20 100 4 stone", "fill -20 101 -60 20 118 4 air",
@@ -105,6 +129,33 @@ public final class PerfBench {
 			context.runOnClient(mc -> set(false, null));
 			context.waitTicks(30);
 			report("farm, off again", frames(context, server, 60, true));
+			// 100 sticky pistons pushing cobblestone up and down every two ticks, next to rails and observers.
+			server.runCommand("kill @e[type=!player]");
+			server.runCommand("fill -20 101 -60 20 118 4 air");
+			server.runCommand("fill -14 101 -40 -5 101 -31 sticky_piston[facing=up]");
+			server.runCommand("fill -14 102 -40 -5 102 -31 cobblestone");
+			server.runCommand("fill -3 101 -40 -3 101 -31 observer[facing=up]");
+			server.runCommand("fill -1 101 -40 -1 101 -31 powered_rail");
+			java.util.function.IntConsumer pistons = t -> {
+				if (t % 2 == 0) server.runCommand("fill -14 100 -40 -1 100 -31 " + (t % 4 == 0 ? "redstone_block" : "stone"));
+			};
+			context.waitTicks(20);
+			context.runOnClient(mc -> set(false, null));
+			report("pistons, off", frames(context, 60, pistons));
+			context.runOnClient(mc -> {
+				set(true, null);
+				Config.instance.farmDelay = false;
+			});
+			context.waitTicks(30);
+			report("pistons, Farm Mode", frames(context, 60, pistons));
+			context.runOnClient(mc -> {
+				Config.instance.farmRedstone = 3;
+				Config.instance.farmDelay = true;
+			});
+			context.waitTicks(30);
+			report("pistons, Hide Farm + delay", frames(context, 60, pistons));
+			context.takeScreenshot("bench-pistons");
+			Config.instance.homeScreen = false; // the test framework wants to end on the vanilla title screen
 			System.out.println("[Bench] done");
 		}
 	}
