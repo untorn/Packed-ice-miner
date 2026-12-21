@@ -66,6 +66,7 @@ public final class IceMiner {
 	private static Aim prevAim = aim;
 	private static Aim shownAim = aim;
 	private static float bodyYaw, prevBodyYaw;
+	private static float drift;
 	private static int travelTicks;
 	private static final Map<BlockPos, Broken> BROKEN = new HashMap<>();
 
@@ -141,7 +142,7 @@ public final class IceMiner {
 	}
 
 	public static boolean useSilentAim() {
-		return aiming && !Freecam.active() && !FreeLook.movesPlayer() && silent() && !isMoving(Minecraft.getInstance());
+		return aiming && !Freecam.active() && !FreeLook.movesPlayer() && silent() && !movingStops(Minecraft.getInstance());
 	}
 
 	public static float cameraYaw(float partial) {
@@ -225,7 +226,7 @@ public final class IceMiner {
 		prevAim = aim;
 		prevBodyYaw = bodyYaw;
 
-		boolean moving = isMoving(mc);
+		boolean moving = movingStops(mc);
 		boolean working = isWorking(mc) && !moving && !AutoWalk.steering();
 		if (working && target != null && deferIce(mc, target)) {
 			target = null;
@@ -248,7 +249,9 @@ public final class IceMiner {
 
 		if (target != null) {
 			aiming = true;
-			moveAim(rotationTo(eye, aimPoint), !aimPoint.equals(oldPoint));
+			// The aim goes out with the next position, so aim from where the player will be.
+			Vec3 next = moveFix() ? eye.add(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo) : eye;
+			moveAim(rotationTo(next, aimPoint), !aimPoint.equals(oldPoint));
 		} else if (aiming && !silent()) {
 			aiming = false;
 		} else if (aiming) {
@@ -275,10 +278,41 @@ public final class IceMiner {
 			|| Mth.lengthSquared(player.getX() - player.xo, player.getZ() - player.zo) > MOVING_SPEED * MOVING_SPEED;
 	}
 
+	private static boolean moveFix() {
+		return Config.instance.moveFix && silent();
+	}
+
+	/** Without Move Fix, any movement releases the aim. Swimming, gliding and riding steer by the look itself, so they always do. */
+	private static boolean movingStops(Minecraft mc) {
+		LocalPlayer player = mc.player;
+		return isMoving(mc) && (!moveFix() || player.isSwimming() || player.isFallFlying() || player.isPassenger());
+	}
+
+	/** The yaw that walking and jumping push along: with Move Fix the one the server gets, like in vanilla. */
+	public static float moveYaw(Object entity, float original) {
+		return moveFix() && entity == Minecraft.getInstance().player && useSilentAim() ? aim.yaw : original;
+	}
+
+	/** Presses the keys that, seen from the sent yaw, still walk where the camera points. */
+	public static Input moveInput(Input keys) {
+		int forward = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0);
+		int right = (keys.right() ? 1 : 0) - (keys.left() ? 1 : 0);
+		if (!moveFix() || !useSilentAim() || forward == 0 && right == 0) {
+			drift = 0;
+			return keys;
+		}
+		// Keys only reach every 45 degrees. The rest carries over to the next tick, so the path stays straight.
+		float wanted = Mth.wrapDegrees(Minecraft.getInstance().player.getYRot() - aim.yaw + (float) (Mth.atan2(right, forward) * Mth.RAD_TO_DEG) + drift);
+		int step = Math.round(wanted / 45);
+		drift = wanted - step * 45;
+		int side = Math.abs(step);
+		return new Input(side <= 1, side >= 3, step < 0 && side < 4, step > 0 && side < 4, keys.jump(), keys.shift(), keys.sprint());
+	}
+
 	/** While the player moves, only holds the attack key on ice under the real crosshair. Vanilla does the rest. */
 	public static void continueAttack(Minecraft mc, boolean attacking, Operation<Void> vanilla) {
 		// Vanilla aborts the current block every tick the attack key is up.
-		boolean moving = mc.player != null && isMoving(mc);
+		boolean moving = mc.player != null && movingStops(mc);
 		if (hasTarget() && !moving && isWorking(mc)) {
 			if (!silent()) {
 				mc.player.setYRot(aim.yaw);

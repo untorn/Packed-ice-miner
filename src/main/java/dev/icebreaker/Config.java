@@ -87,6 +87,7 @@ public class Config {
 	public int hudToolX = -1;
 	public int hudToolY = -1;
 	public boolean silentAim;
+	public boolean moveFix;
 	public int mode;
 	public boolean useWhitelist;
 	public List<String> whitelist = new ArrayList<>();
@@ -327,7 +328,7 @@ public class Config {
 
 	/** Copies a setting from or to the config, like pawly module configs: snake_case names and string values. */
 	private static final String[][] LAYOUT = {
-		{"silent_aim=silentAim", "mode=mode", "aim_speed=aimSpeed", "durability_reserve=durabilityReserve", "break_effects=breakEffects", "range_circle=rangeCircle",
+		{"silent_aim=silentAim", "move_fix=moveFix", "mode=mode", "aim_speed=aimSpeed", "durability_reserve=durabilityReserve", "break_effects=breakEffects", "range_circle=rangeCircle",
 			"toggle_key=@toggle", "menu_key=@menu",
 			"area_miner=areaMiner", "show_area=showArea", "layer_mining=layerMining", "bottom_up=bottomUp", "smart_cleanup=smartCleanup", "fluid_guard=fluidGuard", "ice_last=iceLast", "auto_eat=autoEat", "auto_mend=autoMend", "hunger_threshold=hungerThreshold", "mend_at=mendAt", "first_key=@first", "second_key=@second", "profile_key=@profile"},
 		{"speed=flySpeed", "vertical_speed=verticalSpeed", "sensitivity=flySensitivity", "scroll_speed=scrollSpeed",
