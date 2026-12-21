@@ -11,7 +11,7 @@ final class IceUi {
 	static final int[] BACKS = {-16119286, 0x141720, -1726280692, -1726672860, -1726996979, -1728053248, -1726797010, -1725690581, -11916779, -15912416, -11400168, -15784126};
 	static final int MUTED = -7698791;
 	/** Corner radius of windows and of the cards inside them. */
-	static final int WINDOW = 24, CARD = 16;
+	static final int WINDOW = 30, CARD = 18;
 
 	/** Theme drawn right now while one theme wipes over another, or -1 for the chosen one. */
 	static int shown = -1;

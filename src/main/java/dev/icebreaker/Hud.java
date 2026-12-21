@@ -169,45 +169,43 @@ final class Hud {
 			drawHud(g, box, visibility, enabled ? (now - transitionStart) / 1000F : 1);
 		}
 		float unit = 1F / Minecraft.getInstance().getWindow().getGuiScale();
-		float bottom = g.guiHeight() - 42;
+		float top = 6;
 		for (Notification n : NOTIFICATIONS.reversed()) {
 			long age = now - n.start;
-			float shown = transition(age / 220F) * (1 - transition((age - SHOW_MS + 220) / 220F));
-			float w = Math.min((g.guiWidth() - 16) / unit, BOLD.width(n.text, 14) + 64);
-			float left = g.guiWidth() - 8 - w * unit;
+			float shown = transition(age / 320F) * (1 - transition((age - SHOW_MS + 260) / 260F));
+			float w = Math.min((g.guiWidth() - 16) / unit, BOLD.width(n.text, 14) + 96);
+			float left = (g.guiWidth() - w * unit) / 2;
 			for (Box box : boxes) {
-				int x = box.x, y = box.y;
-				if (left >= x + width() + 5 || left + w * unit <= x || bottom <= y || bottom - 46 * unit >= y + box.height()) continue;
-				if (y >= 52 * unit) {
-					bottom = y - 6 * unit;
-				} else {
-					left = 8;
-				}
+				if (left < box.x + width() && left + w * unit > box.x && top < box.y + box.height() && top + 46 * unit > box.y) top = box.y + box.height() + 6;
 			}
-			drawNotice(g, n, left, bottom - 46 * unit, w, unit, shown, age);
-			bottom -= 52 * unit * shown;
+			drawNotice(g, n, top, w, unit, shown, age);
+			top += 52 * unit * shown;
 		}
 	}
 
-	private static void drawNotice(GuiGraphics g, Notification n, float x, float y, float w, float unit, float shown, long age) {
+	/** Black pill at the top that grows out of a small one, like the Dynamic Island. */
+	private static void drawNotice(GuiGraphics g, Notification n, float y, float full, float unit, float shown, long age) {
 		if (shown <= 0) return;
-		int tint = n.type == WARN ? 0xffffb978 : n.type == OFF ? 0xffc1c0ca : accent();
+		int tint = n.type == WARN ? 0xffff9f0a : n.type == OFF ? 0xff8e8e93 : 0xff30d158;
+		// Overshoots slightly while opening.
+		float grow = shown + 0.06F * Mth.sin(Math.min(1, age / 420F) * Mth.PI);
+		float w = Mth.lerp(grow, 60, full), h = Mth.lerp(grow, 20, 46), text = Mth.clamp(shown * 2.5F - 1.5F, 0, 1);
 		g.pose().pushMatrix();
-		g.pose().translate(x + (1 - shown) * (w * unit + 8), y);
+		g.pose().translate((g.guiWidth() - w * unit) / 2, y);
 		g.pose().scale(unit);
-		panel(g, 0, 0, w, 46, background() & 0xf5ffffff, 587202559, shown);
-		logo(g, 6, 6, 34, shown);
-		shape(g, 29, 25, 14, 14, 7, false, fade(background(), shown));
+		float solid = Math.min(1, shown * 4);
+		shadow(g, 0, 0, w, h, h / 2, 12, fade(0x50000000, solid));
+		shape(g, 0, 0, w, h, h / 2, false, fade(0xff000000, solid));
+		logo(g, 10, h / 2 - 15, 30, text);
+		float size = Math.min(14, (full - 96) / Math.max(1, BOLD.width(n.text, 1)));
+		BOLD.draw(g, n.text, 48, h / 2 - size * 0.6F, size, fade(-1, text));
+		shape(g, w - 34, h / 2 - 11, 22, 22, 11, false, fade(tint, text));
 		if (n.type == WARN) {
-			BOLD.draw(g, "!", 34, 26, 11, fade(tint, shown));
+			BOLD.draw(g, "!", w - 23 - BOLD.width("!", 14) / 2, h / 2 - 8.4F, 14, fade(-1, text));
 		} else {
 			String glyph = n.type == ON ? "\uea05" : "\uea1e";
-			ICON.draw(g, glyph, 36 - ICON.width(glyph, 10) / 2, 27, 10, fade(tint, shown));
+			ICON.draw(g, glyph, w - 23 - ICON.width(glyph, 12) / 2, h / 2 - 6, 12, fade(-1, text));
 		}
-		float size = Math.min(14, (w - 60) / Math.max(1, BOLD.width(n.text, 1)));
-		BOLD.draw(g, n.text, 46, 19 - size / 2, size, fade(-1, shown));
-		shape(g, 46, 32, w - 60, 3, 1.5F, false, fade(0x25ffffff, shown));
-		shape(g, 46, 32, (w - 60) * (1 - age / (float) SHOW_MS), 3, 1.5F, false, fade(tint, shown));
 		g.pose().popMatrix();
 	}
 
@@ -257,11 +255,11 @@ final class Hud {
 		g.pose().pushMatrix();
 		g.pose().translate(box.x + width() * (1 - pop) / 2, box.y + (1 - alpha) * 10 * scale());
 		g.pose().scale(scale() * pop);
-		panel(g, 0, 0, WIDTH, detailHeight(part), background() & 0xefffffff, 587202559, alpha);
+		panel(g, 0, 0, WIDTH, detailHeight(part), background() & 0xd9ffffff, 0x30ffffff, alpha);
 		if (part == Part.MAIN) {
 			logo(g, 10, 8, 30, alpha);
 			BOLD.draw(g, c.mode == 2 || c.mode == 3 ? "Cleanup" : "Ice Miner", 47, 14, 16, fade(-1, alpha));
-			shape(g, 162, 10, 74, 26, 8, false, fade(accent() & 0x36ffffff, alpha));
+			shape(g, 162, 10, 74, 26, 13, false, fade(accent() & 0x36ffffff, alpha));
 			ICON.draw(g, "\uea07", 170, 16, 14, fade(accent(), alpha));
 			String number = Integer.toString(count);
 			float size = Math.min(14, 39 / BOLD.width(number, 1));
