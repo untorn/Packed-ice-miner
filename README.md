@@ -16,7 +16,7 @@ A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice wit
 - Press **Right Shift** to open the menu.
 - **Left click** a module to turn it on or off. **Right click** it for its settings.
 - Press **Ctrl + F** to search.
-- With FreeLook on, hold **Left Alt** to look around. All other keys start unset; set them in the Settings tab.
+- **Left Alt** is the FreeLook key: look around without turning your player. All other keys start unset; set them in the Settings tab.
 
 ## Modules
 
