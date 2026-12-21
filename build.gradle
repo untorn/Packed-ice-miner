@@ -58,18 +58,25 @@ tasks.named('build') {
 			logger.warn("Not released, gh failed: ${release.output}")
 			return
 		}
-		// The Minecraft 26.4 version lives in its own folder next to this one: bring it up to date, then it adds its jar to the release.
-		def port = file('../packed-ice-miner-26.4')
-		if (!port.isDirectory()) return
-		def merge = runIn(port, 'git', 'merge', '--no-edit', 'main')
-		if (!merge.ok) {
-			runIn(port, 'git', 'merge', '--abort')
-			logger.warn("No Minecraft 26.4 jar, main does not merge into mc-26.4: ${merge.output}")
-			return
+		// The Minecraft 26 versions live in their own folders next to this one: bring each up to date, then it adds its jar to the release.
+		def ports = ['26.1', '26.2', '26.3', '26.4'].findAll { file("../packed-ice-miner-${it}").isDirectory() }.findAll {
+			def port = file("../packed-ice-miner-${it}")
+			def merge = runIn(port, 'git', 'merge', '--no-edit', 'main')
+			if (!merge.ok) {
+				runIn(port, 'git', 'merge', '--abort')
+				logger.warn("No Minecraft ${it} jar, main does not merge into mc-${it}: ${merge.output}")
+			}
+			merge.ok
 		}
-		def built = runIn(port, "${port}/gradlew.bat".toString(), 'build', '--no-daemon', '--console=plain')
-		if (built.output.contains('Added the Minecraft 26.4 jar')) logger.lifecycle("Added the Minecraft 26.4 jar to release ${version}")
-		else logger.warn("No Minecraft 26.4 jar:\n${built.output}")
+		def outputs = new java.util.concurrent.ConcurrentHashMap()
+		ports.collect {
+			def port = file("../packed-ice-miner-${it}")
+			Thread.start { outputs[it] = runIn(port, "${port}/gradlew.bat".toString(), 'build', '--no-daemon', '--console=plain').output }
+		}*.join()
+		ports.each {
+			if (outputs[it]?.contains("Added the Minecraft ${it} jar")) logger.lifecycle("Added the Minecraft ${it} jar to release ${version}")
+			else logger.warn("No Minecraft ${it} jar:\n${outputs[it]}")
+		}
 	}
 }
 group = 'dev.icebreaker'
