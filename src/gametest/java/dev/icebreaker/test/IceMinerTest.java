@@ -87,6 +87,21 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.takeScreenshot("home-create-world");
 		context.runOnClient(mc -> {
+			var box = new net.minecraft.client.gui.components.EditBox(mc.font, 0, 0, 200, 20, net.minecraft.network.chat.Component.empty());
+			box.setValue("Will WMi");
+			int restyled = box.getScreenX(8);
+			for (int i = 0; i <= 8; i++) {
+				box.onClick(new MouseButtonEvent(box.getScreenX(i) + 4, 10, new MouseButtonInfo(0, 0)), false);
+				check(box.getCursorPosition() == i, "a click in a text box lands on character " + i);
+			}
+			box.setValue("Will \u6c37");
+			check(box.getScreenX(4) == mc.font.width("Will"), "text the menu font lacks keeps Minecraft's font");
+			Config.instance.menuRestyle = false;
+			box.setValue("Will WMi");
+			check(box.getScreenX(8) == mc.font.width("Will WMi") && restyled != box.getScreenX(8), "Restyle Menus off keeps Minecraft's text boxes");
+			Config.instance.menuRestyle = true;
+		});
+		context.runOnClient(mc -> {
 			mc.gui.setScreen(null);
 			check(mc.gui.screen() instanceof dev.icebreaker.HomeScreen, "no screen without a world opens the home screen");
 			Config.instance.homeScreen = false;
@@ -990,6 +1005,8 @@ public class IceMinerTest implements FabricClientGameTest {
 				boolean ground = context.computeOnClient(mc -> mc.player.onGround());
 				if (!context.computeOnClient(mc -> isLookingAhead(mc.player))) check(false, "Move Fix leaves the camera alone: " + move + ", tick " + tick);
 				float sent = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getYRot());
+				// The tick of a sprint jump goes out with the look itself, so its boost does too.
+				if (!aims.isEmpty() && grounded && !ground && context.computeOnClient(mc -> mc.player.isSprinting())) aims.set(aims.size() - 1, 180F);
 				if (aims.size() > 3) {
 					if (aims.subList(aims.size() - 3, aims.size()).stream().noneMatch(yaw -> Math.abs(Mth.wrapDegrees(yaw - sent)) < 0.01F)) check(false,
 						"the server gets the aim while moving: " + move + ", tick " + tick);
@@ -1026,8 +1043,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			// Mining in the air is five times slower, and the jumps leave little time on the ground.
 			check(mined >= (move.endsWith("jump") ? 3 : 15) && aimed > 10, "Move Fix mines while moving: " + move);
 			check(steps > 15 && worst < 1, "Move Fix steps match the sent aim: " + move);
-			// The sprint-jump boost follows the aim, so jumps drift a little.
-			check((back ? way.z : -way.z) > 5 && Math.abs(way.x) < (move.endsWith("jump") ? 1.5 : 0.5), "Move Fix walks where the camera points: " + move);
+			check((back ? way.z : -way.z) > 5 && Math.abs(way.x) < 0.5, "Move Fix walks where the camera points: " + move);
 			context.runOnClient(mc -> KeyMapping.releaseAll());
 			context.waitTicks(60);
 			context.runOnClient(mc -> IceMiner.setEnabled(mc, false));

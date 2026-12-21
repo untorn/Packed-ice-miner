@@ -67,6 +67,8 @@ public final class IceMiner {
 	private static Aim shownAim = aim;
 	private static float bodyYaw, prevBodyYaw;
 	private static float drift;
+	/** This tick starts a sprint jump, whose boost follows the sent yaw: the look is sent instead, so it goes where the camera points. */
+	private static boolean jumpingOff;
 	private static int travelTicks;
 	private static final Map<BlockPos, Broken> BROKEN = new HashMap<>();
 
@@ -142,7 +144,7 @@ public final class IceMiner {
 	}
 
 	public static boolean useSilentAim() {
-		return aiming && !Freecam.active() && !FreeLook.movesPlayer() && silent() && !movingStops(Minecraft.getInstance());
+		return aiming && !jumpingOff && !Freecam.active() && !FreeLook.movesPlayer() && silent() && !movingStops(Minecraft.getInstance());
 	}
 
 	public static float cameraYaw(float partial) {
@@ -217,7 +219,7 @@ public final class IceMiner {
 			return false;
 		});
 
-		if (!aiming) {
+		if (!aiming || jumpingOff) {
 			aim = prevAim = new Aim(player.getYRot(), player.getXRot(), 0, 0);
 			bodyYaw = player.yBodyRot;
 			travelTicks = 0;
@@ -297,12 +299,14 @@ public final class IceMiner {
 	public static Input moveInput(Input keys) {
 		int forward = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0);
 		int right = (keys.right() ? 1 : 0) - (keys.left() ? 1 : 0);
+		LocalPlayer player = Minecraft.getInstance().player;
+		jumpingOff = moveFix() && forward > 0 && keys.jump() && player.onGround() && (keys.sprint() || player.isSprinting());
 		if (!moveFix() || !useSilentAim() || forward == 0 && right == 0) {
 			drift = 0;
 			return keys;
 		}
 		// Keys only reach every 45 degrees. The rest carries over to the next tick, so the path stays straight.
-		float wanted = Mth.wrapDegrees(Minecraft.getInstance().player.getYRot() - aim.yaw + (float) (Mth.atan2(right, forward) * Mth.RAD_TO_DEG) + drift);
+		float wanted = Mth.wrapDegrees(player.getYRot() - aim.yaw + (float) (Mth.atan2(right, forward) * Mth.RAD_TO_DEG) + drift);
 		int step = Math.round(wanted / 45);
 		drift = wanted - step * 45;
 		int side = Math.abs(step);
