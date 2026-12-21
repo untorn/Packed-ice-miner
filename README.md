@@ -43,7 +43,7 @@ Hides TNT, dropped items, explosions, redstone and more to raise your FPS near b
 
 ## Build
 
-You need Java 21.
+You need Java 25.
 
 ```
 ./gradlew build
