@@ -1019,7 +1019,8 @@ public class IceMinerTest implements FabricClientGameTest {
 			// Mining in the air is five times slower, and the jumps leave little time on the ground.
 			check(mined >= (move.endsWith("jump") ? 3 : 15) && aimed > 10, "Move Fix mines while moving: " + move);
 			check(steps > 15 && worst < 1, "Move Fix steps match the sent aim: " + move);
-			check((back ? way.z : -way.z) > 5 && Math.abs(way.x) < 1, "Move Fix walks where the camera points: " + move);
+			// The sprint-jump boost follows the aim, so jumps drift a little.
+			check((back ? way.z : -way.z) > 5 && Math.abs(way.x) < (move.endsWith("jump") ? 1.5 : 0.5), "Move Fix walks where the camera points: " + move);
 			context.runOnClient(mc -> KeyMapping.releaseAll());
 			context.waitTicks(60);
 			context.runOnClient(mc -> IceMiner.setEnabled(mc, false));
