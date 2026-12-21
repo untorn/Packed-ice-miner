@@ -15,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
-	// Powered dust changes its state all the time; rebuilding chunks for it is wasted while it is hidden.
+	// Farms change redstone, pistons and rails all the time; rebuilding chunks for hidden blocks is wasted, and for the rest it can wait.
 	@Inject(method = "blockChanged", at = @At("HEAD"), cancellable = true)
-	private void packedIceMiner$hiddenRedstone(BlockGetter level, BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
-		if (before.getBlock() == after.getBlock() && Farm.hides(after)) {
+	private void packedIceMiner$farmRedraw(BlockGetter level, BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
+		if (Farm.skipsRedraw(pos, before, after)) {
 			ci.cancel();
 		}
 	}

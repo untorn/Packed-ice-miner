@@ -75,6 +75,20 @@ public final class FarmChecks {
 			for (int i = 0; i < 10; i++) if (Farm.mutes(hiss, 1000000 + i * 50)) muted++;
 			check(muted == 5 && Farm.mutes(hiss, 1001300), "a sound is muted after five repeats");
 			check(!Farm.mutes(hiss, 1002500), "it plays again after a quiet second");
+			Config.instance.farmRedstone = 3;
+			Farm.tick(mc);
+			check(hidden(Blocks.STICKY_PISTON.defaultBlockState()) && hidden(Blocks.OBSERVER.defaultBlockState()) && hidden(Blocks.ACTIVATOR_RAIL.defaultBlockState())
+				&& hidden(Blocks.NOTE_BLOCK.defaultBlockState()) && hidden(Blocks.REDSTONE_LAMP.defaultBlockState()) && Farm.hidesMoving()
+				&& !hidden(Blocks.COBBLESTONE.defaultBlockState()), "Hide Farm hides pistons, observers, rails, note blocks and lamps");
+			BlockPos spot = new BlockPos(0, 102, -2);
+			check(Farm.skipsRedraw(spot, Blocks.AIR.defaultBlockState(), Blocks.PISTON.defaultBlockState())
+				&& Farm.skipsRedraw(spot, Blocks.COBBLESTONE.defaultBlockState(), Blocks.MOVING_PISTON.defaultBlockState())
+				&& !Farm.skipsRedraw(spot, Blocks.AIR.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState()), "farm changes wait, building does not");
+			Config.instance.farmRedstone = 2;
+			Config.instance.farmDelay = false;
+			Farm.tick(mc);
+			check(!Farm.hidesMoving() && !Farm.skipsRedraw(spot, Blocks.COBBLESTONE.defaultBlockState(), Blocks.MOVING_PISTON.defaultBlockState()),
+				"without Delay Farm Updates pushed blocks redraw at once");
 			Config.instance.farmMode = false;
 			Config.paste(original);
 			Farm.tick(mc);

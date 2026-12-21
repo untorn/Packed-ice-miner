@@ -31,7 +31,7 @@ public class Config {
 		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "menu"};
 	static final String[] MODES = {"Packed ice", "Packed + ice", "Every extra", "Whitelist only", "Ice only"};
 	static final String[] STYLES = {"Relaxed", "Direct", "Careful"};
-	static final String[] REDSTONE = {"Show", "No Dust", "Hide All"};
+	static final String[] REDSTONE = {"Show", "No Dust", "Hide All", "Hide Farm"};
 	static final String[] VIEWS = {"First", "Third", "Front"};
 	static final String[] BACKGROUNDS = {"Clear", "Blur", "Triangles"};
 	static final String[] OUTLINES = {"Lines", "Corners", "Glow"};
@@ -251,6 +251,7 @@ public class Config {
 	public boolean farmSounds = true;
 	public int farmSoundLimit = 5;
 	public int farmRedstone = 2;
+	public boolean farmDelay = true;
 	public String spectateName = "";
 	public int spectateView = 1;
 	public boolean spectateFree;
@@ -358,7 +359,7 @@ public class Config {
 		{"player=spectateName", "view=spectateView", "free_look=spectateFree", "smooth_camera=spectateSmooth", "smoothness=spectateSmoothness", "distance=spectateDistance",
 			"through_walls=spectateWalls", "control_my_player=spectateControl", "key=@spectate"},
 		{"enabled=farmMode", "tnt=farmTnt", "dropped_items=farmItems", "explosions=farmExplosions", "block_particles=farmBlocks",
-			"show_items_within=farmItemRange", "xp_orbs=farmXp", "falling_blocks=farmFalling", "notes=farmNotes", "pistons=farmPistons", "sounds=farmSounds", "sound_limit=farmSoundLimit", "redstone=farmRedstone", "key=@farm"},
+			"show_items_within=farmItemRange", "xp_orbs=farmXp", "falling_blocks=farmFalling", "notes=farmNotes", "pistons=farmPistons", "sounds=farmSounds", "sound_limit=farmSoundLimit", "redstone=farmRedstone", "delay_updates=farmDelay", "key=@farm"},
 		{"enabled=iosLook"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
@@ -605,7 +606,7 @@ public class Config {
 		if (spectateName.length() > 32) spectateName = spectateName.substring(0, 32);
 		farmItemRange = range(farmItemRange, 0, 16, 0);
 		farmSoundLimit = Mth.clamp(farmSoundLimit, 1, 20);
-		farmRedstone = Mth.clamp(farmRedstone, 0, 2);
+		farmRedstone = Mth.clamp(farmRedstone, 0, 3);
 		spectateView = Mth.clamp(spectateView, 0, 2);
 		spectateSmoothness = range(spectateSmoothness, 1, 10, 3);
 		spectateDistance = range(spectateDistance, 1, 20, 4);
