@@ -99,7 +99,14 @@ public class IceMinerTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (Boolean.getBoolean("bench")) { dev.icebreaker.PerfBench.run(context); return; }
-		if (Boolean.getBoolean("live_update")) { context.runOnClient(mc -> dev.icebreaker.UpdateChecks.live()); return; }
+		if (Boolean.getBoolean("live_update")) {
+			context.runOnClient(mc -> {
+				dev.icebreaker.UpdateChecks.live();
+				Config.instance.homeScreen = false; // the test framework wants to end on the vanilla title screen
+				mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+			});
+			return;
+		}
 		checkAimMath();
 		Config.instance = new Config();
 		Config.instance.silentAim = true;
