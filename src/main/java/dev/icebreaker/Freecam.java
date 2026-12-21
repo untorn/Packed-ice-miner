@@ -27,11 +27,11 @@ public final class Freecam {
 			setEnabled(mc, false);
 		}
 		if (PackedIceMiner.pressed(PackedIceMiner.FREECAM_KEY)) {
-			if (mc.screen == null) {
+			if (mc.gui.screen() == null) {
 				setEnabled(mc, !active());
 			}
 		}
-		if (active() && (mc.screen != null || !mc.isWindowActive())) {
+		if (active() && (mc.gui.screen() != null || !mc.isWindowActive())) {
 			held = Input.EMPTY;
 		}
 	}
@@ -55,7 +55,7 @@ public final class Freecam {
 		yaw = owner.getYRot();
 		pitch = owner.getXRot();
 		Options keys = mc.options;
-		held = Config.instance.keepInput && mc.screen == null ? new Input(keys.keyUp.isDown(), keys.keyDown.isDown(),
+		held = Config.instance.keepInput && mc.gui.screen() == null ? new Input(keys.keyUp.isDown(), keys.keyDown.isDown(),
 			keys.keyLeft.isDown(), keys.keyRight.isDown(), keys.keyJump.isDown(), keys.keyShift.isDown(), keys.keySprint.isDown()) : Input.EMPTY;
 	}
 
@@ -67,7 +67,7 @@ public final class Freecam {
 		long now = System.nanoTime();
 		double dt = Math.min((now - lastFrame) * 1.0E-9, 0.05);
 		lastFrame = now;
-		if (mc.screen != null || mc.isPaused() || !mc.isWindowActive()) {
+		if (mc.gui.screen() != null || mc.isPaused() || !mc.isWindowActive()) {
 			velocity = Vec3.ZERO;
 			return position;
 		}
@@ -91,7 +91,7 @@ public final class Freecam {
 	public static void turn(double dx, double dy) {
 		double scale = 0.15 * Config.instance.flySensitivity;
 		yaw = Mth.wrapDegrees((float) (yaw + dx * scale));
-		pitch = Mth.clamp((float) (pitch + dy * scale), -90, 90);
+		pitch = Math.clamp((float) (pitch + dy * scale), -90, 90);
 	}
 
 	public static float yaw() {
@@ -108,7 +108,7 @@ public final class Freecam {
 			return false;
 		}
 		double change = config.flySpeed * (Math.pow(1.15, delta) - 1);
-		config.flySpeed = Mth.clamp(Math.round((config.flySpeed + Math.copySign(Math.max(0.1, Math.abs(change)), delta)) * 10) / 10.0, 0.1, 50);
+		config.flySpeed = Math.clamp(Math.round((config.flySpeed + Math.copySign(Math.max(0.1, Math.abs(change)), delta)) * 10) / 10.0, 0.1, 50);
 		Hud.notify("Freecam speed " + config.flySpeed + "x", Hud.ON);
 		return true;
 	}

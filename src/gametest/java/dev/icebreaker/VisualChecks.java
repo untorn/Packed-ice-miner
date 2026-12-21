@@ -3,7 +3,7 @@ package dev.icebreaker;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public final class VisualChecks {
 	private static void check(boolean value, String message) {
@@ -32,14 +32,14 @@ public final class VisualChecks {
 		});
 		context.waitTicks(70);
 		context.takeScreenshot("visuals-first-person");
-		check(context.computeOnClient(mc -> mc.level.getDayTime() % 24000 > 17000 && mc.level.getRainLevel(1) == 1 && mc.level.getThunderLevel(1) == 0), "Ambience changes the client's time and weather");
-		check(server.computeOnServer(s -> s.overworld().getDayTime() % 24000 < 7000 && s.overworld().getRainLevel(1) == 0), "the server keeps its own time and weather");
+		check(context.computeOnClient(mc -> mc.level.getOverworldClockTime() % 24000 > 17000 && mc.level.getRainLevel(1) == 1 && mc.level.getThunderLevel(1) == 0), "Ambience changes the client's time and weather");
+		check(server.computeOnServer(s -> s.overworld().getOverworldClockTime() % 24000 < 7000 && s.overworld().getRainLevel(1) == 0), "the server keeps its own time and weather");
 		check(context.computeOnClient(mc -> Visuals.particles()) > 20, "particles spawn around the player");
 		context.runOnClient(mc -> {
 			Config.instance.ambienceWeather = 1;
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
-		context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 2);
+		context.getInput().holdKeyFor(InputConstants.KEY_SPACE, 2);
 		context.waitTicks(6);
 		check(context.computeOnClient(mc -> Visuals.waves()) == 0, "no wave in the air when set to Land");
 		context.waitTicks(9);
@@ -51,12 +51,12 @@ public final class VisualChecks {
 		});
 		server.runCommand("tp @a -6 101 6 180 15");
 		context.waitTicks(5);
-		context.getInput().holdKeyFor(GLFW.GLFW_KEY_D, 20);
-		context.getInput().holdKey(GLFW.GLFW_KEY_D);
-		context.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 2);
+		context.getInput().holdKeyFor(InputConstants.KEY_D, 20);
+		context.getInput().holdKey(InputConstants.KEY_D);
+		context.getInput().holdKeyFor(InputConstants.KEY_SPACE, 2);
 		context.waitTicks(14);
 		context.takeScreenshot("visuals-ripple-trail");
-		context.getInput().releaseKey(GLFW.GLFW_KEY_D);
+		context.getInput().releaseKey(InputConstants.KEY_D);
 		check(context.computeOnClient(mc -> Visuals.trail()) > 5, "trail follows the player");
 		check(context.computeOnClient(mc -> Visuals.hides(Config.instance.hideFire)), "No Render hides fire");
 		context.runOnClient(mc -> {

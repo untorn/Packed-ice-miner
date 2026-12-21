@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public final class SpectateChecks {
 	private static final int ID = 987654;
@@ -19,7 +19,7 @@ public final class SpectateChecks {
 	}
 
 	private static Vec3 camera(Minecraft mc) {
-		return mc.gameRenderer.getMainCamera().position();
+		return mc.gameRenderer.mainCamera().position();
 	}
 
 	private static void view(ClientGameTestContext context, int view, boolean free) {
@@ -56,7 +56,7 @@ public final class SpectateChecks {
 		view(context, 0, false);
 		context.runOnClient(mc -> {
 			Entity other = mc.level.getEntity(ID);
-			var camera = mc.gameRenderer.getMainCamera();
+			var camera = mc.gameRenderer.mainCamera();
 			check(Spectate.viewing(), "finds the player when they appear, ignoring capitals");
 			check(camera(mc).distanceTo(other.getEyePosition()) < 0.05, "first person looks from their eyes");
 			check(Math.abs(camera.yRot() - 70) < 1 && Math.abs(camera.xRot() - 15) < 1, "locked camera follows where they look");
@@ -74,32 +74,31 @@ public final class SpectateChecks {
 		});
 		context.takeScreenshot("spectate-front");
 		view(context, 1, true);
-		float yaw = context.computeOnClient(mc -> mc.gameRenderer.getMainCamera().yRot());
+		float yaw = context.computeOnClient(mc -> mc.gameRenderer.mainCamera().yRot());
 		float own = context.computeOnClient(mc -> mc.player.getYRot());
 		// Vanilla ignores the first move after grabbing the mouse.
 		context.getInput().moveCursor(1, 0);
 		context.waitTick();
 		context.getInput().moveCursor(200, 0);
-		context.getInput().holdKeyFor(GLFW.GLFW_KEY_W, 8);
+		context.getInput().holdKeyFor(InputConstants.KEY_W, 8);
 		context.waitTicks(3);
 		context.runOnClient(mc -> {
-			check(Math.abs(mc.gameRenderer.getMainCamera().yRot() - yaw) > 3, "free camera turns with the mouse");
+			check(Math.abs(mc.gameRenderer.mainCamera().yRot() - yaw) > 3, "free camera turns with the mouse");
 			check(mc.player.getYRot() == own && mc.player.position().distanceTo(home) < 0.05, "your own player stays still");
 			Config.instance.spectateSmooth = true;
-			mc.player.swinging = false;
 			mc.level.getEntity(ID).snapTo(home.x + 3, home.y + 1, home.z + 3);
 		});
 		context.waitTicks(30);
 		context.runOnClient(mc -> {
 			check(Math.abs(camera(mc).distanceTo(mc.level.getEntity(ID).getEyePosition()) - 4) < 0.2, "smooth camera catches up");
 		});
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		check(context.computeOnClient(mc -> !mc.player.swinging), "clicks do nothing while watching");
+		check(context.computeOnClient(mc -> !mc.player.isSwinging()), "clicks do nothing while watching");
 		context.runOnClient(mc -> Config.instance.spectateControl = true);
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		check(context.computeOnClient(mc -> mc.player.swinging), "clicks work with Control My Player");
+		check(context.computeOnClient(mc -> mc.player.isSwinging()), "clicks work with Control My Player");
 		server.runCommand("damage @p 1");
 		context.waitTicks(4);
 		context.runOnClient(mc -> {
@@ -119,7 +118,7 @@ public final class SpectateChecks {
 			Freecam.setEnabled(mc, true);
 			check(!Spectate.enabled(), "Freecam replaces Spectate");
 			Freecam.setEnabled(mc, false);
-			mc.setScreen(new ClickGui());
+			mc.gui.setScreen(new ClickGui());
 		});
 		context.waitTicks(15);
 		context.runOnClient(mc -> Config.instance.spectateName = "");
@@ -129,7 +128,7 @@ public final class SpectateChecks {
 		context.takeScreenshot("spectate-menu");
 		context.runOnClient(mc -> {
 			check(Config.instance.spectateName.equals("Steve_1"), "name typed in the menu");
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Config.paste(original);
 			check(Config.export().equals(original), "Spectate settings restored");
 		});

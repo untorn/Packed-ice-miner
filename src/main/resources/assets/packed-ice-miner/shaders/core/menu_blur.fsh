@@ -1,8 +1,9 @@
 #version 330
-#moj_import <minecraft:dynamictransforms.glsl>
+#extension GL_ARB_separate_shader_objects : require
+#include <minecraft:dynamictransforms.glsl>
 uniform sampler2D Sampler0;
-in vec2 texCoord;
-out vec4 fragColor;
+layout(location = 0) in vec2 texCoord;
+layout(location = 0) out vec4 fragColor;
 // ColorModulator holds the source size and the sample distance.
 vec4 tap(vec2 offset) {
     vec2 texel = 1.0 / ColorModulator.xy;

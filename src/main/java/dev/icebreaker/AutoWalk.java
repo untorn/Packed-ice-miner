@@ -96,7 +96,7 @@ public final class AutoWalk {
 	}
 
 	public static void camera(Minecraft mc) {
-		if (turn == null || !steering() || mc.player != owner || mc.screen != null || manual(mc.options)) {
+		if (turn == null || !steering() || mc.player != owner || mc.gui.screen() != null || manual(mc.options)) {
 			return;
 		}
 		float t = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
@@ -118,7 +118,7 @@ public final class AutoWalk {
 		}
 		owner = player;
 		movement = Input.EMPTY;
-		if (Support.busy() || mc.screen != null || mc.isPaused() || Freecam.active() || FreeLook.movesPlayer()
+		if (Support.busy() || mc.gui.screen() != null || mc.isPaused() || Freecam.active() || FreeLook.movesPlayer()
 			|| player.isUsingItem() || player.isPassenger() || player.getAbilities().flying) {
 			reset("Paused");
 			return;
@@ -247,7 +247,7 @@ public final class AutoWalk {
 		}
 		Vec3 heading = ahead.subtract(pos);
 		float yaw = (float) Math.toDegrees(Math.atan2(-heading.x, heading.z));
-		float pitch = (float) Mth.clamp(11 - (next.y - pos.y) * 12, -18, 35);
+		float pitch = (float) Math.clamp(11 - (next.y - pos.y) * 12, -18, 35);
 		if (turn == null) {
 			turn = new IceMiner.Aim(owner.getYRot(), owner.getXRot(), 0, 0);
 		}

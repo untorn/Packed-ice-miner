@@ -80,7 +80,7 @@ public final class UpdateChecks {
 			String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
 			server.createContext("/", exchange -> {
 				byte[] body = exchange.getRequestURI().getPath().equals("/latest")
-					? ("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"packed-ice-miner-1.0.10.jar\",\"digest\":\"" + digest
+					? ("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"packed-ice-miner-1.0.10-mc26.4.jar\",\"digest\":\"" + digest
 						+ "\",\"browser_download_url\":\"" + address + "\"}]}").getBytes(StandardCharsets.UTF_8) : served;
 				exchange.sendResponseHeaders(200, body.length);
 				exchange.getResponseBody().write(body);
@@ -90,7 +90,7 @@ public final class UpdateChecks {
 			Path jar = Files.write(Files.createTempDirectory("update-check").resolve("my-ice-miner.jar"), jar("packed-ice-miner", "1.0.5", "*"));
 			tag = "v1.0.10";
 			address = base + "files/new.jar";
-			serve(jar("packed-ice-miner", "1.0.10", "1.21.11"));
+			serve(jar("packed-ice-miner", "1.0.10", "26.4.1"));
 			check(Updater.download(base + "latest", base + "files/", jar, "1.0.10") == null, "the same version is not an update");
 			check(Updater.download(base + "latest", base + "files/", jar, "1.0.11") == null, "an older release is not an update");
 			address = base + "elsewhere/new.jar";
@@ -103,10 +103,10 @@ public final class UpdateChecks {
 			tag = "v1.0.10";
 			serve(jar("packed-ice-miner", "1.0.10", "1.99"));
 			refused(base, jar, "a release for another Minecraft version is refused");
-			serve(jar("other-mod", "1.0.10", "1.21.11"));
+			serve(jar("other-mod", "1.0.10", "26.4.1"));
 			refused(base, jar, "another mod is refused");
 
-			serve(jar("packed-ice-miner", "1.0.10", "1.21.11"));
+			serve(jar("packed-ice-miner", "1.0.10", "26.4.1"));
 			Updater.Update update = Updater.download(base + "latest", base + "files/", jar, "1.0.5");
 			server.stop(0);
 			check(update != null && Files.exists(jar) && Files.exists(update.staged()) && !Files.exists(update.target()), "a newer release waits next to the current jar");

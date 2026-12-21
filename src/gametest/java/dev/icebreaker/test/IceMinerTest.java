@@ -32,7 +32,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec2;
-import org.lwjgl.glfw.GLFW;
 
 public class IceMinerTest implements FabricClientGameTest {
 	private static volatile boolean refuseBreaking;
@@ -41,7 +40,6 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (Boolean.getBoolean("bench")) { dev.icebreaker.PerfBench.run(context); return; }
 		checkAimMath();
 		Config.instance = new Config();
 		Config.instance.silentAim = true;
@@ -90,7 +88,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			server.runCommand("clear @a");
 			server.runCommand("item replace entity @a hotbar.4 with diamond_pickaxe[enchantments={efficiency:5}]");
 			placeIce(server);
-			world.getClientWorld().waitForChunksRender(false, 1200);
+			world.getConnection().waitForChunksRender(false, 1200);
 
 			context.runOnClient(mc -> dev.icebreaker.UpdateChecks.run());
 			dev.icebreaker.VisualChecks.run(context, server);
@@ -113,7 +111,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			});
 			context.waitFor(mc -> SchematicWorldHandler.getSchematicWorld().getBlockState(WANTED).is(Blocks.PACKED_ICE));
 
-			context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
+			context.getInput().pressKey(InputConstants.KEY_RSHIFT);
 			context.waitForScreen(ClickGui.class);
 			context.waitTicks(8);
 			context.takeScreenshot("modules");
@@ -130,13 +128,13 @@ public class IceMinerTest implements FabricClientGameTest {
 			check(Config.instance.aimSpeed == 6, "slider restores default");
 			KeyMapping toggle = KeyMapping.get("key.packed-ice-miner.toggle");
 			KeyMapping menu = KeyMapping.get("key.packed-ice-miner.gui");
-			bind(context, "Toggle Key", GLFW.GLFW_KEY_R);
+			bind(context, "Toggle Key", InputConstants.KEY_R);
 			check(toggle.saveString().equals("key.keyboard.r"), "toggle key bound");
-			bind(context, "Toggle Key", GLFW.GLFW_KEY_ESCAPE);
+			bind(context, "Toggle Key", InputConstants.KEY_ESCAPE);
 			check(toggle.isUnbound(), "escape unbinds");
-			bind(context, "Menu Key", GLFW.GLFW_KEY_ESCAPE);
+			bind(context, "Menu Key", InputConstants.KEY_ESCAPE);
 			check(menu.isDefault(), "escape resets menu key");
-			bind(context, "Toggle Key", GLFW.GLFW_KEY_R);
+			bind(context, "Toggle Key", InputConstants.KEY_R);
 			context.waitTicks(6);
 			context.takeScreenshot("gui");
 			scrollSettings(context, -8);
@@ -144,13 +142,13 @@ public class IceMinerTest implements FabricClientGameTest {
 			scrollSettings(context, -100);
 			context.takeScreenshot("profile-settings");
 			selectTab(context, 1);
-			bind(context, "Freecam Key", GLFW.GLFW_KEY_G);
+			bind(context, "Freecam Key", InputConstants.KEY_G);
 			selectTab(context, 2);
-			context.runOnClient(mc -> mc.screen.resize(320, 240));
+			context.runOnClient(mc -> mc.gui.screen().resize(320, 240));
 			context.waitTicks(6);
 			context.takeScreenshot("gui-compact");
-			context.runOnClient(mc -> mc.screen.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
-			bind(context, "FreeLook Key", GLFW.GLFW_KEY_H);
+			context.runOnClient(mc -> mc.gui.screen().resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
+			bind(context, "FreeLook Key", InputConstants.KEY_H);
 			selectTab(context, 3);
 			clickMenu(context, 925, 119, 0);
 			check(Config.instance.walkStyle == 1, "walking style changed");
@@ -186,14 +184,14 @@ public class IceMinerTest implements FabricClientGameTest {
 			context.waitTicks(4);
 			context.takeScreenshot("hud-editor");
 			context.runOnClient(mc -> {
-				MouseButtonInfo button = new MouseButtonInfo(0, 0);
-				MouseButtonEvent start = new MouseButtonEvent(24, mc.screen.height - 60, button);
-				MouseButtonEvent end = new MouseButtonEvent(60, mc.screen.height - 90, button);
-				mc.screen.mouseClicked(start, false);
-				mc.screen.mouseDragged(end, 36, -30);
-				mc.screen.mouseReleased(end);
+				MouseButtonInfo button = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
+				MouseButtonEvent start = new MouseButtonEvent(24, mc.gui.screen().height - 60, button);
+				MouseButtonEvent end = new MouseButtonEvent(60, mc.gui.screen().height - 90, button);
+				mc.gui.screen().mouseClicked(start, false);
+				mc.gui.screen().mouseDragged(end, 36, -30);
+				mc.gui.screen().mouseReleased(end);
 			});
-			context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
 			context.waitTicks(3);
 			check(Config.instance.hudX > 8 && Config.instance.hudY >= 0, "HUD drag");
 			clickSetting(context, "Reset Position", 0.5);
@@ -203,19 +201,19 @@ public class IceMinerTest implements FabricClientGameTest {
 			clickMenu(context, 660, 96, 0);
 			check(Config.instance.menuTheme == 3, "theme applied");
 			clickMenu(context, 150, 96, 0);
-			context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
+			context.getInput().pressKey(InputConstants.KEY_RSHIFT);
 			context.waitForScreen(null);
 			checkCameras(context);
 			checkCleanup(context, server);
 			placeIce(server);
 			server.runCommand("tp @a 0.5 101 0.5 180 35");
 			context.waitTicks(54);
-			context.getInput().pressKey(GLFW.GLFW_KEY_R);
+			context.getInput().pressKey(InputConstants.KEY_R);
 			context.waitTicks(2);
 			check(context.computeOnClient(mc -> IceMiner.isEnabled()), "toggle key turns it on");
 			context.waitTicks(8);
 			context.takeScreenshot("hud-notification");
-			context.getInput().pressKey(GLFW.GLFW_KEY_R);
+			context.getInput().pressKey(InputConstants.KEY_R);
 			context.waitTicks(2);
 			check(!context.computeOnClient(mc -> IceMiner.isEnabled()), "toggle key turns it off");
 			placeIce(server);
@@ -287,10 +285,10 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	private static void clickMenu(ClientGameTestContext context, double x, double y, int button) {
 		context.runOnClient(mc -> {
-			ClickGui gui = (ClickGui) mc.screen;
+			ClickGui gui = (ClickGui) mc.gui.screen();
 			float unit = ui(gui, "unit");
 			MouseButtonEvent event = new MouseButtonEvent(ui(gui, "ox") + unit * x,
-				ui(gui, "oy") + unit * y, new MouseButtonInfo(button, 0));
+				ui(gui, "oy") + unit * y, new MouseButtonInfo(button == 0 ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT, 0));
 			gui.mouseClicked(event, false);
 			gui.mouseReleased(event);
 		});
@@ -299,7 +297,7 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	private static void scrollSettings(ClientGameTestContext context, double steps) {
 		context.runOnClient(mc -> {
-			ClickGui gui = (ClickGui) mc.screen;
+			ClickGui gui = (ClickGui) mc.gui.screen();
 			float unit = ui(gui, "unit");
 			gui.mouseScrolled(ui(gui, "ox") + unit * 1000, ui(gui, "oy") + unit * 200, 0, steps);
 			check(ui(gui, "popScroll") > 0, "settings panel scrolls");
@@ -323,7 +321,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			case "Highlights" -> 223;
 			default -> throw new AssertionError(label);
 		};
-		float pane = context.computeOnClient(mc -> ui((ClickGui) mc.screen, "paneX"));
+		float pane = context.computeOnClient(mc -> ui((ClickGui) mc.gui.screen(), "paneX"));
 		clickMenu(context, pane + 23 + 194 * fraction, y, 0);
 		if (label.equals("Mode")) {
 			clickMenu(context, pane + 100, 138 + 27 * ((Config.instance.mode + 1) % 5), 0);
@@ -355,15 +353,15 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	private static void checkVisualMenu(ClientGameTestContext context) {
 		String original = context.computeOnClient(mc -> Config.export());
-		context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
+		context.getInput().pressKey(InputConstants.KEY_RSHIFT);
 		context.waitForScreen(ClickGui.class);
 		context.waitTicks(20);
 		context.takeScreenshot("menu-miner");
 		clickMenu(context, 32, 131, 0);
 		context.waitTicks(15);
 		context.takeScreenshot("menu-all");
-		context.runOnClient(mc -> mc.screen.mouseScrolled(0, 0, 0, -1));
-		context.runOnClient(mc -> mc.screen.mouseScrolled(0, 0, 0, -1));
+		context.runOnClient(mc -> mc.gui.screen().mouseScrolled(0, 0, 0, -1));
+		context.runOnClient(mc -> mc.gui.screen().mouseScrolled(0, 0, 0, -1));
 		context.waitTicks(12);
 		context.takeScreenshot("menu-all-scrolled");
 		clickMenu(context, 32, 263, 0);
@@ -445,7 +443,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.takeScreenshot("settings-search");
 		context.runOnClient(mc -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			Config.paste(original);
 		});
 		context.waitTicks(3);
@@ -547,10 +545,10 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.waitFor(mc -> Survey.extras().size() == 4);
 		context.runOnClient(mc -> IceMiner.setEnabled(mc, true));
 		context.waitFor(mc -> AutoWalk.steering());
-		context.getInput().holdKey(GLFW.GLFW_KEY_D);
+		context.getInput().holdKey(InputConstants.KEY_D);
 		context.waitTick();
 		check(context.computeOnClient(mc -> !IceMiner.isEnabled() && !AutoWalk.running()), "manual movement takes over immediately");
-		context.getInput().releaseKey(GLFW.GLFW_KEY_D);
+		context.getInput().releaseKey(InputConstants.KEY_D);
 		server.runCommand("tp @a 0.5 181 0.5 180 10");
 		context.waitTicks(55);
 		context.runOnClient(mc -> {
@@ -668,17 +666,17 @@ public class IceMinerTest implements FabricClientGameTest {
 		});
 		float yaw = context.computeOnClient(mc -> mc.player.getYRot());
 		var start = context.computeOnClient(mc -> mc.player.position());
-		context.getInput().pressKey(GLFW.GLFW_KEY_G);
+		context.getInput().pressKey(InputConstants.KEY_G);
 		context.waitTicks(2);
 		check(context.computeOnClient(mc -> Freecam.active()), "Freecam key activates detached camera");
 		context.getInput().scroll(1);
-		context.getInput().holdKey(GLFW.GLFW_KEY_W);
+		context.getInput().holdKey(InputConstants.KEY_W);
 		context.waitTicks(8);
-		context.getInput().releaseKey(GLFW.GLFW_KEY_W);
+		context.getInput().releaseKey(InputConstants.KEY_W);
 		check(context.computeOnClient(mc -> mc.player.position().distanceTo(start) < 0.01
-			&& mc.gameRenderer.getMainCamera().position().distanceTo(mc.player.getEyePosition()) > 0.5
+			&& mc.gameRenderer.mainCamera().position().distanceTo(mc.player.getEyePosition()) > 0.5
 			&& Config.instance.flySpeed > 1), "Freecam moves independently and scroll changes speed");
-		context.getInput().holdKey(GLFW.GLFW_KEY_H);
+		context.getInput().holdKey(InputConstants.KEY_H);
 		context.waitTicks(2);
 		check(context.computeOnClient(mc -> FreeLook.active() && !Freecam.active()
 			&& mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK), "FreeLook takes over in third person");
@@ -686,9 +684,9 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.runOnClient(mc -> FreeLook.turn(160, 0));
 		context.waitTicks(3);
 		check(context.computeOnClient(mc -> mc.player.getYRot() == yaw && Config.instance.lookDistance == 3.5
-			&& Math.abs(Mth.wrapDegrees(mc.gameRenderer.getMainCamera().yRot() - yaw - 24)) < 0.01), "FreeLook rotates independently and adjusts distance");
+			&& Math.abs(Mth.wrapDegrees(mc.gameRenderer.mainCamera().yRot() - yaw - 24)) < 0.01), "FreeLook rotates independently and adjusts distance");
 		for (int i = 0; i < 9; i++) {
-			context.runOnClient(mc -> KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_H)));
+			context.runOnClient(mc -> KeyMapping.click(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_H)));
 			context.waitTick();
 			check(context.computeOnClient(mc -> FreeLook.active()), "FreeLook stays on while a held key repeats");
 		}
@@ -699,7 +697,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.getInput().moveCursor(100, 0);
 		context.waitTicks(2);
 		check(context.computeOnClient(mc -> mc.player.getYRot() == yaw && FreeLook.yaw() != looked), "mouse turns the FreeLook camera, not the player");
-		context.getInput().releaseKey(GLFW.GLFW_KEY_H);
+		context.getInput().releaseKey(InputConstants.KEY_H);
 		context.waitTicks(2);
 		check(context.computeOnClient(mc -> !FreeLook.active() && mc.options.getCameraType() == CameraType.FIRST_PERSON), "FreeLook restores perspective");
 	}

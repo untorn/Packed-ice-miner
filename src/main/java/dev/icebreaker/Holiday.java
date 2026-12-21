@@ -4,9 +4,8 @@ import static dev.icebreaker.IceUi.fade;
 
 import dev.icebreaker.MenuDraw.Batch;
 import java.util.Random;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 
 /** Snow, lights and decorations for the four holiday themes, in menu units with the window at 0, 0. */
 final class Holiday {
@@ -76,7 +75,7 @@ final class Holiday {
 	}
 
 	/** Snow over the whole screen, behind the menu. */
-	static void background(GuiGraphics g, float w, float h, float a) {
+	static void background(GuiGraphicsExtractor g, float w, float h, float a) {
 		MenuDraw.glass(g, -4, -4, w + 8, h + 8, 0, 0, 0.5F * a);
 		Batch b = new Batch(g);
 		int top = fade(-16116696, 0.5F * a), bottom = fade(-16378868, 0.55F * a);
@@ -106,7 +105,7 @@ final class Holiday {
 	}
 
 	/** Color, light and aurora over the empty window. */
-	static void wash(GuiGraphics g, float a) {
+	static void wash(GuiGraphicsExtractor g, float a) {
 		int[] p = palette();
 		new Batch(g).gradient(0, 0, W, H, IceUi.windowRadius(), fade(mix(p[0], -1, 0.06F), 0.52F * a), fade(mix(p[0], p[1], 0.35F), 0.52F * a),
 			fade(mix(p[1], 0xff000000, 0.12F), 0.58F * a), fade(mix(p[0], p[1], 0.65F), 0.56F * a)).draw(g);
@@ -137,11 +136,11 @@ final class Holiday {
 		b.part(x, y, w, h, 0, 0, W, H, IceUi.windowRadius(), 0, topLeft, topRight, bottomRight, bottomLeft);
 	}
 
-	static void card(GuiGraphics g, float x, float y, float w, float h, float a) {
+	static void card(GuiGraphicsExtractor g, float x, float y, float w, float h, float a) {
 		float R = Math.min(IceUi.cardRadius(), h / 2);
 		int[] p = palette();
-		int top = fade(mix(mix(p[0], p[1], Mth.clamp(y / H, 0, 1)), -1, 0.07F), 0.72F * a);
-		int bottom = fade(mix(mix(p[0], p[1], Mth.clamp((y + h) / H, 0, 1)), 0xff000000, 0.1F), 0.75F * a);
+		int top = fade(mix(mix(p[0], p[1], Math.clamp(y / H, 0, 1)), -1, 0.07F), 0.72F * a);
+		int bottom = fade(mix(mix(p[0], p[1], Math.clamp((y + h) / H, 0, 1)), 0xff000000, 0.1F), 0.75F * a);
 		new Batch(g).gradient(x, y, w, h, R, top, top, bottom, bottom).draw(g);
 		if (gingerbread()) MenuDraw.cookie(g, x, y, w, h, R, fade(-1, 0.34F * a));
 		Batch b = new Batch(g);
@@ -162,7 +161,7 @@ final class Holiday {
 	}
 
 	/** Everything hung on the window; the snow on top runs to {@code ledge} so it joins the settings panel. */
-	static void decorations(GuiGraphics g, float ledge, float a) {
+	static void decorations(GuiGraphicsExtractor g, float ledge, float a) {
 		float t = time();
 		Batch b = new Batch(g);
 		frost(b, 0, 6, 1, 1, a);
@@ -204,7 +203,7 @@ final class Holiday {
 		MenuDraw.image(g, "canes", ledge - 22, H - 44, 56, 56, fade(-1, a));
 	}
 
-	static void border(GuiGraphics g, float x, float w, float a) {
+	static void border(GuiGraphicsExtractor g, float x, float w, float a) {
 		Batch b = new Batch(g);
 		border(b, x, w, a);
 		b.draw(g);
@@ -345,7 +344,7 @@ final class Holiday {
 	}
 
 	/** A Santa hat on a switch that is on. */
-	static void hat(GuiGraphics g, float x, float y, float on, float opacity) {
+	static void hat(GuiGraphicsExtractor g, float x, float y, float on, float opacity) {
 		float a = opacity * on * on * (3 - 2 * on);
 		float lean = 1 - 2 * on, cx = x + 7, top = y - 3.9F, tip = cx - lean * 8.2F;
 		new Batch(g).rect(cx - 6, top, 12, 6.5F, fade(-2608577, a), 5.6F)
@@ -355,7 +354,7 @@ final class Holiday {
 			.rect(tip - 1.7F, top - 0.2F, 3.4F, 3.4F, fade(-1, a), 1.7F).draw(g);
 	}
 
-	static void candyBar(GuiGraphics g, float x, float y, float w, float h, float a) {
+	static void candyBar(GuiGraphicsExtractor g, float x, float y, float w, float h, float a) {
 		Batch b = new Batch(g).rect(x, y, w, h, fade(-592134, a), w / 2);
 		for (float s = y + w * 0.4F; s < y + h - w * 0.6F; s += w * 3.2F) {
 			b.rect(x, s, w, Math.min(w * 1.6F, y + h - w * 0.5F - s), fade(-2086852, a), w * 0.3F);
@@ -364,9 +363,9 @@ final class Holiday {
 	}
 
 	/** The glowing line that wipes from one theme to the next. */
-	static void wipeLine(GuiGraphics g, float x, float progress, float a) {
+	static void wipeLine(GuiGraphicsExtractor g, float x, float progress, float a) {
 		float t = time();
-		a *= Mth.clamp(progress / 0.1F, 0, 1) * (1 - Mth.clamp((progress - 0.74F) / 0.14F, 0, 1));
+		a *= Math.clamp(progress / 0.1F, 0, 1) * (1 - Math.clamp((progress - 0.74F) / 0.14F, 0, 1));
 		Batch b = new Batch(g);
 		for (float y = 0; y < H; y += 2) {
 			float sx = x + sin(y * 0.06F + t * 3) * 1.8F + sin(y * 0.022F - t * 2) * 1.2F;

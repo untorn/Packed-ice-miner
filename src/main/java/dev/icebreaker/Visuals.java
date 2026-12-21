@@ -6,12 +6,11 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.state.LevelRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.gizmos.Gizmos;
@@ -26,6 +25,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3fc;
 
 /** Cosmetic effects for the Visuals tab. */
 public final class Visuals {
@@ -200,7 +200,7 @@ public final class Visuals {
 		if (config.jumpCircle) {
 			if (grounded && !ground && player.getDeltaMovement().y > 0.02 && config.jumpTrigger != 0) wave(player, 1);
 			if (!grounded && ground && airTicks >= 3 && config.jumpTrigger != 1) {
-				wave(player, config.jumpPower ? (float) Mth.clamp(0.8 + (peak - player.getY() - 1.25) / 5, 0.8, 2) : 1);
+				wave(player, config.jumpPower ? (float) Math.clamp(0.8 + (peak - player.getY() - 1.25) / 5, 0.8, 2) : 1);
 			}
 		}
 		if (ground) {
@@ -317,9 +317,9 @@ public final class Visuals {
 		Gizmos.addGizmo((primitives, alpha) -> {
 			for (int i = 0; i < points.size() - 1; i++) {
 				Vec3 a = points.get(i).pos, b = points.get(i + 1).pos;
-				float age = Mth.clamp((now - points.get(i).time) / life, 0, 1);
+				float age = Math.clamp((now - points.get(i).time) / life, 0, 1);
 				// Fades out around the player so the ribbon never fills a first person view.
-				float near = (float) Mth.clamp((Math.hypot(a.x - head.x, a.z - head.z) - 0.35) / 0.6, 0, 1);
+				float near = (float) Math.clamp((Math.hypot(a.x - head.x, a.z - head.z) - 0.35) / 0.6, 0, 1);
 				float opacity = (1 - age) * (float) config.trailOpacity * near * near * (3 - 2 * near);
 				if (opacity < 0.004F) continue;
 				int start = config.trailTheme ? IceUi.accent() : config.trailColor;
@@ -459,11 +459,11 @@ public final class Visuals {
 		});
 	}
 
-	static void crosshair(GuiGraphics g, DeltaTracker delta, HudElement vanilla) {
+	static void crosshair(GuiGraphicsExtractor g, HudElement vanilla) {
 		Minecraft mc = Minecraft.getInstance();
 		Config config = Config.instance;
 		if (!config.crosshair || mc.player == null || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) {
-			vanilla.render(g, delta);
+			vanilla.extractRenderState(g);
 			return;
 		}
 		int color = ARGB.opaque(config.crosshairTheme ? IceUi.accent() : config.crosshairColor);
@@ -484,7 +484,7 @@ public final class Visuals {
 			MenuDraw.shape(g, x - size / 4, y - size / 4, size / 2, size / 2, size / 4, false, color);
 		} else {
 			MenuDraw.shape(g, x - size, y - size, size * 2, size * 2, size, true, ARGB.color(0.35F, color));
-			float charge = mc.player.getAttackStrengthScale(delta.getGameTimeDeltaPartialTick(true));
+			float charge = mc.player.getAttackStrengthScale(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
 			for (int i = 0; i < RING_SEGMENTS * charge; i++) {
 				double angle = Mth.TWO_PI * i / RING_SEGMENTS - Math.PI / 2;
 				MenuDraw.shape(g, x + (float) Math.cos(angle) * (size - 0.5F) - 0.6F, y + (float) Math.sin(angle) * (size - 0.5F) - 0.6F, 1.2F, 1.2F, 0.6F, false, color);
@@ -509,7 +509,7 @@ public final class Visuals {
 			case 3 -> 18000;
 			default -> config.customTime;
 		};
-		if (time < 0) time = mc.level.getDayTime() % DAY;
+		if (time < 0) time = mc.level.getOverworldClockTime() % DAY;
 		time += (goal - time) * 0.1;
 	}
 
@@ -523,8 +523,8 @@ public final class Visuals {
 		return !config.ambience || config.ambienceWeather == 0 ? original : config.ambienceWeather > (thunder ? 2 : 1) ? 1 : 0;
 	}
 
-	public static int fogColor(int original) {
+	public static Vector3fc fogColor(Vector3fc original) {
 		Config config = Config.instance;
-		return config.ambience && config.customFog ? ARGB.opaque(config.fogTheme ? IceUi.accent() : config.fogColor) : original;
+		return config.ambience && config.customFog ? ARGB.vector3fFromRGB24(config.fogTheme ? IceUi.accent() : config.fogColor) : original;
 	}
 }

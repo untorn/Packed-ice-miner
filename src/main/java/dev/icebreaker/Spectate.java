@@ -31,7 +31,7 @@ public final class Spectate {
 	}
 
 	static void tick(Minecraft mc) {
-		if (PackedIceMiner.pressed(PackedIceMiner.SPECTATE_KEY) && mc.screen == null) {
+		if (PackedIceMiner.pressed(PackedIceMiner.SPECTATE_KEY) && mc.gui.screen() == null) {
 			setEnabled(mc, !enabled);
 		}
 		if (!enabled) {
@@ -148,7 +148,7 @@ public final class Spectate {
 	public static void turn(double dx, double dy) {
 		if (Config.instance.spectateFree) {
 			yaw = Mth.wrapDegrees((float) (yaw + dx * 0.15));
-			pitch = Mth.clamp((float) (pitch + dy * 0.15), -90, 90);
+			pitch = Math.clamp((float) (pitch + dy * 0.15), -90, 90);
 		}
 	}
 
@@ -157,7 +157,7 @@ public final class Spectate {
 		if (!viewing() || firstPerson()) {
 			return false;
 		}
-		config.spectateDistance = Mth.clamp(Math.round(config.spectateDistance * 2 - delta) / 2.0, 1, 20);
+		config.spectateDistance = Math.clamp(Math.round(config.spectateDistance * 2 - delta) / 2.0, 1, 20);
 		Hud.notify("Spectate distance " + config.spectateDistance, Hud.ON);
 		return true;
 	}

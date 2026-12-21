@@ -1,9 +1,10 @@
 #version 330
-#moj_import <minecraft:dynamictransforms.glsl>
+#extension GL_ARB_separate_shader_objects : require
+#include <minecraft:dynamictransforms.glsl>
 uniform sampler2D Sampler0;
-in vec2 texCoord0;
-in vec4 vertexColor;
-out vec4 fragColor;
+layout(location = 0) in vec2 texCoord0;
+layout(location = 1) in vec4 vertexColor;
+layout(location = 0) out vec4 fragColor;
 // texCoord0.x holds the corner radius (+256 bends the glass edge; the classic look is -129, or -385 bent), texCoord0.y the opacity.
 void main() {
     vec2 size = 1.0 / max(fwidth(texCoord0), vec2(0.00001));

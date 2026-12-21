@@ -198,8 +198,8 @@ public final class Survey {
 					// Parts outside the build height can never hold blocks, so they are skipped rather than counted as unloaded.
 					y = Math.max(bounds.minY(), level.getMinY());
 				}
-				var loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
-				if (loaded == null || center == null && area == null && !LitematicaCompat.loaded(chunk.x, chunk.z)) {
+				var loaded = level.getChunkSource().getChunkNow(chunk.x(), chunk.z());
+				if (loaded == null || center == null && area == null && !LitematicaCompat.loaded(chunk.x(), chunk.z())) {
 					unloaded = true;
 					chunk = null;
 					continue;

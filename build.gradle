@@ -1,28 +1,14 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version '1.17.21'
+	id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-// The patch number goes up by one each time a mod jar is built; a failed build reuses it.
-def buildNumberFile = file('build-number.txt')
-def buildNumber = (buildNumberFile.exists() ? buildNumberFile.text.trim().toInteger() : 0) + 1
-version = "1.0.${buildNumber}"
-tasks.named('remapJar') {
-	doLast {
-		buildNumberFile.text = buildNumber.toString()
-		fileTree(destinationDirectory) { include 'packed-ice-miner-*.jar'; exclude "*-${version}.jar" }.each { it.delete() }
-		def mods = file("${System.getenv('APPDATA')}/ModrinthApp/profiles/Actions & Java (1)/mods")
-		if (mods.isDirectory()) {
-			// A running game locks its jar; copying anyway would leave two versions and Fabric refuses to start.
-			def locked = fileTree(mods) { include 'packed-ice-miner-*.jar' }.findAll { !it.delete() }
-			if (locked) {
-				logger.warn("Not copied to mods: close Minecraft first, could not remove ${locked*.name}")
-			} else {
-				copy { from archiveFile; into mods }
-			}
-		}
-	}
+// The version comes from main, so both Minecraft versions share one release: merge main, then build here.
+version = "1.0.${file('build-number.txt').text.trim()}"
+tasks.named('jar') {
+	archiveClassifier = 'mc26.4'
+	doFirst { fileTree(destinationDirectory) { include 'packed-ice-miner-*.jar'; exclude "*-${version}-*" }.each { it.delete() } }
 }
-// Backs up every successful build and gives it its own release. Only runs where "git config icebreaker.autopush true" was set.
+// Pushes every successful build and adds its jar to main's release. Only runs where "git config icebreaker.autopush true" was set.
 tasks.named('build') {
 	doLast {
 		def run = { String... args ->
@@ -32,28 +18,18 @@ tasks.named('build') {
 			def output = process.inputStream.text.trim()
 			[ok: process.waitFor() == 0, output: output]
 		}
-		def git = { String... args -> run('git', *args) }
-		if (git('config', '--get', 'icebreaker.autopush').output != 'true') return
-		def steps = [['add', '-A'], ['commit', '-m', "Build ${version}".toString()], ['push', 'origin', 'HEAD']]
+		if (run('git', 'config', '--get', 'icebreaker.autopush').output != 'true') return
+		if (run('git', 'status', '--porcelain').output) {
+			logger.warn('Not pushed to GitHub, commit your changes first')
+			return
+		}
+		def steps = [['git', 'push', 'origin', 'HEAD'], ['gh', 'release', 'upload', "v${version}".toString(), tasks.jar.archiveFile.get().asFile.path, '--clobber']]
 		def failed = steps.find { step ->
-			def result = git(*step)
-			if (!result.ok) logger.warn("Not pushed to GitHub, git ${step[0]} failed: ${result.output}")
+			def result = run(*step)
+			if (!result.ok) logger.warn("Not published, ${step[0]} ${step[1]} failed: ${result.output}")
 			!result.ok
 		}
-		if (failed) return
-		logger.lifecycle("Pushed ${version} to GitHub")
-		def previous = git('describe', '--tags', '--abbrev=0')
-		def changes = git('log', previous.ok ? "${previous.output}..HEAD".toString() : 'HEAD', '--invert-grep', '--grep=^Build ', '--format=- %s').output
-		// A pre-release, because Auto Update installs the latest full release for everyone who turned it on.
-		def release = run('gh', 'release', 'create', "v${version}".toString(), tasks.remapJar.archiveFile.get().asFile.path, '--prerelease',
-			'--target', git('rev-parse', 'HEAD').output, '--title', "Packed Ice Miner ${version}".toString(),
-			'--notes', "Test build.\n\n${changes ?: '- No code changes'}\n\nCredits and license are in the README.".toString())
-		if (release.ok) {
-			git('fetch', '--tags', 'origin')
-			logger.lifecycle("Released ${version}: ${release.output}")
-		} else {
-			logger.warn("Not released, gh failed: ${release.output}")
-		}
+		if (!failed) logger.lifecycle("Added the Minecraft 26.4 jar to release ${version}")
 	}
 }
 group = 'dev.icebreaker'
@@ -66,16 +42,17 @@ repositories {
 }
 
 dependencies {
-	minecraft 'com.mojang:minecraft:1.21.11'
-	mappings loom.officialMojangMappings()
-	modImplementation 'net.fabricmc:fabric-loader:0.20.1'
-	modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.7+1.21.11'
-	modImplementation 'maven.modrinth:litematica:0.26.17'
-	modImplementation 'maven.modrinth:malilib:0.27.21'
+	minecraft 'com.mojang:minecraft:26.4.1'
+	implementation 'net.fabricmc:fabric-loader:0.20.1'
+	implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.4.1'
+	implementation 'maven.modrinth:litematica:0.30.2'
+	implementation 'maven.modrinth:malilib:0.31.1'
 }
 
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
 tasks.withType(JavaCompile).configureEach {
-	options.release = 21
+	options.release = 25
 }
 
 processResources {

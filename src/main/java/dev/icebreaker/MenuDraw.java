@@ -4,13 +4,14 @@ import com.google.gson.Gson;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.io.IOException;
@@ -18,13 +19,15 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
@@ -32,39 +35,46 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-final class MenuDraw {
-	private static final RenderPipeline FONT = pipeline("menu_font");
-	static final RenderPipeline AVATAR = pipeline("menu_avatar");
-	private static final RenderPipeline SHAPE = pipeline("menu_shape");
-	private static final RenderPipeline TEXTURED = builder("menu_texture", "menu_shape").withShaderDefine("TEXTURED").build();
-	private static final RenderPipeline GLASS = pipeline("menu_glass");
-	private static final RenderPipeline TRIANGLES = builder("menu_triangles", "menu_triangles")
-		.withUniform("Globals", UniformType.UNIFORM_BUFFER).build();
+public final class MenuDraw {
+	private static final GuiPipeline FONT = pipeline("menu_font");
+	static final GuiPipeline AVATAR = pipeline("menu_avatar");
+	private static final GuiPipeline SHAPE = pipeline("menu_shape");
+	private static final GuiPipeline TEXTURED = gui(builder("menu_texture", "menu_shape").withShaderDefine("TEXTURED"));
+	private static final GuiPipeline GLASS = pipeline("menu_glass");
+	private static final GuiPipeline TRIANGLES = pipeline("menu_triangles");
 	private static final RenderPipeline BLUR_DOWN = blurPipeline("menu_blur_down").build();
 	private static final RenderPipeline BLUR_UP = blurPipeline("menu_blur_up").withShaderDefine("UP").build();
 	private static final TextureTarget[] DOWN = new TextureTarget[6], UP = new TextureTarget[6];
 	private static TextureTarget blurred;
+	private static float blurStrength;
 	static final Face MEDIUM = new Face("inter_medium");
 	static final Face BOLD = new Face("inter_semibold");
 	static final Face ICON = new Face("menu_icons");
 	private static final Identifier MASK = asset("icebreaker");
 
-	private static RenderPipeline pipeline(String name) {
-		return builder(name, name).build();
+	private static GuiPipeline pipeline(String name) {
+		return gui(builder(name, name));
+	}
+
+	private static GuiPipeline gui(RenderPipeline.Builder builder) {
+		RenderPipeline pipeline = builder.build();
+		return GuiPipeline.of(() -> pipeline);
 	}
 
 	private static RenderPipeline.Builder builder(String name, String shader) {
-		return RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+		return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
 			.withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
-			.withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/" + shader));
+			.withVertexShader("core/position_tex_color").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/" + shader))
+			.withBindGroupLayout(BindGroupLayouts.PROJECTION).withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+			.withBindGroupLayout(BindGroupLayouts.SAMPLER0).withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS);
 	}
 
 	private static RenderPipeline.Builder blurPipeline(String name) {
 		return RenderPipeline.builder().withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
-			.withVertexShader("core/screenquad").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
-			.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER).withSampler("Sampler0")
-			.withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
-			.withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES);
+			.withVertexShader("core/screentriangle").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
+			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+			.withColorTargetState(ColorTargetState.DEFAULT).withPrimitiveTopology(PrimitiveTopology.TRIANGLES);
 	}
 
 	private static Identifier asset(String name) {
@@ -104,7 +114,7 @@ final class MenuDraw {
 			return width * size;
 		}
 
-		void draw(GuiGraphics g, String text, float x, float y, float size, int color) {
+		void draw(GuiGraphicsExtractor g, String text, float x, float y, float size, int color) {
 			for (int i = 0; i < text.length(); i++) {
 				Glyph glyph = glyphs.get((int) text.charAt(i));
 				if (glyph == null) {
@@ -127,12 +137,21 @@ final class MenuDraw {
 		}
 	}
 
-	/** Blurs what is on screen so far; {@link #glass} panels show it until the next call. */
+	/** Asks for a blur of the world behind the menu, which {@link #glass} panels show this frame. */
 	static void captureBlur(float strength) {
-		RenderTarget screen = Minecraft.getInstance().getMainRenderTarget();
+		var window = Minecraft.getInstance().getWindow();
+		blurred = resize(blurred, window.getWidth(), window.getHeight());
+		blurStrength = strength;
+	}
+
+	/** Runs right before the menus are drawn, because they are laid out before the world is. */
+	public static void renderBlur() {
+		float strength = blurStrength;
+		if (strength <= 0) return;
+		blurStrength = 0;
+		RenderTarget screen = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 		int passes = Math.clamp(Math.round(strength / 3.5F), 1, DOWN.length);
 		float offset = strength * 0.5F;
-		blurred = resize(blurred, screen.width, screen.height);
 		RenderTarget source = screen;
 		for (int i = 0; i < passes; i++) {
 			DOWN[i] = resize(DOWN[i], screen.width >> i + 1, screen.height >> i + 1);
@@ -148,7 +167,7 @@ final class MenuDraw {
 	private static TextureTarget resize(TextureTarget target, int width, int height) {
 		width = Math.max(1, width);
 		height = Math.max(1, height);
-		if (target == null) return new TextureTarget("Ice Miner menu blur", width, height, false);
+		if (target == null) return new TextureTarget("Ice Miner menu blur", width, height, GpuFormat.RGBA8_UNORM, null);
 		if (target.width != width || target.height != height) target.resize(width, height);
 		return target;
 	}
@@ -156,23 +175,23 @@ final class MenuDraw {
 	private static RenderTarget blur(RenderPipeline pipeline, RenderTarget from, RenderTarget to, float offset) {
 		var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(),
 			new Vector4f(from.width, from.height, offset, 0), new Vector3f(), new Matrix4f());
-		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner menu blur", to.getColorTextureView(), OptionalInt.empty())) {
-			pass.setPipeline(pipeline);
-			pass.bindTexture("Sampler0", from.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner menu blur", RenderPassLayouts.COLOR_ONLY, to.getColorTextureView())) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
+			pass.setUniform("Sampler0", from.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			pass.setUniform("DynamicTransforms", transforms);
-			pass.draw(0, 3);
+			pass.draw(3, 1, 0, 0);
 		}
 		return to;
 	}
 
 	private static TextureSetup texture(Identifier id) {
 		var texture = Minecraft.getInstance().getTextureManager().getTexture(id);
-		return TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler());
+		return TextureSetup.singleTexture(texture.textureView(), texture.sampler());
 	}
 
 	/** Many rounded shapes drawn as one element, in the order they were added. */
 	static final class Batch implements GuiElementRenderState {
-		private final RenderPipeline pipeline;
+		private final GuiPipeline pipeline;
 		private final TextureSetup texture;
 		private final Matrix3x2f pose;
 		private final ScreenRectangle scissor;
@@ -181,11 +200,11 @@ final class MenuDraw {
 		private final IntArrayList colors = new IntArrayList();
 		private float left = Float.MAX_VALUE, top = Float.MAX_VALUE, right = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
 
-		Batch(GuiGraphics g) {
+		Batch(GuiGraphicsExtractor g) {
 			this(g, SHAPE, texture(MASK));
 		}
 
-		private Batch(GuiGraphics g, RenderPipeline pipeline, TextureSetup texture) {
+		private Batch(GuiGraphicsExtractor g, GuiPipeline pipeline, TextureSetup texture) {
 			this.pipeline = pipeline;
 			this.texture = texture;
 			pose = new Matrix3x2f(g.pose());
@@ -239,8 +258,8 @@ final class MenuDraw {
 			return this;
 		}
 
-		void draw(GuiGraphics g) {
-			if (!colors.isEmpty()) g.guiRenderState.submitGuiElement(this);
+		void draw(GuiGraphicsExtractor g) {
+			if (!colors.isEmpty()) g.guiRenderState.addGuiElement(this);
 		}
 
 		@Override
@@ -256,7 +275,7 @@ final class MenuDraw {
 		}
 
 		@Override
-		public RenderPipeline pipeline() {
+		public GuiPipeline pipeline() {
 			return pipeline;
 		}
 
@@ -278,12 +297,12 @@ final class MenuDraw {
 		}
 	}
 
-	static void shape(GuiGraphics g, float x, float y, float w, float h, float r, boolean outline, int color) {
+	static void shape(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, boolean outline, int color) {
 		if (w > 0 && h > 0 && color >>> 24 != 0) snapped(new Batch(g), x, y, w, h, r, outline ? 1 : 0, color).draw(g);
 	}
 
 	/** A see-through panel over the blurred screen; the alpha of {@code tint} is how much of its color covers the blur. */
-	static void glass(GuiGraphics g, float x, float y, float w, float h, float r, int tint, float opacity) {
+	static void glass(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int tint, float opacity) {
 		int alpha = Math.round(255 * opacity);
 		// A clear tint must not count as invisible, so its alpha stays above zero.
 		if (alpha > 0) snapped(new Batch(g, GLASS, TextureSetup.singleTexture(blurred.getColorTextureView(),
@@ -305,27 +324,27 @@ final class MenuDraw {
 	}
 
 	/** Soft drop shadow around a rounded rectangle; blur is in GUI units. */
-	static void shadow(GuiGraphics g, float x, float y, float w, float h, float r, float blur, int color) {
+	static void shadow(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, float blur, int color) {
 		new Batch(g).glow(x, y, w, h, color, r, blur).draw(g);
 	}
 
-	static void cookie(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
+	static void cookie(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int color) {
 		new Batch(g, TEXTURED, texture(asset("cookie"))).rect(x, y, w, h, color, r).draw(g);
 	}
 
-	static void triangles(GuiGraphics g, int color) {
+	static void triangles(GuiGraphicsExtractor g, int color) {
 		new Batch(g, TRIANGLES, texture(MASK)).rect(0, 0, g.guiWidth(), g.guiHeight(), color, 0).draw(g);
 	}
 
-	static void image(GuiGraphics g, String name, float x, float y, float size, int color) {
+	static void image(GuiGraphicsExtractor g, String name, float x, float y, float size, int color) {
 		image(g, name, x, y, size, size, color);
 	}
 
-	static void image(GuiGraphics g, String name, float x, float y, float w, float h, int color) {
+	static void image(GuiGraphicsExtractor g, String name, float x, float y, float w, float h, int color) {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(w, h);
-		g.blit(RenderPipelines.GUI_TEXTURED, asset(name), 0, 0, 0, 0, 1, 1, 1, 1, color);
+		g.blit(GuiPipeline.TEXTURED, asset(name), 0, 0, 0, 0, 1, 1, 1, 1, color);
 		g.pose().popMatrix();
 	}
 }

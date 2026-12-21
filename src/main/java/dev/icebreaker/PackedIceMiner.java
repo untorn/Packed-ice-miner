@@ -1,14 +1,15 @@
 package dev.icebreaker;
 
+import dev.icebreaker.mixin.GameRendererAccessor;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashSet;
 import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -16,35 +17,34 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
-import org.lwjgl.glfw.GLFW;
 
 public class PackedIceMiner implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY =
 		KeyMapping.Category.register(Identifier.fromNamespaceAndPath("packed-ice-miner", "main"));
 	static final KeyMapping GUI_KEY = new KeyMapping(
-		"key.packed-ice-miner.gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY);
+		"key.packed-ice-miner.gui", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, CATEGORY);
 	static final KeyMapping TOGGLE_KEY = new KeyMapping(
-		"key.packed-ice-miner.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.toggle", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	static final KeyMapping FREECAM_KEY = new KeyMapping(
-		"key.packed-ice-miner.freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.freecam", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping FREELOOK_KEY = new KeyMapping(
-		"key.packed-ice-miner.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+		"key.packed-ice-miner.freelook", InputConstants.Type.KEYBOARD, InputConstants.KEY_LALT, CATEGORY);
 
 	static final KeyMapping SPECTATE_KEY = new KeyMapping(
-		"key.packed-ice-miner.spectate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.spectate", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	static final KeyMapping FARM_KEY = new KeyMapping(
-		"key.packed-ice-miner.farm", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.farm", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	static final KeyMapping FIRST_KEY = new KeyMapping(
-		"key.packed-ice-miner.first", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.first", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping SECOND_KEY = new KeyMapping(
-		"key.packed-ice-miner.second", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.second", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping ZOOM_KEY = new KeyMapping(
-		"key.packed-ice-miner.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.zoom", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping PROFILE_KEY = new KeyMapping(
-		"key.packed-ice-miner.profile", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		"key.packed-ice-miner.profile", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
@@ -60,31 +60,31 @@ public class PackedIceMiner implements ClientModInitializer {
 	public void onInitializeClient() {
 		Config.load();
 		Updater.init();
-		KeyBindingHelper.registerKeyBinding(GUI_KEY);
-		KeyBindingHelper.registerKeyBinding(FIRST_KEY);
-		KeyBindingHelper.registerKeyBinding(SECOND_KEY);
-		KeyBindingHelper.registerKeyBinding(ZOOM_KEY);
-		KeyBindingHelper.registerKeyBinding(PROFILE_KEY);
-		KeyBindingHelper.registerKeyBinding(TOGGLE_KEY);
-		KeyBindingHelper.registerKeyBinding(FREECAM_KEY);
-		KeyBindingHelper.registerKeyBinding(FREELOOK_KEY);
-		KeyBindingHelper.registerKeyBinding(SPECTATE_KEY);
-		KeyBindingHelper.registerKeyBinding(FARM_KEY);
+		KeyMappingHelper.registerKeyMapping(GUI_KEY);
+		KeyMappingHelper.registerKeyMapping(FIRST_KEY);
+		KeyMappingHelper.registerKeyMapping(SECOND_KEY);
+		KeyMappingHelper.registerKeyMapping(ZOOM_KEY);
+		KeyMappingHelper.registerKeyMapping(PROFILE_KEY);
+		KeyMappingHelper.registerKeyMapping(TOGGLE_KEY);
+		KeyMappingHelper.registerKeyMapping(FREECAM_KEY);
+		KeyMappingHelper.registerKeyMapping(FREELOOK_KEY);
+		KeyMappingHelper.registerKeyMapping(SPECTATE_KEY);
+		KeyMappingHelper.registerKeyMapping(FARM_KEY);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			Freecam.tick(mc);
 			FreeLook.tick(mc);
 			Spectate.tick(mc);
 			if (pressed(FARM_KEY)) {
-				if (mc.screen == null && mc.player != null) Farm.toggle();
+				if (mc.gui.screen() == null && mc.player != null) Farm.toggle();
 			}
 			if (pressed(PROFILE_KEY)) {
-				if (mc.screen == null && mc.player != null) Profiles.next(mc);
+				if (mc.gui.screen() == null && mc.player != null) Profiles.next(mc);
 			}
 			if (pressed(FIRST_KEY)) {
-				if (mc.screen == null && mc.player != null) WorkArea.select(mc, true);
+				if (mc.gui.screen() == null && mc.player != null) WorkArea.select(mc, true);
 			}
 			if (pressed(SECOND_KEY)) {
-				if (mc.screen == null && mc.player != null) WorkArea.select(mc, false);
+				if (mc.gui.screen() == null && mc.player != null) WorkArea.select(mc, false);
 			}
 			Farm.tick(mc);
 			Updater.tick(mc);
@@ -93,12 +93,12 @@ public class PackedIceMiner implements ClientModInitializer {
 			AutoWalk.tick(mc);
 			Visuals.tick(mc);
 		});
-		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (g, delta) -> Visuals.crosshair(g, delta, vanilla));
-		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> (g, delta) -> {
-			if (!Visuals.hides(Config.instance.hideScoreboard)) vanilla.render(g, delta);
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> g -> Visuals.crosshair(g, vanilla));
+		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> g -> {
+			if (!Visuals.hides(Config.instance.hideScoreboard)) vanilla.extractRenderState(g);
 		});
-		HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, vanilla -> (g, delta) -> {
-			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.render(g, delta);
+		HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, vanilla -> g -> {
+			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.extractRenderState(g);
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (player instanceof LocalPlayer local) Visuals.attack(local, entity);
@@ -110,18 +110,18 @@ public class PackedIceMiner implements ClientModInitializer {
 				IceMiner.setEnabled(mc, !IceMiner.isEnabled());
 			}
 			if (pressed(GUI_KEY)) {
-				if (mc.player != null && mc.screen == null) {
-					mc.setScreen(new ClickGui());
+				if (mc.player != null && mc.gui.screen() == null) {
+					mc.gui.setScreen(new ClickGui());
 				}
 			}
 			Survey.tick(mc);
 			IceMiner.tick(mc);
 		});
-		WorldRenderEvents.END_EXTRACTION.register(context -> {
+		LevelExtractionEvents.END_EXTRACTION.register(context -> {
 			Minecraft mc = Minecraft.getInstance();
-			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameGizmos()) {
+			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameRenderThreadGizmos()) {
 				BreakVisuals.render(mc);
-				Visuals.render(mc, context.camera(), context.worldState(), context.blockOutlines());
+				Visuals.render(mc, context.camera(), context.levelState(), ((GameRendererAccessor) mc.gameRenderer).packedIceMiner$blockOutline());
 			}
 		});
 	}

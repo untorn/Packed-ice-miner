@@ -20,7 +20,6 @@ import java.util.Objects;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 
 public class Config {
 	public static final int MIN_SPEED = 1;
@@ -541,19 +540,19 @@ public class Config {
 
 	/** Keeps hand-edited or pasted values inside the ranges the menu allows. */
 	private void sanitize() {
-		sectionSize = Mth.clamp(sectionSize, 2, 32);
-		routeRetries = Mth.clamp(routeRetries, 1, 8);
-		retrySeconds = Mth.clamp(retrySeconds, 2, 60);
-		hungerThreshold = Mth.clamp(hungerThreshold, 1, 19);
-		mendAt = Mth.clamp(mendAt, 5, 500);
+		sectionSize = Math.clamp(sectionSize, 2, 32);
+		routeRetries = Math.clamp(routeRetries, 1, 8);
+		retrySeconds = Math.clamp(retrySeconds, 2, 60);
+		hungerThreshold = Math.clamp(hungerThreshold, 1, 19);
+		mendAt = Math.clamp(mendAt, 5, 500);
 		zoomFactor = range(zoomFactor, 1.5, 12, 4);
 		brightness = range(brightness, 0, 1, 1);
-		durabilityReserve = Mth.clamp(durabilityReserve, 5, 200);
-		aimSpeed = Mth.clamp(aimSpeed, MIN_SPEED, MAX_SPEED);
-		mode = Mth.clamp(mode, 0, 4);
-		walkStyle = Mth.clamp(walkStyle, 0, 2);
-		menuTheme = Mth.clamp(menuTheme, 0, IceUi.THEMES.length - 1);
-		highlightRange = Mth.clamp(highlightRange, 4, 48);
+		durabilityReserve = Math.clamp(durabilityReserve, 5, 200);
+		aimSpeed = Math.clamp(aimSpeed, MIN_SPEED, MAX_SPEED);
+		mode = Math.clamp(mode, 0, 4);
+		walkStyle = Math.clamp(walkStyle, 0, 2);
+		menuTheme = Math.clamp(menuTheme, 0, IceUi.THEMES.length - 1);
+		highlightRange = Math.clamp(highlightRange, 4, 48);
 		hudScale = range(hudScale, 0.7, 1.5, 1);
 		flySpeed = range(flySpeed, 0.1, 50, 1);
 		verticalSpeed = range(verticalSpeed, 0.2, 5, 1);
@@ -567,19 +566,19 @@ public class Config {
 		lineWidth = range(lineWidth, 1, 5, 2);
 		menuVolume = range(menuVolume, 0, 1, 1);
 		menuScale = range(menuScale, 0.5, 1.5, 1);
-		outlineStyle = Mth.clamp(outlineStyle, 0, 2);
-		outlineColors = Mth.clamp(outlineColors, 0, 3);
-		jumpStyle = Mth.clamp(jumpStyle, 0, 1);
-		jumpTrigger = Mth.clamp(jumpTrigger, 0, 2);
-		particleShape = Mth.clamp(particleShape, 0, 3);
-		particleCount = Mth.clamp(particleCount, 2, 40);
-		swingTicks = Mth.clamp(swingTicks, 1, 20);
-		crosshairStyle = Mth.clamp(crosshairStyle, 0, 2);
-		ambienceTime = Mth.clamp(ambienceTime, 0, 4);
-		ambienceWeather = Mth.clamp(ambienceWeather, 0, 3);
-		customTime = Mth.clamp(customTime, 0, 24000);
-		fogStart = Mth.clamp(fogStart, 0, 512);
-		fogEnd = Mth.clamp(fogEnd, 0, 512);
+		outlineStyle = Math.clamp(outlineStyle, 0, 2);
+		outlineColors = Math.clamp(outlineColors, 0, 3);
+		jumpStyle = Math.clamp(jumpStyle, 0, 1);
+		jumpTrigger = Math.clamp(jumpTrigger, 0, 2);
+		particleShape = Math.clamp(particleShape, 0, 3);
+		particleCount = Math.clamp(particleCount, 2, 40);
+		swingTicks = Math.clamp(swingTicks, 1, 20);
+		crosshairStyle = Math.clamp(crosshairStyle, 0, 2);
+		ambienceTime = Math.clamp(ambienceTime, 0, 4);
+		ambienceWeather = Math.clamp(ambienceWeather, 0, 3);
+		customTime = Math.clamp(customTime, 0, 24000);
+		fogStart = Math.clamp(fogStart, 0, 512);
+		fogEnd = Math.clamp(fogEnd, 0, 512);
 		outlineOpacity = range(outlineOpacity, 0.1, 1, 1);
 		outlineWidth = range(outlineWidth, 0.5, 5, 2);
 		outlineFill = range(outlineFill, 0, 0.8, 0.22);
@@ -601,12 +600,12 @@ public class Config {
 		spectateName = spectateName == null ? "" : spectateName.strip();
 		if (spectateName.length() > 32) spectateName = spectateName.substring(0, 32);
 		farmItemRange = range(farmItemRange, 0, 16, 0);
-		farmSoundLimit = Mth.clamp(farmSoundLimit, 1, 20);
-		farmRedstone = Mth.clamp(farmRedstone, 0, 2);
-		spectateView = Mth.clamp(spectateView, 0, 2);
+		farmSoundLimit = Math.clamp(farmSoundLimit, 1, 20);
+		farmRedstone = Math.clamp(farmRedstone, 0, 2);
+		spectateView = Math.clamp(spectateView, 0, 2);
 		spectateSmoothness = range(spectateSmoothness, 1, 10, 3);
 		spectateDistance = range(spectateDistance, 1, 20, 4);
-		menuBackground = Mth.clamp(menuBackground, 0, 2);
+		menuBackground = Math.clamp(menuBackground, 0, 2);
 		menuBlur = range(menuBlur, 0, 20, 6);
 		menuOpacity = range(menuOpacity, 0.1, 1, 0.6);
 		menuGradientStrength = range(menuGradientStrength, 0, 1, 0.5);
@@ -619,7 +618,7 @@ public class Config {
 	}
 
 	private static double range(double value, double min, double max, double fallback) {
-		return Double.isFinite(value) ? Mth.clamp(value, min, max) : fallback;
+		return Double.isFinite(value) ? Math.clamp(value, min, max) : fallback;
 	}
 
 	private static List<String> clean(List<String> ids) {

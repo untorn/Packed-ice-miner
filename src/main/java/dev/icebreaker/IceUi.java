@@ -1,7 +1,6 @@
 package dev.icebreaker;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.Mth;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class IceUi {
 	static final int ACCENT = 0xFFC8A9FF;
@@ -31,7 +30,7 @@ final class IceUi {
 	}
 
 	static int theme() {
-		return shown >= 0 ? shown : Mth.clamp(Config.instance.menuTheme, 0, THEMES.length - 1);
+		return shown >= 0 ? shown : Math.clamp(Config.instance.menuTheme, 0, THEMES.length - 1);
 	}
 
 	static int accent() {
@@ -43,25 +42,25 @@ final class IceUi {
 	}
 
 	static float transition(float phase) {
-		return 1 - (float) Math.pow(1 - Mth.clamp(phase, 0, 1), 4);
+		return 1 - (float) Math.pow(1 - Math.clamp(phase, 0, 1), 4);
 	}
 
 	static float reveal(float elapsed, int index) {
-		return 1 - (float) Math.pow(1 - Mth.clamp((elapsed - index * 0.018F) / 0.38F, 0, 1), 5);
+		return 1 - (float) Math.pow(1 - Math.clamp((elapsed - index * 0.018F) / 0.38F, 0, 1), 5);
 	}
 
 	static int fade(int color, float opacity) {
 		return color & 0xffffff | Math.round((color >>> 24) * opacity) << 24;
 	}
 
-	static void panel(GuiGraphics g, float x, float y, float w, float h, int color, int edge, float opacity) {
+	static void panel(GuiGraphicsExtractor g, float x, float y, float w, float h, int color, int edge, float opacity) {
 		float r = Math.min(cardRadius(), h / 2);
 		MenuDraw.shadow(g, x, y, w, h, r, 10, fade(0x26000000, opacity));
 		MenuDraw.shape(g, x, y, w, h, r, false, fade(color, opacity));
 		MenuDraw.shape(g, x, y, w, h, r, true, fade(edge, opacity));
 	}
 
-	static void logo(GuiGraphics g, float x, float y, float size, float opacity) {
+	static void logo(GuiGraphicsExtractor g, float x, float y, float size, float opacity) {
 		MenuDraw.image(g, "icebreaker", x, y, size, fade(-1, opacity));
 	}
 }

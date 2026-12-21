@@ -197,7 +197,7 @@ public final class IceMiner {
 			return;
 		}
 
-		if (enabled && mc.screen == null && emptyWhitelist()) {
+		if (enabled && mc.gui.screen() == null && emptyWhitelist()) {
 			stopForEmptyWhitelist();
 		}
 		if (isWorking(mc)) {
@@ -263,7 +263,7 @@ public final class IceMiner {
 
 	private static boolean isWorking(Minecraft mc) {
 		LocalPlayer player = mc.player;
-		return enabled && !Support.busy() && player != null && mc.gameMode != null && mc.level != null && !Freecam.active() && !FreeLook.movesPlayer() && mc.screen == null && player.isAlive() && !player.isSpectator() && !player.isUsingItem();
+		return enabled && !Support.busy() && player != null && mc.gameMode != null && mc.level != null && !Freecam.active() && !FreeLook.movesPlayer() && mc.gui.screen() == null && player.isAlive() && !player.isSpectator() && !player.isUsingItem();
 	}
 
 	public static boolean isMoving(Minecraft mc) {
@@ -348,7 +348,7 @@ public final class IceMiner {
 			: mc.gameMode.startDestroyBlock(pos, hit.getDirection());
 		breaking = false;
 		if (swing) {
-			mc.player.swing(InteractionHand.MAIN_HAND);
+			mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getMainHandItem().getAttackAnimation(), false);
 		}
 		if (!waiting) {
 			countIfBroken(mc, pos, before);
@@ -583,7 +583,7 @@ public final class IceMiner {
 		// Same body-follows-head rule as LivingEntity.tickHeadTurn.
 		bodyYaw += Mth.wrapDegrees(owner.yBodyRot - bodyYaw) * 0.3F;
 		float head = Mth.wrapDegrees(aim.yaw - bodyYaw);
-		bodyYaw += head - Mth.clamp(head, -50.0F, 50.0F);
+		bodyYaw += head - Math.clamp(head, -50.0F, 50.0F);
 	}
 
 	/** The default speed of 6 takes 2 ticks up to 45 degrees and 3 ticks for 90. */
@@ -650,7 +650,7 @@ public final class IceMiner {
 			float t = 1.0F / ticks;
 			return new Aim(
 				yaw + curve(endYaw, yawSpeed * ticks, 0, t),
-				Mth.clamp(pitch + curve(endPitch, pitchSpeed * ticks, 0, t), -90.0F, 90.0F),
+				Math.clamp(pitch + curve(endPitch, pitchSpeed * ticks, 0, t), -90.0F, 90.0F),
 				slope(endYaw, yawSpeed * ticks, 0, t) / ticks,
 				slope(endPitch, pitchSpeed * ticks, 0, t) / ticks
 			);
@@ -661,7 +661,7 @@ public final class IceMiner {
 		}
 
 		public float pitchTowards(Aim next, float partial) {
-			return Mth.clamp(pitch + curve(next.pitch - pitch, pitchSpeed, next.pitchSpeed, partial), -90.0F, 90.0F);
+			return Math.clamp(pitch + curve(next.pitch - pitch, pitchSpeed, next.pitchSpeed, partial), -90.0F, 90.0F);
 		}
 
 		/** Cubic Hermite curve from 0 to distance with the given start and end speeds. */

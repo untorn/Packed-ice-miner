@@ -55,11 +55,11 @@ public final class Support {
 		}
 		if (PackedIceMiner.pressed(PackedIceMiner.ZOOM_KEY)) zoomed = !zoomed;
 		if (!c.zoomToggle) zoomed = PackedIceMiner.ZOOM_KEY.isDown();
-		if (p == null || mc.screen != null || !mc.isWindowActive()) zoomed = false;
+		if (p == null || mc.gui.screen() != null || !mc.isWindowActive()) zoomed = false;
 		if (p == null || mc.gameMode == null || mc.level == null) return;
 		var inv = p.getInventory();
 		boolean ready = IceMiner.isEnabled() && p.isAlive() && !p.isSpectator() && !p.isCreative()
-			&& mc.screen == null && mc.isWindowActive() && !Freecam.active() && !FreeLook.active()
+			&& mc.gui.screen() == null && mc.isWindowActive() && !Freecam.active() && !FreeLook.active()
 			&& !mc.options.keyUse.isDown() && !mc.options.keyAttack.isDown() && !IceMiner.isMoving(mc);
 		if (eating()) {
 			if (ready && c.autoEat && inv.getSelectedSlot() == foodSlot && p.isUsingItem()) return;
@@ -120,7 +120,7 @@ public final class Support {
 			return;
 		}
 		mc.gameMode.useItem(p, InteractionHand.OFF_HAND);
-		p.swing(InteractionHand.OFF_HAND);
+		p.swing(InteractionHand.OFF_HAND, p.getOffhandItem().getInteractAnimation(), false);
 		attempts++;
 		nextThrow = p.tickCount + 12;
 	}

@@ -8,6 +8,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
+import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AtmosphericFogEnvironment.class)
 abstract class AtmosphericFogEnvironmentMixin {
 	@ModifyReturnValue(method = "getBaseColor", at = @At("RETURN"))
-	private int packedIceMiner$color(int original) {
+	private Vector3fc packedIceMiner$color(Vector3fc original) {
 		return Visuals.fogColor(original);
 	}
 

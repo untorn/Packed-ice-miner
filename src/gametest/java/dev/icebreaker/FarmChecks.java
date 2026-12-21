@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public final class FarmChecks {
 	private static void check(boolean value, String message) {
@@ -17,7 +17,7 @@ public final class FarmChecks {
 	}
 
 	private static int particles(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> Integer.parseInt(mc.particleEngine.countParticles()));
+		return context.computeOnClient(mc -> Integer.parseInt(mc.particleEngine.countParticles().replaceFirst(".* ", "")));
 	}
 
 	/** Explodes TNT in the air, breaks a block, and returns the most particles seen. */
@@ -49,7 +49,7 @@ public final class FarmChecks {
 			PackedIceMiner.FARM_KEY.setKey(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.j"));
 			net.minecraft.client.KeyMapping.resetMapping();
 		});
-		context.getInput().pressKey(GLFW.GLFW_KEY_J);
+		context.getInput().pressKey(InputConstants.KEY_J);
 		context.waitTicks(3);
 		check(context.computeOnClient(mc -> Config.instance.farmMode), "the key turns Farm Mode on");
 		context.waitTicks(20);
@@ -81,11 +81,11 @@ public final class FarmChecks {
 			check(!hidden(repeater), "redstone comes back");
 			check(Config.export().equals(original), "Farm Mode settings restored");
 		});
-		context.runOnClient(mc -> mc.setScreen(new ClickGui()));
+		context.runOnClient(mc -> mc.gui.setScreen(new ClickGui()));
 		context.waitTicks(15);
 		dev.icebreaker.test.IceMinerTest.openFarm(context);
 		context.takeScreenshot("farm-menu");
-		context.runOnClient(mc -> mc.setScreen(null));
+		context.runOnClient(mc -> mc.gui.setScreen(null));
 		server.runCommand("fill 0 102 -2 1 102 -2 air");
 		server.runCommand("kill @e[tag=farm]");
 		context.waitTicks(3);

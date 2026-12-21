@@ -4,6 +4,8 @@ import dev.icebreaker.Config;
 import dev.icebreaker.Farm;
 import dev.icebreaker.IceMiner;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,7 +21,7 @@ abstract class ClientLevelMixin {
 		}
 	}
 
-	@Inject(method = "addBreakingBlockEffect", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "addBreakingBlockEffects", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$farmBreaking(CallbackInfo ci) {
 		if (Farm.hides(Config.instance.farmBlocks)) {
 			ci.cancel();
@@ -29,6 +31,14 @@ abstract class ClientLevelMixin {
 	@Inject(method = "trackExplosionEffects", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$farmExplosion(CallbackInfo ci) {
 		if (Farm.hides(Config.instance.farmExplosions)) {
+			ci.cancel();
+		}
+	}
+
+	// Powered dust changes its state all the time; rebuilding chunks for it is wasted while it is hidden.
+	@Inject(method = "sendBlockUpdated", at = @At("HEAD"), cancellable = true)
+	private void packedIceMiner$hiddenRedstone(BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
+		if (before.getBlock() == after.getBlock() && Farm.hides(after)) {
 			ci.cancel();
 		}
 	}

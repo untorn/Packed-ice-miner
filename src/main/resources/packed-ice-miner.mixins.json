@@ -1,8 +1,8 @@
 {
 	"required": true,
 	"package": "dev.icebreaker.mixin",
-	"compatibilityLevel": "JAVA_21",
-	"client": ["BlockStateBaseMixin", "EntityMixin", "PistonHeadRendererMixin", "SoundEngineMixin", "EntityRenderDispatcherMixin", "LightTextureMixin", "ScreenEffectRendererMixin", "EntityRendererMixin", "LavaFogEnvironmentMixin", "MobEffectFogEnvironmentMixin", "AtmosphericFogEnvironmentMixin", "GuiMixin", "ParticleEngineMixin", "ItemInHandRendererMixin", "LivingEntityMixin", "LevelMixin", "ClientLevelDataMixin", "EnvironmentAttributeProbeMixin", "CameraMixin", "GameRendererMixin", "KeyboardInputMixin", "ClientLevelMixin", "LivingEntityRendererMixin", "LevelRendererMixin", "LocalPlayerMixin", "MinecraftMixin", "MouseHandlerMixin", "MultiPlayerGameModeAccessor"],
+	"compatibilityLevel": "JAVA_25",
+	"client": ["AtmosphericFogEnvironmentMixin", "BlockStateBaseMixin", "CameraMixin", "ClientClockMixin", "ClientLevelMixin", "EntityMixin", "EntityRenderDispatcherMixin", "EntityRendererMixin", "EnvironmentAttributeProbeMixin", "FirstPersonHandsMixin", "GameRendererAccessor", "GameRendererMixin", "GuiRendererMixin", "HudMixin", "KeyboardInputMixin", "LavaFogEnvironmentMixin", "LevelExtractorMixin", "LevelMixin", "LightmapRenderStateExtractorMixin", "LivingEntityMixin", "LivingEntityRendererMixin", "LocalPlayerMixin", "MinecraftMixin", "MobEffectFogEnvironmentMixin", "MouseHandlerMixin", "MultiPlayerGameModeAccessor", "ParticleEngineMixin", "PistonHeadRendererMixin", "ScreenEffectRendererMixin", "SoundEngineMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

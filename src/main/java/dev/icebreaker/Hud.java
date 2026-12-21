@@ -5,9 +5,8 @@ import static dev.icebreaker.MenuDraw.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
@@ -65,7 +64,7 @@ final class Hud {
 				case STATS -> (c.hudRate ? 1 : 0) + (c.hudEta ? 1 : 0);
 				case TOOL -> c.hudDurability ? 1 : 0;
 				case DIAGNOSTICS -> c.hudDiagnostics ? 3 : 0;
-				case HISTORY -> c.hudHistory ? Mth.clamp(IceMiner.history().size(), 1, 3) : 0;
+				case HISTORY -> c.hudHistory ? Math.clamp(IceMiner.history().size(), 1, 3) : 0;
 			};
 		}
 	}
@@ -98,8 +97,8 @@ final class Hud {
 		}
 
 		void clamp(int w, int h) {
-			x = Mth.clamp(x, 0, Math.max(0, w - width()));
-			y = Mth.clamp(y, 0, Math.max(0, h - height()));
+			x = Math.clamp(x, 0, Math.max(0, w - width()));
+			y = Math.clamp(y, 0, Math.max(0, h - height()));
 		}
 
 		boolean contains(double mx, double my) {
@@ -150,7 +149,7 @@ final class Hud {
 		return result;
 	}
 
-	static void render(GuiGraphics g, DeltaTracker delta) {
+	static void render(GuiGraphicsExtractor g) {
 		long now = Util.getMillis();
 		Config c = Config.instance;
 		NOTIFICATIONS.removeIf(n -> !c.notifications || now - n.start >= SHOW_MS);
@@ -161,7 +160,7 @@ final class Hud {
 			transitionStart = now;
 		}
 		visibility = Mth.lerp(transition((now - transitionStart) / 220F), from, enabled ? 1F : 0F);
-		if (Minecraft.getInstance().screen instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty()) {
+		if (Minecraft.getInstance().gui.screen() instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty()) {
 			return;
 		}
 		List<Box> boxes = visibility > 0 ? layout(g.guiWidth(), g.guiHeight()) : List.of();
@@ -187,7 +186,7 @@ final class Hud {
 		}
 	}
 
-	private static void drawClassicNotices(GuiGraphics g, List<Box> boxes, float unit, long now) {
+	private static void drawClassicNotices(GuiGraphicsExtractor g, List<Box> boxes, float unit, long now) {
 		float bottom = g.guiHeight() - 42;
 		for (Notification n : NOTIFICATIONS.reversed()) {
 			long age = now - n.start;
@@ -208,7 +207,7 @@ final class Hud {
 		}
 	}
 
-	private static void drawClassicNotice(GuiGraphics g, Notification n, float x, float y, float w, float unit, float shown, long age) {
+	private static void drawClassicNotice(GuiGraphicsExtractor g, Notification n, float x, float y, float w, float unit, float shown, long age) {
 		if (shown <= 0) return;
 		int tint = n.type == WARN ? 0xffffb978 : n.type == OFF ? 0xffc1c0ca : accent();
 		g.pose().pushMatrix();
@@ -231,12 +230,12 @@ final class Hud {
 	}
 
 	/** Black pill at the top that grows out of a small one, like the Dynamic Island. */
-	private static void drawNotice(GuiGraphics g, Notification n, float y, float full, float unit, float shown, long age) {
+	private static void drawNotice(GuiGraphicsExtractor g, Notification n, float y, float full, float unit, float shown, long age) {
 		if (shown <= 0) return;
 		int tint = n.type == WARN ? 0xffff9f0a : n.type == OFF ? 0xff8e8e93 : 0xff30d158;
 		// Overshoots slightly while opening.
 		float grow = shown + 0.06F * Mth.sin(Math.min(1, age / 420F) * Mth.PI);
-		float w = Mth.lerp(grow, 60, full), h = Mth.lerp(grow, 20, 46), text = Mth.clamp(shown * 2.5F - 1.5F, 0, 1);
+		float w = Mth.lerp(grow, 60, full), h = Mth.lerp(grow, 20, 46), text = Math.clamp(shown * 2.5F - 1.5F, 0, 1);
 		g.pose().pushMatrix();
 		g.pose().translate((g.guiWidth() - w * unit) / 2, y);
 		g.pose().scale(unit);
@@ -256,7 +255,7 @@ final class Hud {
 		g.pose().popMatrix();
 	}
 
-	static void moveHint(GuiGraphics g, int hudY) {
+	static void moveHint(GuiGraphicsExtractor g, int hudY) {
 		String hint = "Drag HUD    /    Enter to save    /    Esc to cancel";
 		float w = MEDIUM.width(hint, 14) + 32;
 		float unit = Math.min((g.guiWidth() - 16) / w, 1F / Minecraft.getInstance().getWindow().getGuiScale());
@@ -268,7 +267,7 @@ final class Hud {
 		g.pose().popMatrix();
 	}
 
-	static void preview(GuiGraphics g, List<Box> boxes) {
+	static void preview(GuiGraphicsExtractor g, List<Box> boxes) {
 		for (Box box : boxes) {
 			box.clamp(g.guiWidth(), g.guiHeight());
 			drawHud(g, box, 1, 1);
@@ -288,7 +287,7 @@ final class Hud {
 		return seconds >= 3600 ? seconds / 3600 + "h " + seconds % 3600 / 60 + "m" : seconds / 60 + "m " + seconds % 60 + "s";
 	}
 
-	private static void drawHud(GuiGraphics g, Box box, float alpha, float elapsed) {
+	private static void drawHud(GuiGraphicsExtractor g, Box box, float alpha, float elapsed) {
 		Config c = Config.instance;
 		Part part = box.part;
 		boolean joined = !c.hudSplit;
@@ -373,7 +372,7 @@ final class Hud {
 		g.pose().popMatrix();
 	}
 
-	private static void detail(GuiGraphics g, String label, String value, int line, int color, float alpha) {
+	private static void detail(GuiGraphicsExtractor g, String label, String value, int line, int color, float alpha) {
 		float size = Math.min(13, 126 / Math.max(1, MEDIUM.width(value, 1)));
 		float w = MEDIUM.width(value, size);
 		float available = WIDTH - 28 - (w == 0 ? 0 : w + 10);

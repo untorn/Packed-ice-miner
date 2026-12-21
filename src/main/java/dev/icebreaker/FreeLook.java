@@ -4,8 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 
 public final class FreeLook {
 	private static LocalPlayer owner;
@@ -25,25 +23,24 @@ public final class FreeLook {
 			disable(mc);
 		}
 		Config config = Config.instance;
-		if (PackedIceMiner.pressed(PackedIceMiner.FREELOOK_KEY) && mc.screen == null
+		if (PackedIceMiner.pressed(PackedIceMiner.FREELOOK_KEY) && mc.gui.screen() == null
 			&& (!config.lookHold || PackedIceMiner.FREELOOK_KEY.isDown())) {
 			setEnabled(mc, !active());
 			held = active() && config.lookHold;
 		}
-		if (!active() || mc.screen != null || !config.arrowControl || !mc.isWindowActive()) {
+		if (!active() || mc.gui.screen() != null || !config.arrowControl || !mc.isWindowActive()) {
 			return;
 		}
-		var window = mc.getWindow();
-		float dx = (float) config.arrowSpeed * ((InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT) ? 1 : 0)
-			- (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT) ? 1 : 0));
-		float dy = (float) config.arrowSpeed * ((InputConstants.isKeyDown(window, GLFW.GLFW_KEY_DOWN) ? 1 : 0)
-			- (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_UP) ? 1 : 0));
+		float dx = (float) config.arrowSpeed * ((InputConstants.isKeyDown(InputConstants.KEY_RIGHT) ? 1 : 0)
+			- (InputConstants.isKeyDown(InputConstants.KEY_LEFT) ? 1 : 0));
+		float dy = (float) config.arrowSpeed * ((InputConstants.isKeyDown(InputConstants.KEY_DOWN) ? 1 : 0)
+			- (InputConstants.isKeyDown(InputConstants.KEY_UP) ? 1 : 0));
 		if (config.lookCamera) {
 			owner.setYRot(owner.getYRot() + dx);
-			owner.setXRot(Mth.clamp(owner.getXRot() + dy, -90, 90));
+			owner.setXRot(Math.clamp(owner.getXRot() + dy, -90, 90));
 		} else {
 			yaw += dx;
-			pitch = Mth.clamp(pitch + dy, -90, 90);
+			pitch = Math.clamp(pitch + dy, -90, 90);
 		}
 	}
 
@@ -97,7 +94,7 @@ public final class FreeLook {
 	public static void turn(double dx, double dy) {
 		double scale = 0.15 * Config.instance.lookSensitivity;
 		yaw += (float) (dx * scale);
-		pitch = Mth.clamp(pitch + (float) (dy * scale), -90, 90);
+		pitch = Math.clamp(pitch + (float) (dy * scale), -90, 90);
 	}
 
 	/** True while the mouse turns the player instead of the camera, so automation must not steer it. */
@@ -110,7 +107,7 @@ public final class FreeLook {
 		if (!active() || !config.scrollDistance) {
 			return false;
 		}
-		config.lookDistance = Mth.clamp(Math.round(config.lookDistance * 2 - delta) / 2.0, 1, 20);
+		config.lookDistance = Math.clamp(Math.round(config.lookDistance * 2 - delta) / 2.0, 1, 20);
 		Hud.notify("FreeLook distance " + config.lookDistance, Hud.ON);
 		return true;
 	}

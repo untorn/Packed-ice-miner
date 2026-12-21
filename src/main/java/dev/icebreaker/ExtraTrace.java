@@ -91,7 +91,7 @@ final class ExtraTrace {
 
 	void finish(Minecraft mc) {
 		Vec3 eye = mc.player.getEyePosition();
-		Vec3 camera = mc.gameRenderer.getMainCamera().position();
+		Vec3 camera = mc.gameRenderer.mainCamera().position();
 		long elapsed = Util.getMillis() - start;
 		boolean snapshot = samples++ % 8 == 0;
 		var c = Config.instance;

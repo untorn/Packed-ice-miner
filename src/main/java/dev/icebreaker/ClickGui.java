@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -26,12 +26,12 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import org.lwjgl.glfw.GLFW;
 
 public class ClickGui extends Screen {
 	private static final String[] MODES = Config.MODES;
@@ -148,7 +148,7 @@ public class ClickGui extends Screen {
 	private void sound(String name, float pitch) {
 		if (config.menuSounds) {
 			SoundEvent event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("packed-ice-miner", "menu." + name));
-			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, (float)config.menuVolume * 0.65F));
+			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(event), pitch, (float)config.menuVolume * 0.65F));
 		}
 	}
 
@@ -271,7 +271,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Copy and paste config icons in the bottom right, with their label to the left. */
-	private void drawFooterButtons(GuiGraphics g) {
+	private void drawFooterButtons(GuiGraphicsExtractor g) {
 		String[] icons = {"\uea08", "\uea0d"};
 		String[] names = {"Copy " + (page >= 0 ? NAMES[page] : "full") + " config", "Paste config from clipboard"};
 		String label = frame < noteUntil ? note : frame < pasteUntil ? "Click again to paste config" : null;
@@ -300,7 +300,7 @@ public class ClickGui extends Screen {
 		opacity = base;
 	}
 
-	private void drawCountChip(GuiGraphics g, float x) {
+	private void drawCountChip(GuiGraphicsExtractor g, float x) {
 		List<Integer> shown = shownModules();
 		shown.remove(Integer.valueOf(5));
 		long on = shown.stream().filter(i -> ((Toggle) modules.get(i).getFirst()).state.getAsBoolean()).count();
@@ -309,7 +309,7 @@ public class ClickGui extends Screen {
 		swap(g, BOLD, "chip:" + category + searching, chip, x + 7, 21.5F, 11.5F, light(), 0);
 	}
 
-	private void drawSearch(GuiGraphics g, long now) {
+	private void drawSearch(GuiGraphicsExtractor g, long now) {
 		float x = 576, y = 18, w = 202, h = 30;
 		boolean typing = editor != null || searching;
 		float hover = ease("search:hover", over(x, y, w, h) || typing ? 1 : 0, 16);
@@ -337,7 +337,7 @@ public class ClickGui extends Screen {
 			if (selectAll) rect(g, x + 30, y + 6, MEDIUM.width(value, 13), 18, 3, accent & 0x80ffffff);
 			if (value.isEmpty()) text(g, "Search", x + 30, y + 8, 13, faint);
 			for (int i = 0; i < value.length(); i++) {
-				float in = 1 - (float) Math.pow(1 - Mth.clamp((now - typedAt[first + i]) / 2.2E8F, 0, 1), 3);
+				float in = 1 - (float) Math.pow(1 - Math.clamp((now - typedAt[first + i]) / 2.2E8F, 0, 1), 3);
 				MEDIUM.draw(g, value.substring(i, i + 1), x + 30 + MEDIUM.width(value.substring(0, i), 13), y + 8 + 5 * (1 - in), 13, fade(-3223598, opacity * in));
 			}
 			float caret = ease("caret", value.isEmpty() ? 0 : MEDIUM.width(value, 13), 24);
@@ -703,12 +703,12 @@ public class ClickGui extends Screen {
 		return IceUi.fade(color, opacity);
 	}
 
-	private void rect(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
+	private void rect(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int color) {
 		shape(g, x, y, w, h, r, false, fade(color));
 	}
 
 	/** Frosted panel in the theme color; colors with their own alpha keep it as their tint. */
-	private void panel(GuiGraphics g, float x, float y, float w, float h, int color, int edge) {
+	private void panel(GuiGraphicsExtractor g, float x, float y, float w, float h, int color, int edge) {
 		float r = h > 480 ? windowRadius() : Math.min(cardRadius(), h / 2);
 		shadow(g, x, y, w, h, r, 10, fade(0x26000000));
 		surface(g, x, y, w, h, r, color);
@@ -717,7 +717,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Light translucent card inside a window. */
-	private void cell(GuiGraphics g, float x, float y, float w, float h, int edge) {
+	private void cell(GuiGraphicsExtractor g, float x, float y, float w, float h, int edge) {
 		if (!ios() || Holiday.active() || config.menuCards) {
 			panel(g, x, y, w, h, card(), edge);
 			return;
@@ -727,7 +727,7 @@ public class ClickGui extends Screen {
 		shape(g, x, y, w, h, cardRadius(), true, fade(edge));
 	}
 
-	private void surface(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
+	private void surface(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int color) {
 		int alpha = color >>> 24 == 255 ? Math.round(255 * (float) config.menuOpacity) : color >>> 24;
 		glass(g, x, y, w, h, r, color & 0xffffff | alpha << 24, opacity);
 		if (!config.menuGradient) return;
@@ -757,7 +757,7 @@ public class ClickGui extends Screen {
 	}
 
 	private static float smooth(float x) {
-		x = Mth.clamp(x, 0, 1);
+		x = Math.clamp(x, 0, 1);
 		return x * x * (3 - 2 * x);
 	}
 
@@ -770,7 +770,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Text that slides up into place when it changes; align is 0 for left, 1 for right. */
-	private void swap(GuiGraphics g, Face face, String key, String value, float x, float y, float size, int color, float align) {
+	private void swap(GuiGraphicsExtractor g, Face face, String key, String value, float x, float y, float size, int color, float align) {
 		String[] word = words.computeIfAbsent(key, k -> new String[] {value, null});
 		if (!value.equals(word[0])) {
 			word[1] = word[0];
@@ -784,7 +784,7 @@ public class ClickGui extends Screen {
 		face.draw(g, value, x - face.width(value, size) * align, y + (1 - in) * 6, size, fade(color, opacity * in));
 	}
 
-	private void text(GuiGraphics g, String value, float x, float y, float size, int color) {
+	private void text(GuiGraphicsExtractor g, String value, float x, float y, float size, int color) {
 		MEDIUM.draw(g, value, x, y, size, fade(color));
 	}
 
@@ -801,7 +801,7 @@ public class ClickGui extends Screen {
 		regions.add(new Region(x, top, w, Math.min(y + h, clipBottom) - top, button, action));
 	}
 
-	private void knob(GuiGraphics g, float x, float y, float w, float h) {
+	private void knob(GuiGraphicsExtractor g, float x, float y, float w, float h) {
 		shadow(g, x, y + 1, w, h, h / 2, 3, fade(0x50000000));
 		rect(g, x, y, w, h, h / 2, -1);
 	}
@@ -812,7 +812,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Rounded app-style icon of a module. */
-	private void appIcon(GuiGraphics g, int index, float x, float y, float size) {
+	private void appIcon(GuiGraphicsExtractor g, int index, float x, float y, float size) {
 		int color = APP_COLORS[index] | 0xff000000, top = fade(ARGB.srgbLerp(0.22F, color, -1)), bottom = fade(color);
 		new Batch(g).gradient(x, y, size, size, size * 0.28F, top, top, bottom, bottom).draw(g);
 		if (index == IOS) {
@@ -826,7 +826,7 @@ public class ClickGui extends Screen {
 		ICON.draw(g, APP_ICONS[index], x + (size - ICON.width(APP_ICONS[index], glyph)) / 2, y + (size - glyph) / 2, glyph, fade(-1));
 	}
 
-	private void drawSwitch(GuiGraphics g, float x, float y, float on) {
+	private void drawSwitch(GuiGraphicsExtractor g, float x, float y, float on) {
 		if (!ios()) {
 			rect(g, x, y, 34, 20, 10, ARGB.srgbLerp(on, ARGB.srgbLerp(0.18F, background, -1), accent));
 			rect(g, x + 3 + 14 * on, y + 3, 14, 14, 7, ARGB.srgbLerp(on, -7435620, -1));
@@ -840,7 +840,7 @@ public class ClickGui extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractBackground(GuiGraphicsExtractor g) {
 		if (!movingHud && minecraft.level != null) {
 			g.nextStratum();
 			if (config.menuBackground == 1) g.blurBeforeThisStratum();
@@ -848,7 +848,7 @@ public class ClickGui extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
 		long now = System.nanoTime();
 		dt = Math.min(0.1F, (now - frame) * 1E-9F);
 		frame = now;
@@ -873,13 +873,13 @@ public class ClickGui extends Screen {
 		unit = Math.max(0.05F, Math.min(size / guiScale, Math.min((width - inset) / w, (height - inset) / 504F))) * (closing || !ios() ? 0.94F + 0.06F * alpha : 0.86F + 0.14F * spring("open", 1));
 		ox = (width - w * unit) / 2;
 		oy = (height - 504 * unit) / 2;
-		mx = (mouseX - ox) / unit;
-		my = (mouseY - oy) / unit;
+		mx = (g.mouseX() - ox) / unit;
+		my = (g.mouseY() - oy) / unit;
 		gradientAngle = (gradientAngle + dt * (float) (config.menuGradientSpeed * Math.PI / 4)) % Mth.TWO_PI;
 		captureBlur((float) config.menuBlur);
 		float progress = wipeFrom < 0 ? 1 : (now - wipeStarted) / 1.6E9F;
 		if (progress >= 1) wipeFrom = -1;
-		float wiped = Mth.clamp((progress - 0.1F) / 0.72F, 0, 1);
+		float wiped = Math.clamp((progress - 0.1F) / 0.72F, 0, 1);
 		wiped = wiped < 0.5F ? 4 * wiped * wiped * wiped : 1 - (float) Math.pow(2 - 2 * wiped, 3) / 2;
 		if (config.menuBackground == 2) triangles(g, fade(accent()));
 		if (Holiday.active()) Holiday.background(g, width, height, alpha * wiped);
@@ -912,7 +912,7 @@ public class ClickGui extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private void drawMenu(GuiGraphics g, long now) {
+	private void drawMenu(GuiGraphicsExtractor g, long now) {
 		accent = accent();
 		background = background();
 		rail = rail();
@@ -956,7 +956,7 @@ public class ClickGui extends Screen {
 		opacity = alpha;
 	}
 
-	private void drawRailLabel(GuiGraphics g) {
+	private void drawRailLabel(GuiGraphicsExtractor g) {
 		int hovered = -1;
 		for (int i = 0; i < ICONS.length; i++) {
 			if (over(9, 67 + i * 44, 48, 40)) hovered = i;
@@ -982,7 +982,7 @@ public class ClickGui extends Screen {
 		g.disableScissor();
 	}
 
-	private void drawPicker(GuiGraphics g) {
+	private void drawPicker(GuiGraphicsExtractor g) {
 		float x = paneX + 16, y = 215;
 		float in = ease("picker", 1, 16);
 		opacity = alpha * in;
@@ -1009,16 +1009,16 @@ public class ClickGui extends Screen {
 	}
 
 	private void updateColor() {
-		float v = Mth.clamp((mx - paneX - 16) / 208, 0, 1);
+		float v = Math.clamp((mx - paneX - 16) / 208, 0, 1);
 		if (pickDrag == 2) hsb[0] = v;
 		else {
 			hsb[1] = v;
-			hsb[2] = 1 - Mth.clamp((my - 215) / 96, 0, 1);
+			hsb[2] = 1 - Math.clamp((my - 215) / 96, 0, 1);
 		}
 		picker.update.accept(java.awt.Color.HSBtoRGB(hsb[0], hsb[1], hsb[2])&0xffffff);
 	}
 
-	private void drawOptions(GuiGraphics g) {
+	private void drawOptions(GuiGraphicsExtractor g) {
 		regions.clear();
 		float x = paneX + 16;
 		float in = ease("options", 1, 16);
@@ -1034,7 +1034,7 @@ public class ClickGui extends Screen {
 		}
 	}
 
-	private void drawRail(GuiGraphics g) {
+	private void drawRail(GuiGraphicsExtractor g) {
 		int corner = ios() ? 23 : 10;
 		if (Holiday.active() || !ios()) surface(g, 7, 7, 52, 490, corner, rail);
 		else rect(g, 7, 7, 52, 490, corner, 0x1cffffff);
@@ -1068,11 +1068,11 @@ public class ClickGui extends Screen {
 		}
 	}
 
-	private void drawPanelRows(GuiGraphics g, float elapsed) {
+	private void drawPanelRows(GuiGraphicsExtractor g, float elapsed) {
 		float base = opacity;
 		List<Integer> shown = shownModules();
 		int hidden = Math.max(0, (shown.size() + 1) / 2 - GRID_ROWS);
-		moduleRow = Mth.clamp(moduleRow, 0, hidden);
+		moduleRow = Math.clamp(moduleRow, 0, hidden);
 		float scroll = ease("grid:row", moduleRow, 12);
 		clipTop = 62;
 		clipBottom = 473;
@@ -1107,7 +1107,7 @@ public class ClickGui extends Screen {
 		}
 	}
 
-	private void drawPanelRow(GuiGraphics g, float x, float y, int index) {
+	private void drawPanelRow(GuiGraphicsExtractor g, float x, float y, int index) {
 		float scale = ios() ? 1 - 0.09F * spring("press:"+index, 0) : 1;
 		g.pose().pushMatrix();
 		g.pose().translate((x + 170.5F) * (1 - scale), (y + 29) * (1 - scale));
@@ -1149,7 +1149,7 @@ public class ClickGui extends Screen {
 		if (ios()) speeds.put("press:"+index, 14F);
 	}
 
-	private void drawThemes(GuiGraphics g) {
+	private void drawThemes(GuiGraphicsExtractor g) {
 		for (int i = 0; i < THEMES.length; i++) {
 			int index = i, x = 86 + i % 4 * 176, y = 70 + i / 4 * 62;
 			float hover = ease("theme:"+i, over(x, y, 164, 52) ? 1 : 0, 16);
@@ -1170,14 +1170,14 @@ public class ClickGui extends Screen {
 		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 260, 206, titles[i], general.get(3 + i), notes[i]);
 	}
 
-	private void drawSettings(GuiGraphics g) {
+	private void drawSettings(GuiGraphicsExtractor g) {
 		String[] titles = {"Menu", "Keybinds", "Profiles"};
 		String[] notes = {Updater.status(), "Click a key, then press the new one. Escape clears it.", "Profiles keep every setting. Rename uses the name on your clipboard."};
 		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 70, 396, titles[i], general.get(i), notes[i]);
 		text(g, "Scroll over a slider for fine adjustments.", 86, 478, 11.5F, muted);
 	}
 
-	private void drawColumn(GuiGraphics g, float x, float y, float h, String title, List<Setting> rows, String note) {
+	private void drawColumn(GuiGraphicsExtractor g, float x, float y, float h, String title, List<Setting> rows, String note) {
 		cell(g, x, y, 224, h, 0x12ffffff);
 		BOLD.draw(g, title, x + 8, y + 11, 13.5F, fade(accent));
 		y += 34;
@@ -1188,11 +1188,11 @@ public class ClickGui extends Screen {
 		wrap(g, note, x + 8, y + 10);
 	}
 
-	private void separator(GuiGraphics g, float x, float y) {
+	private void separator(GuiGraphicsExtractor g, float x, float y) {
 		rect(g, x, y - 1, 216, 1, 0, 0x14ffffff);
 	}
 
-	private void drawPopover(GuiGraphics g) {
+	private void drawPopover(GuiGraphicsExtractor g) {
 		float in = ease("pop:in", 1, 11);
 		opacity = alpha * in;
 		paneX = 806 - (ios() ? 26 * (1 - spring("pop:slide", 1)) : 18 * (1 - in));
@@ -1225,7 +1225,7 @@ public class ClickGui extends Screen {
 			int h = row instanceof Slider ? 40 : row instanceof Choice choice && choice.fits() ? 52 : 30;
 			if (y + h > 78 && y < 447) {
 				float edge = Math.min(scroll > 0 ? (y + h - 78) / 26 : 1, scroll < popRange ? (447 - y) / 26 : 1);
-				opacity = alpha * in * Mth.clamp(in * 1.6F - i * 0.05F, 0, 1) * Mth.clamp(edge, 0, 1);
+				opacity = alpha * in * Math.clamp(in * 1.6F - i * 0.05F, 0, 1) * Math.clamp(edge, 0, 1);
 				if (ios() && i > 1) separator(g, x, y);
 				drawSetting(g, row, x, y);
 			}
@@ -1256,7 +1256,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Text that slides back and forth when it is wider than its space. */
-	private void marquee(GuiGraphics g, String value, float x, float y, float w, float size, int color) {
+	private void marquee(GuiGraphicsExtractor g, String value, float x, float y, float w, float size, int color) {
 		float extra = MEDIUM.width(value, size) - w;
 		if (extra <= 0) {
 			text(g, value, x, y, size, color);
@@ -1265,11 +1265,11 @@ public class ClickGui extends Screen {
 		float travel = extra / 20, leg = travel + 1.5F;
 		float at = Math.abs(frame / 1000000 % (long) (leg * 2000) / 1000F - leg);
 		g.enableScissor((int) x, (int) y - 3, (int) (x + w), (int) (y + size + 5));
-		text(g, value, x - extra * Mth.clamp((leg - at - 0.75F) / travel, 0, 1), y, size, color);
+		text(g, value, x - extra * Math.clamp((leg - at - 0.75F) / travel, 0, 1), y, size, color);
 		g.disableScissor();
 	}
 
-	private void wrap(GuiGraphics g, String note, float x, float ty) {
+	private void wrap(GuiGraphicsExtractor g, String note, float x, float ty) {
 		String line = "";
 		for (String word : note.split(" ")) {
 			if (MEDIUM.width(line + word, 10.5F) > 208) {
@@ -1283,7 +1283,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Draws one setting and returns its height. */
-	private float drawSetting(GuiGraphics g, Setting row, float x, float y) {
+	private float drawSetting(GuiGraphicsExtractor g, Setting row, float x, float y) {
 		if (row instanceof Slider s) {
 			drawSlider(g, s, x, y, 208);
 			return 40;
@@ -1338,7 +1338,7 @@ public class ClickGui extends Screen {
 		return 30;
 	}
 
-	private void value(GuiGraphics g, float x, float y, String label, String value) {
+	private void value(GuiGraphicsExtractor g, float x, float y, String label, String value) {
 		text(g, label, x, y + 7, 12.5F, -1645840);
 		float size = Math.min(12, 95 / Math.max(1, MEDIUM.width(value, 1)));
 		float width = MEDIUM.width(value, size);
@@ -1348,7 +1348,7 @@ public class ClickGui extends Screen {
 		swap(g, MEDIUM, "text:"+page+label, value, x + 208 - pad, y + 8, size, light(), 1);
 	}
 
-	private void drawSlider(GuiGraphics g, Slider s, float x, float y, float width) {
+	private void drawSlider(GuiGraphicsExtractor g, Slider s, float x, float y, float width) {
 		text(g, s.label, x, y + 2, 12.5F, -1645840);
 		String value = s.step == 1 ? Integer.toString((int)s.amount()) : Double.toString(s.amount());
 		if (slider == s) words.put("text:"+page+s.label, new String[] {value, null});
@@ -1381,7 +1381,7 @@ public class ClickGui extends Screen {
 		}
 	}
 
-	private void drawRuleSettings(GuiGraphics g, float x) {
+	private void drawRuleSettings(GuiGraphicsExtractor g, float x) {
 		if (ios()) {
 			appIcon(g, 5, x, 18, 32);
 		} else {
@@ -1425,7 +1425,7 @@ public class ClickGui extends Screen {
 		click(x, 444, 208, 38, this::back);
 	}
 
-	private void drawRules(GuiGraphics g) {
+	private void drawRules(GuiGraphicsExtractor g) {
 		List<List<String>> lists = List.of(config.whitelist, config.blacklist, config.included, config.highlights);
 		String[] labels = {"Allow", "Never", "In schematic", "Highlight"};
 		int[] centers = {439, 518, 620, 733};
@@ -1451,7 +1451,7 @@ public class ClickGui extends Screen {
 			String result = denied ? "Blocked" : !matches ? "Wrong mode" : IceMiner.requiresList() && !config.whitelist.contains(id) ? "Not allowed" : "Eligible";
 			if (i > 0) rect(g, 98, y - 1, 668, 1, 0, 0x10ffffff);
 			if (over(90, y, 684, 34)) rect(g, 90, y, 684, 34, 7, 0x10ffffff);
-			g.renderItem(editor.icons.get(id), 96, y + 8);
+			g.item(editor.icons.get(id), 96, y + 8);
 			String name = editor.names.get(id);
 			text(g, name, 120, y + 9, Math.min(13, 156 / Math.max(1, MEDIUM.width(name, 1))), -1);
 			int status = denied ? 0xffff8989 : result.equals("Eligible") ? 0xff79dba8 : muted;
@@ -1486,7 +1486,7 @@ public class ClickGui extends Screen {
 		text(g, "Schematic blocks stay protected unless you check In schematic.", 86, 478, 11, muted);
 	}
 
-	private void drawEditor(GuiGraphics g) {
+	private void drawEditor(GuiGraphicsExtractor g) {
 		if (page == 5) {
 			drawRules(g);
 			return;
@@ -1496,7 +1496,7 @@ public class ClickGui extends Screen {
 			String id = editor.matches.get(index);
 			boolean chosen = editor.selected.contains(id);
 			rect(g, 86, y, 692, 28, 7, over(86, y, 692, 28) ? 0x28ffffff : 0x10ffffff);
-			g.renderItem(editor.icons.get(id), 96, y + 6);
+			g.item(editor.icons.get(id), 96, y + 6);
 			text(g, editor.names.get(id), 120, y + 6, 13, chosen ? accent : -1);
 			text(g, chosen ? "Remove" : "+ Add", 707, y + 6, 12, chosen ? accent : muted);
 			click(86, y, 692, 28, () -> editor.toggle(index));
@@ -1529,7 +1529,7 @@ public class ClickGui extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (closing || unit == 0) return true;
 		if (movingHud) {
-			if (event.button() == 0) {
+			if (event.isLeftMouse()) {
 				for (Hud.Box box : hudBoxes.reversed()) {
 					if (!box.contains(event.x(), event.y())) continue;
 					selectedBox = box;
@@ -1542,15 +1542,16 @@ public class ClickGui extends Screen {
 			return true;
 		}
 		if (listening != null) {
-			if (event.button() != 0) bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			if (!event.isLeftMouse()) bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
 			listening = null;
 			return true;
 		}
 		typing = null;
 		mx = (float)(event.x() - ox) / unit;
 		my = (float)(event.y() - oy) / unit;
+		int button = event.isLeftMouse() ? 0 : event.isRightMouse() ? 1 : -1;
 		for (Region r : regions.reversed()) {
-			if (r.button == event.button() && r.contains(mx, my)) {
+			if (r.button == button && r.contains(mx, my)) {
 				r.action.run();
 				return true;
 			}
@@ -1590,7 +1591,7 @@ public class ClickGui extends Screen {
 		if (picker != null || options) return true;
 		if (page >= 0 && editor == null && popRange > 0 && (x - ox) / unit >= paneX) {
 			// The wheel moves a long panel; arrow keys still fine-tune the slider under the mouse.
-			popScroll = Mth.clamp(popScroll - 34 * (float) dy, 0, popRange);
+			popScroll = Math.clamp(popScroll - 34 * (float) dy, 0, popRange);
 		} else if (hovered != null) hovered.nudge((int)Math.signum(dy));
 		else if (editor != null) editor.scroll(-3 * (int)Math.signum(dy));
 		else moduleRow -= (int)Math.signum(dy);
@@ -1631,7 +1632,7 @@ public class ClickGui extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		boolean enter = event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER;
+		boolean enter = event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER;
 		if (movingHud) {
 			if (enter || event.isEscape()) {
 				if (enter) {
@@ -1649,23 +1650,23 @@ public class ClickGui extends Screen {
 		if (typing != null) {
 			String value = typing.value.get();
 			if (enter || event.isEscape()) typing = null;
-			else if (event.key() == GLFW.GLFW_KEY_BACKSPACE) type(value.substring(0, Math.max(0, value.length() - 1)));
-			else if ((event.modifiers()&GLFW.GLFW_MOD_CONTROL) != 0 && event.key() == GLFW.GLFW_KEY_V) type(value + minecraft.keyboardHandler.getClipboard());
+			else if (event.key() == InputConstants.KEY_BACKSPACE) type(value.substring(0, Math.max(0, value.length() - 1)));
+			else if ((event.modifiers()&InputConstants.MOD_CONTROL) != 0 && event.key() == InputConstants.KEY_V) type(value + minecraft.keyboardHandler.getClipboard());
 			return true;
 		}
 		if (event.isEscape()) back();
-		else if (event.key() == GLFW.GLFW_KEY_F && (event.modifiers()&GLFW.GLFW_MOD_CONTROL) != 0 && editor == null) {
+		else if (event.key() == InputConstants.KEY_F && (event.modifiers()&InputConstants.MOD_CONTROL) != 0 && editor == null) {
 			category(ALL);
 			searching = true;
 		} else if (editor != null || searching) {
 			String value = editor != null ? editor.query : query;
-			if (PackedIceMiner.GUI_KEY.matches(event) && event.key() == GLFW.GLFW_KEY_RIGHT_SHIFT) onClose();
-			else if (event.key() == GLFW.GLFW_KEY_BACKSPACE) search(selectAll ? "" : value.substring(0, Math.max(0, value.length() - 1)));
-			else if ((event.modifiers()&GLFW.GLFW_MOD_CONTROL) != 0 && event.key() == GLFW.GLFW_KEY_A) selectAll = true;
-			else if ((event.modifiers()&GLFW.GLFW_MOD_CONTROL) != 0 && event.key() == GLFW.GLFW_KEY_V) search((selectAll ? "" : value) + minecraft.keyboardHandler.getClipboard());
+			if (PackedIceMiner.GUI_KEY.matches(event) && event.key() == InputConstants.KEY_RSHIFT) onClose();
+			else if (event.key() == InputConstants.KEY_BACKSPACE) search(selectAll ? "" : value.substring(0, Math.max(0, value.length() - 1)));
+			else if ((event.modifiers()&InputConstants.MOD_CONTROL) != 0 && event.key() == InputConstants.KEY_A) selectAll = true;
+			else if ((event.modifiers()&InputConstants.MOD_CONTROL) != 0 && event.key() == InputConstants.KEY_V) search((selectAll ? "" : value) + minecraft.keyboardHandler.getClipboard());
 			else if (editor != null && page != 5 && enter) editor.toggle(editor.offset);
-			else if (editor != null && event.key() == GLFW.GLFW_KEY_PAGE_DOWN) editor.scroll(editor.limit);
-			else if (editor != null && event.key() == GLFW.GLFW_KEY_PAGE_UP) editor.scroll(-editor.limit);
+			else if (editor != null && event.key() == InputConstants.KEY_PAGEDOWN) editor.scroll(editor.limit);
+			else if (editor != null && event.key() == InputConstants.KEY_PAGEUP) editor.scroll(-editor.limit);
 		} else if (PackedIceMiner.GUI_KEY.matches(event)) onClose();
 		else if (hovered != null && (event.isLeft() || event.isRight())) hovered.nudge(event.isRight() ? 1 : -1);
 		return true;
@@ -1748,7 +1749,7 @@ public class ClickGui extends Screen {
 		}
 
 		void scroll(int change) {
-			offset = Mth.clamp(offset + change, 0, Math.max(0, matches.size() - limit));
+			offset = Math.clamp(offset + change, 0, Math.max(0, matches.size() - limit));
 		}
 
 		void toggle(int index) {
@@ -1792,11 +1793,11 @@ public class ClickGui extends Screen {
 		}
 
 		private void nudge(int direction) {
-			setValue(position(Mth.clamp(amount() + direction * step, min, max), min, max));
+			setValue(position(Math.clamp(amount() + direction * step, min, max), min, max));
 		}
 
 		private void setValue(double next) {
-			value = Mth.clamp(next, 0, 1);
+			value = Math.clamp(next, 0, 1);
 			setter.accept(amount());
 		}
 	}
