@@ -3,7 +3,6 @@ package dev.icebreaker.mixin;
 import dev.icebreaker.MenuSkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,12 +25,6 @@ abstract class AbstractSelectionListMixin {
 	@Inject(method = "extractListItems", at = @At("RETURN"))
 	private void packedIceMiner$rowsEnd(CallbackInfo ci) {
 		MenuSkin.inList = false;
-	}
-
-	@Inject(method = "extractListSeparators", at = @At("HEAD"), cancellable = true)
-	private void packedIceMiner$separators(GuiGraphicsExtractor g, CallbackInfo ci) {
-		AbstractWidget list = (AbstractWidget) (Object) this;
-		if (MenuSkin.separators(g, list.getX(), list.getY(), list.getBottom(), list.getWidth())) ci.cancel();
 	}
 
 	@Inject(method = "extractSelection", at = @At("HEAD"), cancellable = true)
