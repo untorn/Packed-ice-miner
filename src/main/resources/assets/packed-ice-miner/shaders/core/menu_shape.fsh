@@ -1,10 +1,9 @@
 #version 330
-#extension GL_ARB_separate_shader_objects : require
-#include <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
 uniform sampler2D Sampler0;
-layout(location = 0) in vec2 texCoord0;
-layout(location = 1) in vec4 vertexColor;
-layout(location = 0) out vec4 fragColor;
+in vec2 texCoord0;
+in vec4 vertexColor;
+out vec4 fragColor;
 void main() {
     vec2 size = 1.0 / max(fwidth(texCoord0), vec2(0.00001));
     // Values below zero are the classic look with plain round corners.

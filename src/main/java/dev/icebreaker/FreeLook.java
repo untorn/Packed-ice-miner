@@ -31,10 +31,11 @@ public final class FreeLook {
 		if (!active() || mc.gui.screen() != null || !config.arrowControl || !mc.isWindowActive()) {
 			return;
 		}
-		float dx = (float) config.arrowSpeed * ((InputConstants.isKeyDown(InputConstants.KEY_RIGHT) ? 1 : 0)
-			- (InputConstants.isKeyDown(InputConstants.KEY_LEFT) ? 1 : 0));
-		float dy = (float) config.arrowSpeed * ((InputConstants.isKeyDown(InputConstants.KEY_DOWN) ? 1 : 0)
-			- (InputConstants.isKeyDown(InputConstants.KEY_UP) ? 1 : 0));
+		var window = mc.getWindow();
+		float dx = (float) config.arrowSpeed * ((InputConstants.isKeyDown(window, InputConstants.KEY_RIGHT) ? 1 : 0)
+			- (InputConstants.isKeyDown(window, InputConstants.KEY_LEFT) ? 1 : 0));
+		float dy = (float) config.arrowSpeed * ((InputConstants.isKeyDown(window, InputConstants.KEY_DOWN) ? 1 : 0)
+			- (InputConstants.isKeyDown(window, InputConstants.KEY_UP) ? 1 : 0));
 		if (config.lookCamera) {
 			owner.setYRot(owner.getYRot() + dx);
 			owner.setXRot(Math.clamp(owner.getXRot() + dy, -90, 90));

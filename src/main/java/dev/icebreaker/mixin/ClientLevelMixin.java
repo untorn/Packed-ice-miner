@@ -21,7 +21,7 @@ abstract class ClientLevelMixin {
 		}
 	}
 
-	@Inject(method = "addBreakingBlockEffects", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "addBreakingBlockEffect", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$farmBreaking(CallbackInfo ci) {
 		if (Farm.hides(Config.instance.farmBlocks)) {
 			ci.cancel();

@@ -130,7 +130,7 @@ final class Updater {
 			// Also keeps odd characters out of the file name.
 			if (!version.matches("\\d+\\.\\d+\\.\\d+")) throw new IOException("Unexpected version " + version);
 			if (Version.parse(version).compareTo(Version.parse(current)) <= 0) return null;
-			String name = ID + "-" + version + "-mc26.3.jar";
+			String name = ID + "-" + version + "-mc26.2.jar";
 			JsonObject asset = null;
 			for (JsonElement entry : release.getAsJsonArray("assets")) {
 				if (entry.getAsJsonObject().get("name").getAsString().equals(name)) asset = entry.getAsJsonObject();

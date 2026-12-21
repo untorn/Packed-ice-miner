@@ -20,6 +20,11 @@ abstract class GameRendererMixin {
 		}
 	}
 
+	@ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getEffectBlendFactor(Lnet/minecraft/core/Holder;F)F"))
+	private float packedIceMiner$nausea(float original) {
+		return Visuals.hides(Config.instance.hideEffects) ? 0 : original;
+	}
+
 	@ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
 	private boolean packedIceMiner$hands(boolean original) {
 		return Freecam.active() ? Config.instance.showHands : original && !Spectate.viewing();

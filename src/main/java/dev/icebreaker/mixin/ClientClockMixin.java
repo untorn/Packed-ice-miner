@@ -6,9 +6,9 @@ import net.minecraft.client.ClientClockManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(ClientClockManager.ClientClockInstance.class)
+@Mixin(ClientClockManager.class)
 abstract class ClientClockMixin {
-	@ModifyReturnValue(method = "totalTicks", at = @At("RETURN"))
+	@ModifyReturnValue(method = "getTotalTicks", at = @At("RETURN"))
 	private long packedIceMiner$time(long original) {
 		return Visuals.dayTime(original);
 	}

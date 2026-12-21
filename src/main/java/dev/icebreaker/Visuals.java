@@ -26,7 +26,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3fc;
 
 /** Cosmetic effects for the Visuals tab. */
 public final class Visuals {
@@ -524,8 +523,8 @@ public final class Visuals {
 		return !config.ambience || config.ambienceWeather == 0 ? original : config.ambienceWeather > (thunder ? 2 : 1) ? 1 : 0;
 	}
 
-	public static Vector3fc fogColor(Vector3fc original) {
+	public static int fogColor(int original) {
 		Config config = Config.instance;
-		return config.ambience && config.customFog ? ARGB.vector3fFromRGB24(config.fogTheme ? IceUi.accent() : config.fogColor) : original;
+		return config.ambience && config.customFog ? ARGB.opaque(config.fogTheme ? IceUi.accent() : config.fogColor) : original;
 	}
 }

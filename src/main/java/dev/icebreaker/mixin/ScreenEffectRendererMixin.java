@@ -16,4 +16,11 @@ abstract class ScreenEffectRendererMixin {
 			ci.cancel();
 		}
 	}
+
+	@Inject(method = "displayItemActivation", at = @At("HEAD"), cancellable = true)
+	private void packedIceMiner$totem(CallbackInfo ci) {
+		if (Visuals.hides(Config.instance.hideTotem)) {
+			ci.cancel();
+		}
+	}
 }

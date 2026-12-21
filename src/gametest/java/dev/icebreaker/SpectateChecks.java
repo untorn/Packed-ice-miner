@@ -94,11 +94,11 @@ public final class SpectateChecks {
 		});
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		check(context.computeOnClient(mc -> !mc.player.isSwinging()), "clicks do nothing while watching");
+		check(context.computeOnClient(mc -> !mc.player.swinging), "clicks do nothing while watching");
 		context.runOnClient(mc -> Config.instance.spectateControl = true);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
-		check(context.computeOnClient(mc -> mc.player.isSwinging()), "clicks work with Control My Player");
+		check(context.computeOnClient(mc -> mc.player.swinging), "clicks work with Control My Player");
 		server.runCommand("damage @p 1");
 		context.waitTicks(4);
 		context.runOnClient(mc -> {

@@ -691,7 +691,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		check(context.computeOnClient(mc -> mc.player.getYRot() == yaw && Config.instance.lookDistance == 3.5
 			&& Math.abs(Mth.wrapDegrees(mc.gameRenderer.mainCamera().yRot() - yaw - 24)) < 0.01), "FreeLook rotates independently and adjusts distance");
 		for (int i = 0; i < 9; i++) {
-			context.runOnClient(mc -> KeyMapping.click(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_H)));
+			context.runOnClient(mc -> KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_H)));
 			context.waitTick();
 			check(context.computeOnClient(mc -> FreeLook.active()), "FreeLook stays on while a held key repeats");
 		}

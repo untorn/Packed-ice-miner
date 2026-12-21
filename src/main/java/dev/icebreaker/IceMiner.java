@@ -348,7 +348,7 @@ public final class IceMiner {
 			: mc.gameMode.startDestroyBlock(pos, hit.getDirection());
 		breaking = false;
 		if (swing) {
-			mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getMainHandItem().getAttackAnimation(), false);
+			mc.player.swing(InteractionHand.MAIN_HAND);
 		}
 		if (!waiting) {
 			countIfBroken(mc, pos, before);

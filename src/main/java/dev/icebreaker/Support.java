@@ -120,7 +120,7 @@ public final class Support {
 			return;
 		}
 		mc.gameMode.useItem(p, InteractionHand.OFF_HAND);
-		p.swing(InteractionHand.OFF_HAND, p.getOffhandItem().getInteractAnimation(), false);
+		p.swing(InteractionHand.OFF_HAND);
 		attempts++;
 		nextThrow = p.tickCount + 12;
 	}

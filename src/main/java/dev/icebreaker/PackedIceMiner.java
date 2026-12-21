@@ -22,29 +22,29 @@ public class PackedIceMiner implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY =
 		KeyMapping.Category.register(Identifier.fromNamespaceAndPath("packed-ice-miner", "main"));
 	static final KeyMapping GUI_KEY = new KeyMapping(
-		"key.packed-ice-miner.gui", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, CATEGORY);
+		"key.packed-ice-miner.gui", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, CATEGORY);
 	static final KeyMapping TOGGLE_KEY = new KeyMapping(
-		"key.packed-ice-miner.toggle", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.toggle", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	static final KeyMapping FREECAM_KEY = new KeyMapping(
-		"key.packed-ice-miner.freecam", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.freecam", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping FREELOOK_KEY = new KeyMapping(
-		"key.packed-ice-miner.freelook", InputConstants.Type.KEYBOARD, InputConstants.KEY_LALT, CATEGORY);
+		"key.packed-ice-miner.freelook", InputConstants.Type.KEYSYM, InputConstants.KEY_LALT, CATEGORY);
 
 	static final KeyMapping SPECTATE_KEY = new KeyMapping(
-		"key.packed-ice-miner.spectate", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.spectate", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	static final KeyMapping FARM_KEY = new KeyMapping(
-		"key.packed-ice-miner.farm", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.farm", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	static final KeyMapping FIRST_KEY = new KeyMapping(
-		"key.packed-ice-miner.first", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.first", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping SECOND_KEY = new KeyMapping(
-		"key.packed-ice-miner.second", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.second", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping ZOOM_KEY = new KeyMapping(
-		"key.packed-ice-miner.zoom", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.zoom", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping PROFILE_KEY = new KeyMapping(
-		"key.packed-ice-miner.profile", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), CATEGORY);
+		"key.packed-ice-miner.profile", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
