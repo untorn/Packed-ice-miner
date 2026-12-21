@@ -17,4 +17,9 @@ abstract class LocalPlayerMixin {
 	private float packedIceMiner$sentPitch(float original) {
 		return IceMiner.useSilentAim() ? IceMiner.sentPitch() : original;
 	}
+
+	@ModifyExpressionValue(method = {"isHorizontalCollisionMinor", "updateAutoJump"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getYRot()F"))
+	private float packedIceMiner$moveYaw(float original) {
+		return IceMiner.moveYaw(this, original);
+	}
 }

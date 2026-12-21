@@ -586,6 +586,7 @@ public class ClickGui extends Screen {
 			rows.add(new Toggle("Enabled", IceMiner::isEnabled, () -> IceMiner.setEnabled(minecraft, !IceMiner.isEnabled())));
 			rows.add(modeButton(config));
 			rows.add(new Toggle("Silent Aim", () -> config.silentAim, () -> config.silentAim = !config.silentAim));
+			rows.add(new Toggle("Move Fix", () -> config.moveFix, () -> config.moveFix = !config.moveFix));
 			rows.add(new Slider("Aim Speed", Config.MIN_SPEED, Config.MAX_SPEED, 1, config.aimSpeed, value -> config.aimSpeed = (int) value));
 			rows.add(new Toggle("Break Effects", () -> config.breakEffects, () -> config.breakEffects = !config.breakEffects));
 			rows.add(new Toggle("Range Circle", () -> config.rangeCircle, () -> config.rangeCircle = !config.rangeCircle));
