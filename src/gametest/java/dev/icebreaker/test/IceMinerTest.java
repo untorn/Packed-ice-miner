@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.client.CameraType;
@@ -37,6 +38,7 @@ import org.lwjgl.glfw.GLFW;
 public class IceMinerTest implements FabricClientGameTest {
 	private static volatile boolean refuseBreaking;
 	private static volatile int refused;
+	private static volatile boolean sprinted, jumped;
 	private static final BlockPos WANTED = new BlockPos(2, 101, 2);
 
 	@Override
@@ -52,6 +54,12 @@ public class IceMinerTest implements FabricClientGameTest {
 				return false;
 			}
 			return true;
+		});
+		// Watched every tick: a jump lasts one, and a screenshot can take longer.
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (mc.player == null) return;
+			sprinted |= mc.player.isSprinting();
+			jumped |= mc.player.input.keyPresses.jump();
 		});
 		context.runOnClient(mc -> {
 			String copied = Config.export();
@@ -560,16 +568,13 @@ public class IceMinerTest implements FabricClientGameTest {
 		});
 		boolean path = false;
 		boolean high = false;
-		boolean sprinted = false;
-		boolean jumped = false;
+		sprinted = jumped = false;
 		for (int tick = 0; tick < 450; tick++) {
 			if (tick < 340) {
 				context.takeScreenshot("walk-" + String.format("%03d", tick));
 			} else {
 				context.waitTick();
 			}
-			sprinted |= context.computeOnClient(mc -> mc.player.isSprinting());
-			jumped |= context.computeOnClient(mc -> mc.player.input.keyPresses.jump());
 			path |= context.computeOnClient(mc -> !AutoWalk.path().isEmpty());
 			high |= context.computeOnClient(mc -> mc.player.getY() >= 182);
 			if (tick % 40 == 0) {
