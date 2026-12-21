@@ -42,7 +42,7 @@ final class Updater {
 	private static volatile Update ready;
 	private static volatile String status = "";
 	private static volatile boolean running;
-	private static boolean told;
+	private static boolean told, changed;
 
 	private Updater() {
 	}
@@ -58,7 +58,17 @@ final class Updater {
 				LogUtils.getLogger().warn("Could not install {}", update.version, e);
 			}
 		}, "Ice Miner updater"));
+		changed = changed();
 		check();
+	}
+
+	/** Whether another version ran last time; remembers this one. */
+	static boolean changed() {
+		String last = Config.instance.lastVersion;
+		if (last.equals(version())) return false;
+		Config.instance.lastVersion = version();
+		Config.save();
+		return !last.isEmpty();
 	}
 
 	static void toggle() {
@@ -75,7 +85,12 @@ final class Updater {
 	}
 
 	static void tick(Minecraft mc) {
-		if (ready == null || told || mc.player == null || !Config.instance.autoUpdate) return;
+		if (mc.player == null) return;
+		if (changed) {
+			changed = false;
+			Hud.notify("Ice Miner is now " + version(), Hud.ON);
+		}
+		if (ready == null || told || !Config.instance.autoUpdate) return;
 		told = true;
 		Hud.notify(ready.version + " installs when you quit", Hud.ON);
 	}

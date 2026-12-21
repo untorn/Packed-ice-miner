@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in the mod is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod version
+      description: Shown in the menu's Settings tab.
+      placeholder: 1.0.40
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Does it still happen with only Fabric API and Packed Ice Miner?
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Your settings
+      description: Optional. Use the copy button at the bottom right of the menu, then paste here.
+      render: json
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag in `logs/latest.log`, or the newest file in `crash-reports` if the game crashed. Logs can show your username and folder names, so check them first.

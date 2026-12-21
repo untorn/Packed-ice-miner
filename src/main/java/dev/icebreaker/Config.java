@@ -10,6 +10,7 @@ import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -232,6 +233,8 @@ public class Config {
 	public int fogEnd = 160;
 	/** Left out of LAYOUT on purpose: a pasted config must not turn on downloads. */
 	public boolean autoUpdate;
+	/** The mod version that last started, to tell when it changed. */
+	public String lastVersion = "";
 	public boolean iosLook = true;
 	public boolean farmMode;
 	public boolean farmTnt = true;
@@ -284,18 +287,37 @@ public class Config {
 				instance = loaded;
 			}
 		} catch (IOException | RuntimeException e) {
-			LogUtils.getLogger().warn("Could not read {}, using defaults", PATH, e);
+			Path broken = PATH.resolveSibling(PATH.getFileName() + ".broken");
+			LogUtils.getLogger().warn("Could not read {}, using defaults and keeping it as {}", PATH, broken, e);
+			try {
+				Files.copy(PATH, broken, StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException copy) {
+				LogUtils.getLogger().warn("Could not keep {}", broken, copy);
+			}
+		}
+	}
+
+	/** Replaces the file in one step, so a crash halfway keeps the old one. */
+	static void write(Path path, String text) throws IOException {
+		Path temp = Files.createTempFile(path.getParent(), path.getFileName().toString(), ".tmp");
+		try {
+			Files.writeString(temp, text);
+			Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+		} finally {
+			Files.deleteIfExists(temp);
 		}
 	}
 
 	static void reset() {
+		String version = instance.lastVersion;
 		instance = new Config();
+		instance.lastVersion = version;
 		save();
 	}
 
 	static void save() {
 		try {
-			Files.writeString(PATH, GSON.toJson(instance));
+			write(PATH, GSON.toJson(instance));
 		} catch (IOException e) {
 			LogUtils.getLogger().warn("Could not save {}", PATH, e);
 		}

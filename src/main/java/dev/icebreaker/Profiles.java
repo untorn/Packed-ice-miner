@@ -70,9 +70,7 @@ final class Profiles {
 		try {
 			Files.createDirectories(DIR);
 			root.addProperty("name", name);
-			Path temp = Files.createTempFile(DIR, "slot", ".tmp");
-			Files.writeString(temp, root.toString());
-			Files.move(temp, path(slot), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			Config.write(path(slot), root.toString());
 			names[slot] = name;
 			return "Saved " + name;
 		} catch (IOException e) {

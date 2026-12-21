@@ -2,7 +2,7 @@
 
 A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice within reach and leaves the ice in your Litematica schematic alone. It also has camera, FPS and visual modules, all in one menu.
 
-![The Ice Miner tab](docs/menu.png)
+![Turning on Ice Miner in the menu, then mining the ice around the player](docs/demo.gif)
 
 ## Install
 
@@ -27,6 +27,8 @@ A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice wit
 | Render | Farm Mode, No Render |
 | Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, iOS Look |
 
+![The Ice Miner tab](docs/menu.png)
+
 There are also 12 menu themes and profiles that save every setting. You can copy one module's settings, or all of them, to the clipboard and paste them back in to share a setup.
 
 ### Auto Update
@@ -48,6 +50,10 @@ You need Java 21.
 ```
 
 The jar appears in `build/libs`. The last part of the version goes up by one with every build. Every build is also on the [releases page](https://github.com/untorn/Packed-ice-miner/releases) as a pre-release. Auto Update only installs full releases.
+
+## Help
+
+Found a bug? [Open a report](https://github.com/untorn/Packed-ice-miner/issues/new?template=bug.yml) with your mod version and log.
 
 ## Good to know
 

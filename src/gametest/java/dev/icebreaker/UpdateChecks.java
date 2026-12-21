@@ -58,7 +58,24 @@ public final class UpdateChecks {
 		Config.paste(original);
 		check(Config.instance.autoUpdate, "pasting a config keeps Auto Update as it was");
 		Config.instance.autoUpdate = false;
+		Config.instance.lastVersion = "";
+		check(!Updater.changed() && !Updater.changed(), "a first start is not an update");
+		Config.instance.lastVersion = "1.0.1";
+		check(Updater.changed() && !Updater.changed(), "a new version is announced once");
 		try {
+			Path config = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("packed-ice-miner.json");
+			Path broken = config.resolveSibling("packed-ice-miner.json.broken");
+			Files.writeString(config, "{\"mode\": 2, \"whit");
+			Config before = Config.instance;
+			Config.load();
+			check(Config.instance == before && Files.readString(broken).equals("{\"mode\": 2, \"whit"), "a broken settings file is kept");
+			Files.delete(broken);
+			Config.save();
+			Config.load();
+			check(Config.export().equals(original), "settings survive saving and loading");
+			try (var files = Files.list(config.getParent())) {
+				check(files.noneMatch(f -> f.toString().endsWith(".tmp")), "saving leaves no temporary files");
+			}
 			HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 			String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
 			server.createContext("/", exchange -> {

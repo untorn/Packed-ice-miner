@@ -5,6 +5,13 @@
 	"name": "Packed Ice Miner",
 	"icon": "assets/packed-ice-miner/textures/menu/icebreaker.png",
 	"description": "Mines leftover packed ice in reach while leaving Litematica schematic ice alone.",
+	"authors": ["untorn"],
+	"contact": {
+		"homepage": "https://github.com/untorn/Packed-ice-miner",
+		"sources": "https://github.com/untorn/Packed-ice-miner",
+		"issues": "https://github.com/untorn/Packed-ice-miner/issues"
+	},
+	"license": "MIT for original code, see the README for the rest",
 	"environment": "client",
 	"entrypoints": {
 		"client": ["dev.icebreaker.PackedIceMiner"]
