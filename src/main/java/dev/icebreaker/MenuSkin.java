@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -61,15 +62,33 @@ public final class MenuSkin {
 		return true;
 	}
 
+	record Plain(String text, TextColor color) {
+	}
+
+	/** The text when the menu's font can show all of it; null for icons, a server's own fonts, several colors or missing characters. */
+	static Plain plain(FormattedCharSequence text, MenuDraw.Face face) {
+		StringBuilder plain = new StringBuilder();
+		TextColor[] tint = new TextColor[1];
+		boolean drawable = text.accept((index, style, codepoint) -> {
+			if (!style.getFont().equals(FontDescription.DEFAULT) || !plain.isEmpty() && !Objects.equals(style.getColor(), tint[0])) return false;
+			tint[0] = style.getColor();
+			plain.appendCodePoint(codepoint);
+			return true;
+		});
+		String string = plain.toString();
+		return drawable && !string.isBlank() && face.covers(string) ? new Plain(string, tint[0]) : null;
+	}
+
 	/** A widget's label in the menu's font, when it fits and the font has every character; false leaves it to Minecraft. */
 	public static boolean label(AbstractWidget widget, Component message, int margin) {
 		GuiGraphics g = graphics;
 		graphics = null;
 		if (!active() || g == null) return false;
-		String text = message.getString();
+		Plain plain = plain(message.getVisualOrderText(), MenuDraw.MEDIUM);
 		float size = Math.min(9, widget.getHeight() * 0.45F), room = widget.getWidth() - 2 * margin;
-		if (text.isEmpty() || !MenuDraw.MEDIUM.covers(text) || MenuDraw.MEDIUM.width(text, size) > room) return false;
-		int color = IceUi.fade(widget.active ? -1 : 0xff8e8e96, widget.getAlpha());
+		if (plain == null || MenuDraw.MEDIUM.width(plain.text, size) > room) return false;
+		String text = plain.text;
+		int color = IceUi.fade(!widget.active ? 0xff8e8e96 : plain.color == null ? -1 : plain.color.getValue() | 0xff000000, widget.getAlpha());
 		MenuDraw.MEDIUM.draw(g, text, widget.getX() + (widget.getWidth() - MenuDraw.MEDIUM.width(text, size)) / 2,
 			widget.getY() + (widget.getHeight() - size) / 2, size, color);
 		return true;
@@ -78,11 +97,12 @@ public final class MenuSkin {
 	/** A screen title or field caption in the menu's font, centered where Minecraft's text would be; false leaves it to Minecraft. */
 	public static boolean title(GuiGraphics g, AbstractWidget widget, Component message) {
 		if (!active()) return false;
-		String text = message.getString();
-		float size = 9.5F, width = MenuDraw.BOLD.width(text, size);
-		if (text.isEmpty() || !MenuDraw.BOLD.covers(text) || width > widget.getWidth() * 1.15F + 4) return false;
-		TextColor color = message.getStyle().getColor();
-		MenuDraw.BOLD.draw(g, text, widget.getX() + (widget.getWidth() - width) / 2, widget.getY() + (widget.getHeight() - size) / 2, size,
+		Plain plain = plain(message.getVisualOrderText(), MenuDraw.BOLD);
+		if (plain == null) return false;
+		float size = 9.5F, width = MenuDraw.BOLD.width(plain.text, size);
+		if (width > widget.getWidth() * 1.15F + 4) return false;
+		TextColor color = plain.color;
+		MenuDraw.BOLD.draw(g, plain.text, widget.getX() + (widget.getWidth() - width) / 2, widget.getY() + (widget.getHeight() - size) / 2, size,
 			IceUi.fade(color == null ? -1 : color.getValue() | 0xff000000, widget.getAlpha()));
 		return true;
 	}
@@ -90,18 +110,9 @@ public final class MenuSkin {
 	/** Text in a row of one of Minecraft's lists, in the menu's font; false leaves it to Minecraft, as for text in several colors. */
 	public static boolean listText(GuiGraphics g, FormattedCharSequence text, int x, int y, int color) {
 		if (!inList || !active() || ARGB.alpha(color) == 0) return false;
-		StringBuilder plain = new StringBuilder();
-		TextColor[] tint = new TextColor[1];
-		boolean[] mixed = new boolean[1];
-		text.accept((index, style, codepoint) -> {
-			if (!plain.isEmpty() && !Objects.equals(style.getColor(), tint[0])) mixed[0] = true;
-			tint[0] = style.getColor();
-			plain.appendCodePoint(codepoint);
-			return true;
-		});
-		String string = plain.toString();
-		if (mixed[0] || string.isBlank() || !MenuDraw.MEDIUM.covers(string)) return false;
-		MenuDraw.MEDIUM.draw(g, string, x, y + 0.25F, 8.5F, tint[0] == null ? color : color & 0xff000000 | tint[0].getValue());
+		Plain plain = plain(text, MenuDraw.MEDIUM);
+		if (plain == null) return false;
+		MenuDraw.MEDIUM.draw(g, plain.text, x, y + 0.25F, 8.5F, plain.color == null ? color : color & 0xff000000 | plain.color.getValue());
 		return true;
 	}
 

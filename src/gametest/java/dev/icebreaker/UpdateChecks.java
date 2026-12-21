@@ -13,6 +13,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.contents.objects.AtlasSprite;
+import net.minecraft.resources.Identifier;
 
 public final class UpdateChecks {
 	private static byte[] served;
@@ -48,6 +52,18 @@ public final class UpdateChecks {
 		try (var files = Files.list(jar.getParent())) {
 			check(refused && files.count() == 1, message);
 		}
+	}
+
+	/** A button label like a server's: an item icon, then its name. */
+	private static Component icon(String item) {
+		return Component.object(new AtlasSprite(Identifier.withDefaultNamespace("items"), Identifier.withDefaultNamespace("item/" + item))).append(" " + item);
+	}
+
+	public static void labels() {
+		check(MenuSkin.plain(icon("bell").getVisualOrderText(), MenuDraw.MEDIUM) == null, "a label with an icon is left to Minecraft");
+		check(MenuSkin.plain(Component.literal("Chat").withStyle(s -> s.withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))).getVisualOrderText(), MenuDraw.MEDIUM) == null,
+			"a label in a server's own font is left to Minecraft");
+		check(MenuSkin.plain(Component.literal("Chat").append(" on").getVisualOrderText(), MenuDraw.MEDIUM).text().equals("Chat on"), "a plain label uses the menu font");
 	}
 
 	/** Fetches the real latest release as version 1.0.0 would and swaps it in for a stand-in jar. Only with -Dlive_update=true, since it goes online. */
