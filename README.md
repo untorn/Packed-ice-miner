@@ -1,0 +1,54 @@
+# Packed Ice Miner
+
+A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice within reach and leaves the ice in your Litematica schematic alone. It also has camera, FPS and visual modules, all in one menu.
+
+![The Ice Miner tab](docs/menu.png)
+
+## Install
+
+1. Install [Fabric Loader](https://fabricmc.net/use/) 0.17.0 or newer for Minecraft 1.21.11.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
+3. Build the mod (see below) and put its jar in the same folder.
+4. Optional: add [Litematica](https://modrinth.com/mod/litematica) and [MaLiLib](https://modrinth.com/mod/malilib) to work from schematics.
+
+## Use
+
+- Press **Right Shift** to open the menu.
+- **Left click** a module to turn it on or off. **Right click** it for its settings.
+- Press **Ctrl + F** to search.
+- With FreeLook on, hold **Left Alt** to look around. All other keys start unset; set them in the Settings tab.
+
+## Modules
+
+| Tab | Modules |
+|---|---|
+| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD |
+| Movement | Freecam, FreeLook, Spectate |
+| Render | Farm Mode, No Render |
+| Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat |
+
+There are also 12 menu themes and profiles that save every setting. You can copy one module's settings, or all of them, to the clipboard and paste them back in to share a setup.
+
+### Farm Mode
+
+Hides TNT, dropped items, explosions, redstone and more to raise your FPS near big farms. It only changes what you see; the farm keeps working.
+
+![Farm Mode off and on](docs/farm-mode.png)
+
+## Build
+
+You need Java 21.
+
+```
+./gradlew build
+```
+
+The jar appears in `build/libs`. The last part of the version goes up by one with every build.
+
+## Good to know
+
+Some servers don't allow automatic mining or walking. Check the rules before you use them.
+
+## License
+
+[MIT](LICENSE)
