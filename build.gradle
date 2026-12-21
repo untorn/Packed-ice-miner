@@ -46,11 +46,11 @@ def portGaps = { String base, String mc ->
 tasks.register('checkPorts') {
 	description = 'Lists what main added since the last release (or -Psince=<tag>) that each Minecraft 26 folder lacks.'
 	doLast {
-		if (hasProperty('accept')) checkedGaps.text = ''
+		if (project.hasProperty('accept')) checkedGaps.text = ''
 		def base = findProperty('since') ?: new ProcessBuilder('git', 'describe', '--tags', '--abbrev=0').directory(projectDir).start().inputStream.text.trim()
 		['26.1', '26.2', '26.3', '26.4'].findAll { file("../packed-ice-miner-${it}").isDirectory() }.each { mc ->
 			def gaps = portGaps(base, mc)
-			if (hasProperty('accept')) gaps.each { checkedGaps.append("${mc} ${it}\n", 'UTF-8') }
+			if (project.hasProperty('accept')) gaps.each { checkedGaps.append("${mc} ${it}\n", 'UTF-8') }
 			logger.lifecycle("Minecraft ${mc}: ${gaps.size()} lines from main since ${base} not found" + gaps.collect { "\n  ${it}" }.join(''))
 		}
 	}
