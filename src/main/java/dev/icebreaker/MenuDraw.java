@@ -41,10 +41,12 @@ public final class MenuDraw {
 	private static final RenderPipeline TEXTURED = builder("menu_texture", "menu_shape").withShaderDefine("TEXTURED").build();
 	private static final RenderPipeline GLASS = pipeline("menu_glass");
 	private static final RenderPipeline TRIANGLES = pipeline("menu_triangles");
-	private static final RenderPipeline BLUR_DOWN = blurPipeline("menu_blur_down").build();
-	private static final RenderPipeline BLUR_UP = blurPipeline("menu_blur_up").withShaderDefine("UP").build();
+	private static final RenderPipeline BACKDROP = pipeline("menu_backdrop");
+	private static final RenderPipeline SCENE = blurPipeline("menu_scene", "menu_scene").build();
+	private static final RenderPipeline BLUR_DOWN = blurPipeline("menu_blur_down", "menu_blur").build();
+	private static final RenderPipeline BLUR_UP = blurPipeline("menu_blur_up", "menu_blur").withShaderDefine("UP").build();
 	private static final TextureTarget[] DOWN = new TextureTarget[6], UP = new TextureTarget[6];
-	private static TextureTarget blurred;
+	private static TextureTarget blurred, scene;
 	private static float blurStrength;
 	static final Face MEDIUM = new Face("inter_medium");
 	static final Face BOLD = new Face("inter_semibold");
@@ -64,7 +66,7 @@ public final class MenuDraw {
 			.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS);
 	}
 
-	private static RenderPipeline.Builder blurPipeline(String name) {
+	private static RenderPipeline.Builder blurPipeline(String name, String shader) {
 		return RenderPipeline.builder().withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
 			.withVertexShader("core/screenquad").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
 			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).withBindGroupLayout(BindGroupLayouts.SAMPLER0)
@@ -97,6 +99,11 @@ public final class MenuDraw {
 			} catch (IOException e) {
 				throw new IllegalStateException(name, e);
 			}
+		}
+
+		/** Whether every character of the text is in this font. */
+		boolean covers(String text) {
+			return text.chars().allMatch(c -> c == ' ' || glyphs.containsKey(c));
 		}
 
 		float width(String text, float size) {
@@ -143,7 +150,10 @@ public final class MenuDraw {
 		float strength = blurStrength;
 		if (strength <= 0) return;
 		blurStrength = 0;
-		RenderTarget screen = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		captureBlur(Minecraft.getInstance().gameRenderer.mainRenderTarget(), strength);
+	}
+
+	private static void captureBlur(RenderTarget screen, float strength) {
 		int passes = Math.clamp(Math.round(strength / 3.5F), 1, DOWN.length);
 		float offset = strength * 0.5F;
 		RenderTarget source = screen;
@@ -324,6 +334,32 @@ public final class MenuDraw {
 
 	static void cookie(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int color) {
 		new Batch(g, TEXTURED, texture(asset("cookie"))).rect(x, y, w, h, color, r).draw(g);
+	}
+
+	/**
+	 * Renders the home screen's scene right away into its own target, draws that over the whole screen and blurs it for
+	 * {@link #glass} panels, which need the blur even at strength 0; soft draws the blurred scene. Time is in seconds, look from -1 to 1.
+	 * Neither depends on the world, so unlike the menu's blur they need not wait for it.
+	 */
+	static void scene(GuiGraphicsExtractor g, Identifier map, float time, float lookX, float lookY, float blur, boolean soft) {
+		RenderTarget screen = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		// At most about as many pixels as 1280 by 1024, stretched to the screen; blurred, half the size is plenty.
+		float scale = soft ? 0.5F : Math.min(1, (float) Math.sqrt(1.3E6 / ((double) screen.width * screen.height)));
+		scene = resize(scene, Math.round(screen.width * scale), Math.round(screen.height * scale));
+		blurred = resize(blurred, screen.width, screen.height);
+		var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(),
+			new Vector4f(scene.width, scene.height, time, 0), new Vector3f(lookX, lookY, 0), new Matrix4f());
+		var terrain = Minecraft.getInstance().getTextureManager().getTexture(map);
+		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner scene", scene.getColorTextureView(), Optional.empty())) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(SCENE));
+			pass.setUniform("Sampler0", terrain.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+			pass.setUniform("DynamicTransforms", transforms);
+			pass.draw(3, 1, 0, 0);
+		}
+		captureBlur(scene, blur);
+		new Batch(g, BACKDROP, TextureSetup.singleTexture((soft ? blurred : scene).getColorTextureView(),
+			RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)))
+			.rect(0, 0, g.guiWidth(), g.guiHeight(), -1, 0).draw(g);
 	}
 
 	static void triangles(GuiGraphicsExtractor g, int color) {
