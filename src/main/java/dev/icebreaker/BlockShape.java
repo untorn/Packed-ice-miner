@@ -1,10 +1,12 @@
 package dev.icebreaker;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.world.phys.AABB;
@@ -16,15 +18,31 @@ final class BlockShape {
 	/** Keeps the sides from flickering against the blocks they lie on. */
 	private static final double GAP = 0.002;
 
-	private record Side(Vec3 a, Vec3 b, Vec3 c, Vec3 d, AABB bounds) {
+	private record Side(Vec3 a, Vec3 b, Vec3 c, Vec3 d, Direction facing) {
+		/** The game doesn't draw a side seen from behind, so those can be left out. */
+		boolean faces(Vec3 eye) {
+			Direction.Axis axis = facing.getAxis();
+			return (eye.get(axis) - a.get(axis)) * facing.getAxisDirection().getStep() > 0;
+		}
 	}
 
-	private record Line(Vec3 a, Vec3 b, AABB bounds) {
+	private record Line(Vec3 a, Vec3 b) {
+	}
+
+	/** Sides and lines that start in the same 16 blocks, which are shown or skipped together. */
+	private static final class Cell {
+		private final List<Side> sides = new ArrayList<>();
+		private final List<Line> lines = new ArrayList<>();
+		private AABB bounds;
+
+		void grow(Vec3 a, Vec3 b) {
+			AABB box = new AABB(a, b);
+			bounds = bounds == null ? box : bounds.minmax(box);
+		}
 	}
 
 	private final LongOpenHashSet blocks;
-	private final List<Side> sides = new ArrayList<>();
-	private final List<Line> lines = new ArrayList<>();
+	private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
 
 	BlockShape(LongOpenHashSet blocks) {
 		this.blocks = blocks;
@@ -42,7 +60,7 @@ final class BlockShape {
 					edge(edges, (axis + 2) % 3, corner);
 					edge(edges, (axis + 2) % 3, move(corner, u, 1));
 				}
-				merge(open, AXES[axis], u, v, step);
+				merge(open, Direction.fromAxisAndDirection(Direction.Axis.VALUES[axis], step > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE), u, v);
 			}
 		}
 		for (int axis = 0; axis < 3; axis++) {
@@ -52,30 +70,36 @@ final class BlockShape {
 				int length = length(edges[axis], start, AXES[axis]);
 				for (int i = 0; i < length; i++) edges[axis].remove(move(start, AXES[axis], i));
 				Vec3 a = corner(start), b = a.add(scale(AXES[axis], length));
-				lines.add(new Line(a, b, new AABB(a, b)));
+				Cell cell = cell(start);
+				cell.lines.add(new Line(a, b));
+				cell.grow(a, b);
 			}
 		}
 	}
 
 	int sides() {
-		return sides.size();
+		return cells.values().stream().mapToInt(cell -> cell.sides.size()).sum();
 	}
 
 	int lines() {
-		return lines.size();
+		return cells.values().stream().mapToInt(cell -> cell.lines.size()).sum();
 	}
 
-	void draw(GizmoPrimitives primitives, GizmoStyle style, float alpha, Frustum view) {
-		if (style.hasFill()) {
-			int fill = style.multipliedFill(alpha);
-			for (Side side : sides) {
-				if (view.isVisible(side.bounds)) primitives.addQuad(side.a, side.b, side.c, side.d, fill);
+	void draw(GizmoPrimitives primitives, GizmoStyle style, float alpha, Frustum view, Vec3 eye) {
+		int fill = style.multipliedFill(alpha), stroke = style.multipliedStroke(alpha);
+		for (Cell cell : cells.values()) {
+			if (!view.isVisible(cell.bounds)) continue;
+			if (style.hasFill()) {
+				for (Side side : cell.sides) {
+					if (side.faces(eye)) primitives.addQuad(side.a, side.b, side.c, side.d, fill);
+				}
 			}
+			for (Line line : cell.lines) primitives.addLine(line.a, line.b, stroke, style.strokeWidth());
 		}
-		int stroke = style.multipliedStroke(alpha);
-		for (Line line : lines) {
-			if (view.isVisible(line.bounds)) primitives.addLine(line.a, line.b, stroke, style.strokeWidth());
-		}
+	}
+
+	private Cell cell(long pos) {
+		return cells.computeIfAbsent(BlockPos.asLong(BlockPos.getX(pos) >> 4, BlockPos.getY(pos) >> 4, BlockPos.getZ(pos) >> 4), key -> new Cell());
 	}
 
 	/** Adds the edge that starts at this corner, unless the blocks around it form a flat surface there. */
@@ -86,7 +110,8 @@ final class BlockShape {
 		if ((here != left || below != across) && (here != below || left != across)) edges[axis].add(corner);
 	}
 
-	private void merge(LongOpenHashSet open, int[] axis, int[] u, int[] v, int step) {
+	private void merge(LongOpenHashSet open, Direction facing, int[] u, int[] v) {
+		boolean front = facing.getAxisDirection() == Direction.AxisDirection.POSITIVE;
 		for (long pos : open.toLongArray()) {
 			if (!open.contains(pos)) continue;
 			long start = first(open, pos, u);
@@ -99,9 +124,11 @@ final class BlockShape {
 			for (int i = 0; i < width; i++) {
 				for (int j = 0; j < height; j++) open.remove(move(move(start, u, i), v, j));
 			}
-			Vec3 a = corner(start).add(scale(axis, step > 0 ? 1 + GAP : -GAP));
+			Vec3 a = corner(start).add(scale(AXES[facing.getAxis().ordinal()], front ? 1 + GAP : -GAP));
 			Vec3 b = a.add(scale(u, width)), c = b.add(scale(v, height)), d = a.add(scale(v, height));
-			sides.add(step > 0 ? new Side(a, b, c, d, new AABB(a, c)) : new Side(a, d, c, b, new AABB(a, c)));
+			Cell cell = cell(start);
+			cell.sides.add(front ? new Side(a, b, c, d, facing) : new Side(a, d, c, b, facing));
+			cell.grow(a, c);
 		}
 	}
 
