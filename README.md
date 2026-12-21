@@ -8,7 +8,7 @@ A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice wit
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.17.0 or newer for Minecraft 1.21.11.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
-3. Build the mod (see below) and put its jar in the same folder.
+3. Download the jar from the [latest release](https://github.com/untorn/Packed-ice-miner/releases/latest) and put it in the same folder.
 4. Optional: add [Litematica](https://modrinth.com/mod/litematica) and [MaLiLib](https://modrinth.com/mod/malilib) to work from schematics.
 
 ## Use
