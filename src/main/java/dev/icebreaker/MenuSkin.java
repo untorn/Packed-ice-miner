@@ -1,0 +1,121 @@
+package dev.icebreaker;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+
+/** Minecraft's own buttons, sliders, fields, tabs and lists, drawn in the style of the menu. */
+public final class MenuSkin {
+	private MenuSkin() {
+	}
+
+	/** The graphics the last widget sprite went to, for the label that follows it; used once, so a label never gets an old frame's. */
+	private static GuiGraphics graphics;
+
+	public static boolean active() {
+		return Config.instance.menuRestyle;
+	}
+
+	/** Draws one of Minecraft's widget sprites our way; false leaves it to Minecraft. */
+	public static boolean sprite(GuiGraphics g, Identifier sprite, int x, int y, int w, int h, int color) {
+		if (!active() || !sprite.getNamespace().equals("minecraft")) return false;
+		graphics = g;
+		float alpha = (color >>> 24) / 255F;
+		int accent = IceUi.accent(), back = IceUi.background();
+		switch (sprite.getPath()) {
+			case "widget/button", "widget/slider" -> box(g, x, y, w, h, back, 0x1fffffff, alpha);
+			case "widget/button_highlighted", "widget/slider_highlighted" -> box(g, x, y, w, h, ARGB.srgbLerp(0.14F, back, -1), accent, alpha);
+			case "widget/button_disabled" -> box(g, x, y, w, h, back, 0x0fffffff, alpha * 0.55F);
+			case "widget/text_field" -> box(g, x, y, w, h, 0xff0b0c10, 0x1fffffff, alpha);
+			case "widget/text_field_highlighted" -> box(g, x, y, w, h, 0xff0b0c10, accent, alpha);
+			case "widget/slider_handle", "widget/slider_handle_highlighted" ->
+				MenuDraw.shape(g, x + 1.5F, y + 3, w - 3, h - 6, (w - 3) / 2F, false, IceUi.fade(sprite.getPath().endsWith("highlighted") ? -1 : accent, alpha));
+			case "widget/checkbox", "widget/checkbox_highlighted" ->
+				box(g, x, y, w, h, 0xff0b0c10, sprite.getPath().endsWith("highlighted") ? accent : 0x33ffffff, alpha);
+			case "widget/checkbox_selected", "widget/checkbox_selected_highlighted" -> {
+				box(g, x, y, w, h, accent, sprite.getPath().endsWith("highlighted") ? -1 : accent, alpha);
+				MenuDraw.ICON.draw(g, "\uea05", x + (w - MenuDraw.ICON.width("\uea05", h * 0.7F)) / 2, y + h * 0.15F, h * 0.7F, IceUi.fade(-1, alpha));
+			}
+			case "widget/tab", "widget/tab_highlighted" -> {
+				int hover = sprite.getPath().endsWith("highlighted") ? 0x1fffffff : 0x0affffff;
+				MenuDraw.shape(g, x + 1, y + 2, w - 2, h - 4, (h - 4) / 2F, false, IceUi.fade(hover, alpha));
+			}
+			case "widget/tab_selected", "widget/tab_selected_highlighted" ->
+				MenuDraw.shape(g, x + 1, y + 2, w - 2, h - 4, (h - 4) / 2F, false, IceUi.fade(accent & 0xffffff | 0x59000000, alpha));
+			case "widget/scroller_background" -> MenuDraw.shape(g, x + w / 2F - 1, y, 2, h, 1, false, IceUi.fade(0x14ffffff, alpha));
+			case "widget/scroller" -> MenuDraw.shape(g, x + w / 2F - 2, y, 4, h, 2, false, IceUi.fade(0x8cffffff, alpha));
+			default -> {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** A widget's label in the menu's font, when it fits and the font has every character; false leaves it to Minecraft. */
+	public static boolean label(AbstractWidget widget, Component message, int margin) {
+		GuiGraphics g = graphics;
+		graphics = null;
+		if (!active() || g == null) return false;
+		String text = message.getString();
+		float size = Math.min(9, widget.getHeight() * 0.45F), room = widget.getWidth() - 2 * margin;
+		if (text.isEmpty() || !MenuDraw.MEDIUM.covers(text) || MenuDraw.MEDIUM.width(text, size) > room) return false;
+		int color = IceUi.fade(widget.active ? -1 : 0xff8e8e96, widget.getAlpha());
+		MenuDraw.MEDIUM.draw(g, text, widget.getX() + (widget.getWidth() - MenuDraw.MEDIUM.width(text, size)) / 2,
+			widget.getY() + (widget.getHeight() - size) / 2, size, color);
+		return true;
+	}
+
+	/** A screen title or field caption in the menu's font, centered where Minecraft's text would be; false leaves it to Minecraft. */
+	public static boolean title(GuiGraphics g, AbstractWidget widget, Component message) {
+		if (!active()) return false;
+		String text = message.getString();
+		float size = 9.5F, width = MenuDraw.BOLD.width(text, size);
+		if (text.isEmpty() || !MenuDraw.BOLD.covers(text) || width > widget.getWidth() * 1.15F + 4) return false;
+		TextColor color = message.getStyle().getColor();
+		MenuDraw.BOLD.draw(g, text, widget.getX() + (widget.getWidth() - width) / 2, widget.getY() + (widget.getHeight() - size) / 2, size,
+			IceUi.fade(color == null ? -1 : color.getValue() | 0xff000000, widget.getAlpha()));
+		return true;
+	}
+
+	/** The row picked in one of Minecraft's lists. */
+	public static boolean selection(GuiGraphics g, int x, int y, int w, int h, boolean focused) {
+		if (!active()) return false;
+		MenuDraw.shape(g, x, y, w, h, 8, false, 0x1fffffff);
+		MenuDraw.shape(g, x, y, w, h, 8, true, focused ? IceUi.accent() : 0x40ffffff);
+		return true;
+	}
+
+	public static boolean separators(GuiGraphics g, int x, int top, int bottom, int w) {
+		if (!active()) return false;
+		g.fill(x, top - 1, x + w, top, 0x1affffff);
+		g.fill(x, bottom, x + w, bottom + 1, 0x1affffff);
+		return true;
+	}
+
+	/** Darkens what is behind a screen a little; the blur behind it stays. */
+	public static boolean background(GuiGraphics g, int x, int y, int w, int h) {
+		if (!active()) return false;
+		g.fill(x, y, x + w, y + h, 0x4d05070c);
+		return true;
+	}
+
+	/** The home screen's scene in place of the panorama behind Minecraft's menus. */
+	public static boolean panorama(GuiGraphics g) {
+		if (!Config.instance.homeScreen) return false;
+		Minecraft minecraft = Minecraft.getInstance();
+		var window = minecraft.getWindow();
+		// Blurred here: Minecraft only blurs what was drawn before the layer its panorama is in.
+		Scene.draw(g, (int) minecraft.mouseHandler.getScaledXPos(window), (int) minecraft.mouseHandler.getScaledYPos(window), 7, true);
+		return true;
+	}
+
+	private static void box(GuiGraphics g, float x, float y, float w, float h, int fill, int edge, float alpha) {
+		float r = Math.min(6, h / 2);
+		MenuDraw.shape(g, x, y, w, h, r, false, IceUi.fade(fill & 0xffffff | 0xd9000000, alpha));
+		MenuDraw.shape(g, x, y, w, h, r, true, IceUi.fade(edge, alpha));
+	}
+}

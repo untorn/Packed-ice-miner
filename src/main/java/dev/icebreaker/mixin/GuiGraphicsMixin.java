@@ -1,0 +1,19 @@
+package dev.icebreaker.mixin;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import dev.icebreaker.MenuSkin;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(GuiGraphics.class)
+abstract class GuiGraphicsMixin {
+	// Every widget sprite of Minecraft's buttons, sliders, fields, tabs and scroll bars is drawn through here.
+	@Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true)
+	private void packedIceMiner$sprite(RenderPipeline pipeline, Identifier sprite, int x, int y, int w, int h, int color, CallbackInfo ci) {
+		if (MenuSkin.sprite((GuiGraphics) (Object) this, sprite, x, y, w, h, color)) ci.cancel();
+	}
+}

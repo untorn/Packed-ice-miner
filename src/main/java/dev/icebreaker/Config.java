@@ -155,6 +155,8 @@ public class Config {
 	public double menuGradientSpeed = 1;
 	public int menuBackground;
 	public double menuScale = 1;
+	public boolean homeScreen = true;
+	public boolean menuRestyle = true;
 
 	public boolean blockOutline;
 	public int outlineStyle;
@@ -360,7 +362,8 @@ public class Config {
 		{"enabled=iosLook"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
-			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground"},
+			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
+			"home_screen=homeScreen", "restyle_menus=menuRestyle"},
 	};
 
 	private static KeyMapping key(String target) {
