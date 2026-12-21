@@ -142,10 +142,11 @@ public final class MenuSkin {
 		return true;
 	}
 
-	public static boolean separators(GuiGraphicsExtractor g, int x, int top, int bottom, int w) {
-		if (!active()) return false;
-		g.fill(x, top - 1, x + w, top, 0x1affffff);
-		g.fill(x, bottom, x + w, bottom + 1, 0x1affffff);
+	/** The line under a screen's header or above its footer. */
+	public static boolean separator(GuiGraphicsExtractor g, Identifier texture, int x, int y, int w) {
+		if (!active() || !texture.getNamespace().equals("minecraft") || !texture.getPath().endsWith("_separator.png")) return false;
+		if (texture.getPath().endsWith("header_separator.png")) y++;
+		g.fill(x, y, x + w, y + 1, 0x1affffff);
 		return true;
 	}
 
