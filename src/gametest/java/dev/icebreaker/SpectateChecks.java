@@ -3,6 +3,7 @@ package dev.icebreaker;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
@@ -29,7 +30,7 @@ public final class SpectateChecks {
 		context.waitTicks(4);
 	}
 
-	public static void run(ClientGameTestContext context) {
+	public static void run(ClientGameTestContext context, TestServerContext server) {
 		String original = context.computeOnClient(mc -> Config.export());
 		Vec3 home = context.computeOnClient(mc -> mc.player.position());
 		context.runOnClient(mc -> {
@@ -85,11 +86,30 @@ public final class SpectateChecks {
 			check(Math.abs(mc.gameRenderer.getMainCamera().yRot() - yaw) > 3, "free camera turns with the mouse");
 			check(mc.player.getYRot() == own && mc.player.position().distanceTo(home) < 0.05, "your own player stays still");
 			Config.instance.spectateSmooth = true;
+			mc.player.swinging = false;
 			mc.level.getEntity(ID).snapTo(home.x + 3, home.y + 1, home.z + 3);
 		});
 		context.waitTicks(30);
 		context.runOnClient(mc -> {
 			check(Math.abs(camera(mc).distanceTo(mc.level.getEntity(ID).getEyePosition()) - 4) < 0.2, "smooth camera catches up");
+		});
+		context.getInput().pressMouse(0);
+		context.waitTicks(2);
+		check(context.computeOnClient(mc -> !mc.player.swinging), "clicks do nothing while watching");
+		context.runOnClient(mc -> Config.instance.spectateControl = true);
+		context.getInput().pressMouse(0);
+		context.waitTicks(2);
+		check(context.computeOnClient(mc -> mc.player.swinging), "clicks work with Control My Player");
+		server.runCommand("damage @p 1");
+		context.waitTicks(4);
+		context.runOnClient(mc -> {
+			check(!Spectate.enabled(), "damage brings your view back");
+			Config.instance.spectateControl = false;
+		});
+		context.waitTicks(12);
+		context.runOnClient(mc -> {
+			Spectate.setEnabled(mc, true);
+			check(Spectate.viewing(), "it can be turned on again");
 			mc.level.removeEntity(ID, Entity.RemovalReason.DISCARDED);
 		});
 		context.waitTicks(3);

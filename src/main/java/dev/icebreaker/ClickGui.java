@@ -73,15 +73,16 @@ public class ClickGui extends Screen {
 		"A glowing cone hat for your player.", "Watch the world from another player.",
 		"Hide TNT, items and particles for more FPS."
 	};
-	private static final String[] CATEGORIES = {"Modules", "Mining", "Movement", "Render", "Visuals", "Themes", "Settings"};
-	private static final String[] ABOUT = {"Manage Ice Miner's modules and settings.", "Control breaking and block filters.",
-		"Movement and camera controls.", "World highlights and interface settings.", "Cosmetic effects for you and the world.",
+	private static final String[] CATEGORIES = {"Ice Miner", "Modules", "Movement", "Render", "Visuals", "Themes", "Settings"};
+	private static final String[] ABOUT = {"Mine extras, follow schematics and track your progress.", "Every module in one place.",
+		"Move the camera away from your player.", "Hide things you don't need to see.", "Cosmetic effects for you and the world.",
 		"Choose the colors of your menu.", "Menu, keybinds and profiles."};
-	private static final int[][] GROUPS = {{0, 5}, {3, 1, 2, 16}, {4, 6, 17}, {7, 8, 9, 10, 11, 12, 13, 14, 15}};
-	private static final int VISUALS = 4, THEME_TAB = 5, SETTINGS = 6, SEARCH = 7;
+	/** Modules on each tab; the Modules tab shows all of them. */
+	private static final int[][] GROUPS = {{0, 5, 3, 4, 6}, {}, {1, 2, 16}, {17, 12}, {7, 8, 9, 10, 11, 13, 14, 15}};
+	private static final int MINER = 0, ALL = 1, THEME_TAB = 5, SETTINGS = 6, SEARCH = 7;
 	private static final int GRID_ROWS = 6;
 	private static final String[] DECOR = {"gingerbread", "tree", "candycane", "igloo"};
-	private static final String[] ICONS = {"\uea0e", "\uea07", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
+	private static final String[] ICONS = {"\uea1f", "\uea0e", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
 	private record Region(float x, float y, float w, float h, int button, Runnable action) {
 		boolean contains(float mx, float my) {
 			return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -333,7 +334,7 @@ public class ClickGui extends Screen {
 		}
 		click(x, y, w, h, () -> {
 			if (!typing) {
-				category(0);
+				category(ALL);
 				searching = true;
 			}
 		});
@@ -342,7 +343,7 @@ public class ClickGui extends Screen {
 	private List<Integer> shownModules() {
 		List<Integer> shown = new ArrayList<>();
 		for (int group = 0; group < GROUPS.length; group++) {
-			if (category != 0 && category != group + 1) continue;
+			if (category != ALL && category != group) continue;
 			for (int index : GROUPS[group]) {
 				if (!searching || matches(NAMES[index] + " " + DESC[index]) || matchingSetting(index) != null) {
 					shown.add(index);
@@ -350,6 +351,15 @@ public class ClickGui extends Screen {
 			}
 		}
 		return shown;
+	}
+
+	private static int tab(int module) {
+		for (int group = 0; group < GROUPS.length; group++) {
+			for (int index : GROUPS[group]) {
+				if (index == module) return group;
+			}
+		}
+		return ALL;
 	}
 
 	private boolean matches(String text) {
@@ -951,6 +961,7 @@ public class ClickGui extends Screen {
 		int line = fade(0x24ffffff);
 		new Batch(g).gradient(15, 61, 18, 1, 0, 0xffffff, line, line, 0xffffff).gradient(33, 61, 18, 1, 0, line, 0xffffff, 0xffffff, line).draw(g);
 		rect(g, 28, 61, 10, 1, 0, accent);
+		rect(g, 20, 109, 24, 1, 0, 0x24ffffff);
 		int current = searching ? SEARCH : category;
 		float y = ease("rail:slide", 70 + current * 44, 13);
 		rect(g, 3, y + 9, 3, 16, 1.5F, accent);
@@ -962,7 +973,7 @@ public class ClickGui extends Screen {
 			rect(g, 15, top, 34, 34, 10, Math.round(18 * hover)<<24|0xffffff);
 			ICON.draw(g, ICONS[i], 32 - ICON.width(ICONS[i], 17) / 2, top + 8, 17, fade(ARGB.srgbLerp(ease("rail:on"+i, current == i ? 1 : 0, 10), ARGB.srgbLerp(hover * 0.8F, muted, -1777931), light())));
 			click(9, top - 3, 48, 40, () -> {
-				category(index == SEARCH ? 0 : index);
+				category(index == SEARCH ? ALL : index);
 				searching = index == SEARCH;
 			});
 		}
@@ -1093,7 +1104,7 @@ public class ClickGui extends Screen {
 		}
 		Toggle master = (Toggle)modules.get(page).getFirst();
 		rect(g, x, 16, 26, 26, 8, deep());
-		ICON.draw(g, ICONS[page == 0 ? 1 : page > 6 && page < 16 ? VISUALS : page == 4 || page == 6 || page == 17 ? 3 : 2], x + 6, 22, 14, fade(light()));
+		ICON.draw(g, ICONS[tab(page)], x + 6, 22, 14, fade(light()));
 		BOLD.draw(g, NAMES[page], x + 34, 20, 15, fade(-1));
 		drawSwitch(g, x + 174, 19, ease("master:"+page, master.state.getAsBoolean() ? 1 : 0, 14));
 		click(x, 15, 208, 28, () -> toggle(master));
@@ -1255,7 +1266,7 @@ public class ClickGui extends Screen {
 
 	private void drawRuleSettings(GuiGraphics g, float x) {
 		rect(g, x, 18, 32, 32, 10, accent & 0x30ffffff);
-		ICON.draw(g, ICONS[1], x + 8, 26, 16, fade(accent));
+		ICON.draw(g, ICONS[MINER], x + 8, 26, 16, fade(accent));
 		BOLD.draw(g, "Mining rules", x + 42, 16, 16, fade(-1));
 		text(g, config.areaMiner ? "Selected area" : config.autoWalk || config.layerMining || config.mode == 2 || config.mode == 3 ? "Schematic only" : "Nearby blocks", x + 42, 37, 11.5F, muted);
 		rect(g, x, 67, 208, 1, 0, 0x24ffffff);
@@ -1376,7 +1387,7 @@ public class ClickGui extends Screen {
 			editor = null;
 			selectAll = false;
 		} else if (page >= 0) selectPage(-1);
-		else if (searching) category(0);
+		else if (searching) category(ALL);
 		else onClose();
 	}
 
@@ -1520,7 +1531,7 @@ public class ClickGui extends Screen {
 		}
 		if (event.isEscape()) back();
 		else if (event.key() == GLFW.GLFW_KEY_F && (event.modifiers()&GLFW.GLFW_MOD_CONTROL) != 0 && editor == null) {
-			category(0);
+			category(ALL);
 			searching = true;
 		} else if (editor != null || searching) {
 			String value = editor != null ? editor.query : query;

@@ -41,6 +41,11 @@ public final class Spectate {
 			setEnabled(mc, false);
 			return;
 		}
+		if (viewing() && mc.player.hurtTime > 0) {
+			setEnabled(mc, false);
+			Hud.notify("You took damage, so your view is back", Hud.WARN);
+			return;
+		}
 		String name = Config.instance.spectateName;
 		if (viewing() && target.getGameProfile().name().equalsIgnoreCase(name)) {
 			return;

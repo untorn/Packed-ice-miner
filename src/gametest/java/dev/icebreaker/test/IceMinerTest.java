@@ -94,7 +94,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			dev.icebreaker.VisualChecks.run(context, server);
 			checkVisualMenu(context);
 			dev.icebreaker.FarmChecks.run(context, server);
-			dev.icebreaker.SpectateChecks.run(context);
+			dev.icebreaker.SpectateChecks.run(context, server);
 			dev.icebreaker.FeatureChecks.run(context, server);
 			Config.instance.mode = 2;
 			run(context, 12);
@@ -329,20 +329,23 @@ public class IceMinerTest implements FabricClientGameTest {
 	}
 
 	public static void openFarm(ClientGameTestContext context) {
+		clickMenu(context, 32, 131, 0);
 		clickMenu(context, 200, 372, 1);
 		context.waitTicks(15);
 	}
 
 	/** Opens the Spectate page and starts typing in its name box. */
 	public static void openSpectate(ClientGameTestContext context) {
-		clickMenu(context, 510, 236, 1);
+		clickMenu(context, 32, 131, 0);
+		clickMenu(context, 510, 304, 1);
 		context.waitTicks(12);
 		clickMenu(context, 930, 103, 0);
 	}
 
 	private static void selectTab(ClientGameTestContext context, int tab) {
-		int[] x = {200, 510, 200, 200, 200, 510, 510};
-		int[] y = {100, 168, 236, 168, 304, 100, 304};
+		int[] x = {200, 510, 200, 200, 510, 510, 200};
+		int[] y = {100, 236, 304, 168, 168, 100, 236};
+		clickMenu(context, 32, 131, 0);
 		clickMenu(context, x[tab], y[tab], 1);
 		context.waitTicks(6);
 		context.takeScreenshot("gui-" + tab);
@@ -353,6 +356,9 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT);
 		context.waitForScreen(ClickGui.class);
 		context.waitTicks(20);
+		context.takeScreenshot("menu-miner");
+		clickMenu(context, 32, 131, 0);
+		context.waitTicks(15);
 		context.takeScreenshot("menu-all");
 		context.runOnClient(mc -> mc.screen.mouseScrolled(0, 0, 0, -1));
 		context.runOnClient(mc -> mc.screen.mouseScrolled(0, 0, 0, -1));
@@ -361,7 +367,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		clickMenu(context, 32, 263, 0);
 		clickMenu(context, 200, 100, 0);
 		check(Config.instance.blockOutline, "Block Outline turns on from the Visuals tab");
-		int[][] cards = {{200, 100}, {510, 100}, {200, 168}, {510, 168}, {200, 236}, {510, 236}, {200, 304}, {510, 304}, {200, 372}};
+		int[][] cards = {{200, 100}, {510, 100}, {200, 168}, {510, 168}, {200, 236}, {510, 236}, {200, 304}, {510, 304}};
 		for (int i = 0; i < cards.length; i++) {
 			clickMenu(context, cards[i][0], cards[i][1], 1);
 			context.waitTicks(12);
