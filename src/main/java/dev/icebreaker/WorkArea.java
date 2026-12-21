@@ -27,7 +27,7 @@ final class WorkArea {
 
 	static void select(Minecraft mc, boolean start) {
 		if (mc.player == null || mc.level == null) return;
-		Vec3 eye = Freecam.active() ? mc.gameRenderer.mainCamera().position() : mc.player.getEyePosition();
+		Vec3 eye = Freecam.active() ? mc.gameRenderer.getMainCamera().position() : mc.player.getEyePosition();
 		Vec3 look = Freecam.active() ? Vec3.directionFromRotation(Freecam.pitch(), Freecam.yaw()) : mc.player.getLookAngle();
 		var hit = mc.level.clip(new ClipContext(eye, eye.add(look.scale(128)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
 		if (hit.getType() != HitResult.Type.BLOCK) {

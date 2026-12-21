@@ -67,12 +67,6 @@ abstract class CameraMixin {
 		}
 	}
 
-	// Like spectators, a freecam inside a solid block turns off cave culling, which would otherwise hide the world.
-	@ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"))
-	private boolean packedIceMiner$freecamCulling(boolean spectator) {
-		return spectator || Freecam.active() || Spectate.viewing();
-	}
-
 	@ModifyReturnValue(method = "calculateFov", at = @At("RETURN"))
 	private float packedIceMiner$zoom(float original) {
 		return (float) (original / Support.zoom());

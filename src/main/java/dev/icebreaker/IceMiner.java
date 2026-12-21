@@ -197,7 +197,7 @@ public final class IceMiner {
 			return;
 		}
 
-		if (enabled && mc.gui.screen() == null && emptyWhitelist()) {
+		if (enabled && mc.screen == null && emptyWhitelist()) {
 			stopForEmptyWhitelist();
 		}
 		if (isWorking(mc)) {
@@ -263,7 +263,7 @@ public final class IceMiner {
 
 	private static boolean isWorking(Minecraft mc) {
 		LocalPlayer player = mc.player;
-		return enabled && !Support.busy() && player != null && mc.gameMode != null && mc.level != null && !Freecam.active() && !FreeLook.movesPlayer() && mc.gui.screen() == null && player.isAlive() && !player.isSpectator() && !player.isUsingItem();
+		return enabled && !Support.busy() && player != null && mc.gameMode != null && mc.level != null && !Freecam.active() && !FreeLook.movesPlayer() && mc.screen == null && player.isAlive() && !player.isSpectator() && !player.isUsingItem();
 	}
 
 	public static boolean isMoving(Minecraft mc) {

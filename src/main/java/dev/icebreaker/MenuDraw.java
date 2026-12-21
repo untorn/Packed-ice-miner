@@ -1,17 +1,17 @@
 package dev.icebreaker;
 
 import com.google.gson.Gson;
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.io.IOException;
@@ -19,12 +19,11 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
@@ -56,19 +55,18 @@ public final class MenuDraw {
 	}
 
 	private static RenderPipeline.Builder builder(String name, String shader) {
-		return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+		return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET, RenderPipelines.MATRICES_PROJECTION_SNIPPET)
 			.withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
 			.withVertexShader("core/position_tex_color").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/" + shader))
-			.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
-			.withBindGroupLayout(BindGroupLayouts.SAMPLER0).withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-			.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS);
+			.withSampler("Sampler0").withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+			.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS);
 	}
 
 	private static RenderPipeline.Builder blurPipeline(String name) {
 		return RenderPipeline.builder().withLocation(Identifier.fromNamespaceAndPath("packed-ice-miner", "pipeline/" + name))
 			.withVertexShader("core/screenquad").withFragmentShader(Identifier.fromNamespaceAndPath("packed-ice-miner", "core/menu_blur"))
-			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS).withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-			.withColorTargetState(ColorTargetState.DEFAULT).withPrimitiveTopology(PrimitiveTopology.TRIANGLES);
+			.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER).withSampler("Sampler0")
+			.withColorTargetState(ColorTargetState.DEFAULT).withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES);
 	}
 
 	private static Identifier asset(String name) {
@@ -143,7 +141,7 @@ public final class MenuDraw {
 		float strength = blurStrength;
 		if (strength <= 0) return;
 		blurStrength = 0;
-		RenderTarget screen = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		RenderTarget screen = Minecraft.getInstance().getMainRenderTarget();
 		int passes = Math.clamp(Math.round(strength / 3.5F), 1, DOWN.length);
 		float offset = strength * 0.5F;
 		RenderTarget source = screen;
@@ -161,7 +159,7 @@ public final class MenuDraw {
 	private static TextureTarget resize(TextureTarget target, int width, int height) {
 		width = Math.max(1, width);
 		height = Math.max(1, height);
-		if (target == null) return new TextureTarget("Ice Miner menu blur", width, height, false, GpuFormat.RGBA8_UNORM);
+		if (target == null) return new TextureTarget("Ice Miner menu blur", width, height, false);
 		if (target.width != width || target.height != height) target.resize(width, height);
 		return target;
 	}
@@ -169,11 +167,11 @@ public final class MenuDraw {
 	private static RenderTarget blur(RenderPipeline pipeline, RenderTarget from, RenderTarget to, float offset) {
 		var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(),
 			new Vector4f(from.width, from.height, offset, 0), new Vector3f(), new Matrix4f());
-		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner menu blur", to.getColorTextureView(), Optional.empty())) {
+		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ice Miner menu blur", to.getColorTextureView(), OptionalInt.empty())) {
 			pass.setPipeline(pipeline);
 			pass.bindTexture("Sampler0", from.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			pass.setUniform("DynamicTransforms", transforms);
-			pass.draw(3, 1, 0, 0);
+			pass.draw(0, 3);
 		}
 		return to;
 	}

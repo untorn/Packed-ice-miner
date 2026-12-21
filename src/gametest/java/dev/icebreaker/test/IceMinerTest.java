@@ -96,7 +96,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			server.runCommand("clear @a");
 			server.runCommand("item replace entity @a hotbar.4 with diamond_pickaxe[enchantments={efficiency:5}]");
 			placeIce(server);
-			world.getConnection().waitForChunksRender(false, 1200);
+			world.getClientLevel().waitForChunksRender(false, 1200);
 
 			context.runOnClient(mc -> dev.icebreaker.UpdateChecks.run());
 			dev.icebreaker.VisualChecks.run(context, server);
@@ -152,10 +152,10 @@ public class IceMinerTest implements FabricClientGameTest {
 			selectTab(context, 1);
 			bind(context, "Freecam Key", InputConstants.KEY_G);
 			selectTab(context, 2);
-			context.runOnClient(mc -> mc.gui.screen().resize(320, 240));
+			context.runOnClient(mc -> mc.screen.resize(320, 240));
 			context.waitTicks(6);
 			context.takeScreenshot("gui-compact");
-			context.runOnClient(mc -> mc.gui.screen().resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
+			context.runOnClient(mc -> mc.screen.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
 			bind(context, "FreeLook Key", InputConstants.KEY_H);
 			selectTab(context, 3);
 			clickMenu(context, 925, 119, 0);
@@ -193,11 +193,11 @@ public class IceMinerTest implements FabricClientGameTest {
 			context.takeScreenshot("hud-editor");
 			context.runOnClient(mc -> {
 				MouseButtonInfo button = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
-				MouseButtonEvent start = new MouseButtonEvent(24, mc.gui.screen().height - 60, button);
-				MouseButtonEvent end = new MouseButtonEvent(60, mc.gui.screen().height - 90, button);
-				mc.gui.screen().mouseClicked(start, false);
-				mc.gui.screen().mouseDragged(end, 36, -30);
-				mc.gui.screen().mouseReleased(end);
+				MouseButtonEvent start = new MouseButtonEvent(24, mc.screen.height - 60, button);
+				MouseButtonEvent end = new MouseButtonEvent(60, mc.screen.height - 90, button);
+				mc.screen.mouseClicked(start, false);
+				mc.screen.mouseDragged(end, 36, -30);
+				mc.screen.mouseReleased(end);
 			});
 			context.getInput().pressKey(InputConstants.KEY_RETURN);
 			context.waitTicks(3);
@@ -293,7 +293,7 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	private static void clickMenu(ClientGameTestContext context, double x, double y, int button) {
 		context.runOnClient(mc -> {
-			ClickGui gui = (ClickGui) mc.gui.screen();
+			ClickGui gui = (ClickGui) mc.screen;
 			float unit = ui(gui, "unit");
 			MouseButtonEvent event = new MouseButtonEvent(ui(gui, "ox") + unit * x,
 				ui(gui, "oy") + unit * y, new MouseButtonInfo(button == 0 ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT, 0));
@@ -305,7 +305,7 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	private static void scrollSettings(ClientGameTestContext context, double steps) {
 		context.runOnClient(mc -> {
-			ClickGui gui = (ClickGui) mc.gui.screen();
+			ClickGui gui = (ClickGui) mc.screen;
 			float unit = ui(gui, "unit");
 			gui.mouseScrolled(ui(gui, "ox") + unit * 1000, ui(gui, "oy") + unit * 200, 0, steps);
 			check(ui(gui, "popScroll") > 0, "settings panel scrolls");
@@ -329,7 +329,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			case "Highlights" -> 223;
 			default -> throw new AssertionError(label);
 		};
-		float pane = context.computeOnClient(mc -> ui((ClickGui) mc.gui.screen(), "paneX"));
+		float pane = context.computeOnClient(mc -> ui((ClickGui) mc.screen, "paneX"));
 		clickMenu(context, pane + 23 + 194 * fraction, y, 0);
 		if (label.equals("Mode")) {
 			clickMenu(context, pane + 100, 138 + 27 * ((Config.instance.mode + 1) % 5), 0);
@@ -368,8 +368,8 @@ public class IceMinerTest implements FabricClientGameTest {
 		clickMenu(context, 32, 131, 0);
 		context.waitTicks(15);
 		context.takeScreenshot("menu-all");
-		context.runOnClient(mc -> mc.gui.screen().mouseScrolled(0, 0, 0, -1));
-		context.runOnClient(mc -> mc.gui.screen().mouseScrolled(0, 0, 0, -1));
+		context.runOnClient(mc -> mc.screen.mouseScrolled(0, 0, 0, -1));
+		context.runOnClient(mc -> mc.screen.mouseScrolled(0, 0, 0, -1));
 		context.waitTicks(12);
 		context.takeScreenshot("menu-all-scrolled");
 		clickMenu(context, 32, 263, 0);
@@ -451,7 +451,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		context.takeScreenshot("settings-search");
 		context.runOnClient(mc -> {
-			mc.gui.setScreen(null);
+			mc.setScreen(null);
 			Config.paste(original);
 		});
 		context.waitTicks(3);
@@ -679,7 +679,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.waitTicks(8);
 		context.getInput().releaseKey(InputConstants.KEY_W);
 		check(context.computeOnClient(mc -> mc.player.position().distanceTo(start) < 0.01
-			&& mc.gameRenderer.mainCamera().position().distanceTo(mc.player.getEyePosition()) > 0.5
+			&& mc.gameRenderer.getMainCamera().position().distanceTo(mc.player.getEyePosition()) > 0.5
 			&& Config.instance.flySpeed > 1), "Freecam moves independently and scroll changes speed");
 		context.getInput().holdKey(InputConstants.KEY_H);
 		context.waitTicks(2);
@@ -689,7 +689,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.runOnClient(mc -> FreeLook.turn(160, 0));
 		context.waitTicks(3);
 		check(context.computeOnClient(mc -> mc.player.getYRot() == yaw && Config.instance.lookDistance == 3.5
-			&& Math.abs(Mth.wrapDegrees(mc.gameRenderer.mainCamera().yRot() - yaw - 24)) < 0.01), "FreeLook rotates independently and adjusts distance");
+			&& Math.abs(Mth.wrapDegrees(mc.gameRenderer.getMainCamera().yRot() - yaw - 24)) < 0.01), "FreeLook rotates independently and adjusts distance");
 		for (int i = 0; i < 9; i++) {
 			context.runOnClient(mc -> KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_H)));
 			context.waitTick();

@@ -31,7 +31,7 @@ public final class Spectate {
 	}
 
 	static void tick(Minecraft mc) {
-		if (PackedIceMiner.pressed(PackedIceMiner.SPECTATE_KEY) && mc.gui.screen() == null) {
+		if (PackedIceMiner.pressed(PackedIceMiner.SPECTATE_KEY) && mc.screen == null) {
 			setEnabled(mc, !enabled);
 		}
 		if (!enabled) {

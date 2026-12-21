@@ -27,11 +27,11 @@ public final class Freecam {
 			setEnabled(mc, false);
 		}
 		if (PackedIceMiner.pressed(PackedIceMiner.FREECAM_KEY)) {
-			if (mc.gui.screen() == null) {
+			if (mc.screen == null) {
 				setEnabled(mc, !active());
 			}
 		}
-		if (active() && (mc.gui.screen() != null || !mc.isWindowActive())) {
+		if (active() && (mc.screen != null || !mc.isWindowActive())) {
 			held = Input.EMPTY;
 		}
 	}
@@ -55,7 +55,7 @@ public final class Freecam {
 		yaw = owner.getYRot();
 		pitch = owner.getXRot();
 		Options keys = mc.options;
-		held = Config.instance.keepInput && mc.gui.screen() == null ? new Input(keys.keyUp.isDown(), keys.keyDown.isDown(),
+		held = Config.instance.keepInput && mc.screen == null ? new Input(keys.keyUp.isDown(), keys.keyDown.isDown(),
 			keys.keyLeft.isDown(), keys.keyRight.isDown(), keys.keyJump.isDown(), keys.keyShift.isDown(), keys.keySprint.isDown()) : Input.EMPTY;
 	}
 
@@ -67,7 +67,7 @@ public final class Freecam {
 		long now = System.nanoTime();
 		double dt = Math.min((now - lastFrame) * 1.0E-9, 0.05);
 		lastFrame = now;
-		if (mc.gui.screen() != null || mc.isPaused() || !mc.isWindowActive()) {
+		if (mc.screen != null || mc.isPaused() || !mc.isWindowActive()) {
 			velocity = Vec3.ZERO;
 			return position;
 		}

@@ -160,7 +160,7 @@ final class Hud {
 			transitionStart = now;
 		}
 		visibility = Mth.lerp(transition((now - transitionStart) / 220F), from, enabled ? 1F : 0F);
-		if (Minecraft.getInstance().gui.screen() instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty()) {
+		if (Minecraft.getInstance().screen instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty()) {
 			return;
 		}
 		List<Box> boxes = visibility > 0 ? layout(g.guiWidth(), g.guiHeight()) : List.of();

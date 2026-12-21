@@ -53,7 +53,7 @@ abstract class MouseHandlerMixin {
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$scroll(long window, double x, double y, CallbackInfo ci) {
-		if (window == minecraft.getWindow().handle() && minecraft.gui.screen() == null && y != 0 && Double.isFinite(y)
+		if (window == minecraft.getWindow().handle() && minecraft.screen == null && y != 0 && Double.isFinite(y)
 			&& (Freecam.scroll(y) || FreeLook.scroll(y) || Spectate.scroll(y))) {
 			ci.cancel();
 		}

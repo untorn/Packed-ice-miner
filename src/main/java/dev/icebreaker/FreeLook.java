@@ -23,12 +23,12 @@ public final class FreeLook {
 			disable(mc);
 		}
 		Config config = Config.instance;
-		if (PackedIceMiner.pressed(PackedIceMiner.FREELOOK_KEY) && mc.gui.screen() == null
+		if (PackedIceMiner.pressed(PackedIceMiner.FREELOOK_KEY) && mc.screen == null
 			&& (!config.lookHold || PackedIceMiner.FREELOOK_KEY.isDown())) {
 			setEnabled(mc, !active());
 			held = active() && config.lookHold;
 		}
-		if (!active() || mc.gui.screen() != null || !config.arrowControl || !mc.isWindowActive()) {
+		if (!active() || mc.screen != null || !config.arrowControl || !mc.isWindowActive()) {
 			return;
 		}
 		var window = mc.getWindow();

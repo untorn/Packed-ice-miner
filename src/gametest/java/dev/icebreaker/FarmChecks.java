@@ -81,11 +81,11 @@ public final class FarmChecks {
 			check(!hidden(repeater), "redstone comes back");
 			check(Config.export().equals(original), "Farm Mode settings restored");
 		});
-		context.runOnClient(mc -> mc.gui.setScreen(new ClickGui()));
+		context.runOnClient(mc -> mc.setScreen(new ClickGui()));
 		context.waitTicks(15);
 		dev.icebreaker.test.IceMinerTest.openFarm(context);
 		context.takeScreenshot("farm-menu");
-		context.runOnClient(mc -> mc.gui.setScreen(null));
+		context.runOnClient(mc -> mc.setScreen(null));
 		server.runCommand("fill 0 102 -2 1 102 -2 air");
 		server.runCommand("kill @e[tag=farm]");
 		context.waitTicks(3);

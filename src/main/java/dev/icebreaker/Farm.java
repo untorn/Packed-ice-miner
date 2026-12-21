@@ -49,7 +49,7 @@ public final class Farm {
 		int redstone = Config.instance.farmMode ? Config.instance.farmRedstone : 0;
 		if (redstone != hiddenRedstone) {
 			hiddenRedstone = redstone;
-			if (mc.level != null) mc.levelExtractor.allChanged();
+			if (mc.level != null) mc.levelRenderer.allChanged();
 		}
 		if (!Config.instance.farmMode) SOUNDS.clear();
 	}

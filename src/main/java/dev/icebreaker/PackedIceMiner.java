@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -75,16 +75,16 @@ public class PackedIceMiner implements ClientModInitializer {
 			FreeLook.tick(mc);
 			Spectate.tick(mc);
 			if (pressed(FARM_KEY)) {
-				if (mc.gui.screen() == null && mc.player != null) Farm.toggle();
+				if (mc.screen == null && mc.player != null) Farm.toggle();
 			}
 			if (pressed(PROFILE_KEY)) {
-				if (mc.gui.screen() == null && mc.player != null) Profiles.next(mc);
+				if (mc.screen == null && mc.player != null) Profiles.next(mc);
 			}
 			if (pressed(FIRST_KEY)) {
-				if (mc.gui.screen() == null && mc.player != null) WorkArea.select(mc, true);
+				if (mc.screen == null && mc.player != null) WorkArea.select(mc, true);
 			}
 			if (pressed(SECOND_KEY)) {
-				if (mc.gui.screen() == null && mc.player != null) WorkArea.select(mc, false);
+				if (mc.screen == null && mc.player != null) WorkArea.select(mc, false);
 			}
 			Farm.tick(mc);
 			Updater.tick(mc);
@@ -110,16 +110,16 @@ public class PackedIceMiner implements ClientModInitializer {
 				IceMiner.setEnabled(mc, !IceMiner.isEnabled());
 			}
 			if (pressed(GUI_KEY)) {
-				if (mc.player != null && mc.gui.screen() == null) {
-					mc.gui.setScreen(new ClickGui());
+				if (mc.player != null && mc.screen == null) {
+					mc.setScreen(new ClickGui());
 				}
 			}
 			Survey.tick(mc);
 			IceMiner.tick(mc);
 		});
-		LevelExtractionEvents.END_EXTRACTION.register(context -> {
+		LevelRenderEvents.END_EXTRACTION.register(context -> {
 			Minecraft mc = Minecraft.getInstance();
-			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameRenderThreadGizmos()) {
+			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameGizmos()) {
 				BreakVisuals.render(mc, context.camera().getCullFrustum());
 				Visuals.render(mc, context.camera(), context.levelState(), ((GameRendererAccessor) mc.gameRenderer).packedIceMiner$blockOutline());
 			}

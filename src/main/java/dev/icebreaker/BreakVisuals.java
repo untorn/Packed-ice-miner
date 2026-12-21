@@ -158,7 +158,7 @@ public final class BreakVisuals {
 		}
 		BlockShape shape = group.shape;
 		if (shape == null) return;
-		Vec3 eye = mc.gameRenderer.mainCamera().position();
+		Vec3 eye = mc.gameRenderer.getMainCamera().position();
 		var gizmo = Gizmos.addGizmo((primitives, alpha) -> shape.draw(primitives, style, alpha, view, eye));
 		if (Config.instance.throughBlocks) gizmo.setAlwaysOnTop();
 	}
