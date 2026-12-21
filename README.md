@@ -1,14 +1,23 @@
 # Packed Ice Miner
 
-A client-side Fabric mod for Minecraft 1.21.11 and 26.4.1. It mines leftover packed ice within reach and leaves the ice in your Litematica schematic alone. It also has camera, FPS and visual modules, all in one menu.
+A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftover packed ice within reach and leaves the ice in your Litematica schematic alone. It also has camera, FPS and visual modules, all in one menu.
 
 ![Turning on Ice Miner in the menu, then mining the ice around the player](docs/demo.gif)
 
 ## Install
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) 0.17.0 or newer for Minecraft 1.21.11 or 26.4.1.
+1. Install [Fabric Loader](https://fabricmc.net/use/) 0.17.0 or newer for your Minecraft version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
-3. Download the jar for your Minecraft version from the [latest release](https://github.com/untorn/Packed-ice-miner/releases/latest) and put it in the same folder. The 26.4.1 jar ends in `-mc26.4.jar`, the other one is for 1.21.11.
+3. Download the jar for your Minecraft version from the [latest release](https://github.com/untorn/Packed-ice-miner/releases/latest) and put it in the same folder:
+
+   | Minecraft | File name ends in | Java |
+   |---|---|---|
+   | 1.21.11 | the version number, such as `1.0.43.jar` | 21 or newer |
+   | 26.1, 26.1.1 or 26.1.2 | `-mc26.1.jar` | 25 or newer |
+   | 26.2 | `-mc26.2.jar` | 25 or newer |
+   | 26.3 | `-mc26.3.jar` | 25 or newer |
+   | 26.4.1 | `-mc26.4.jar` | 25 or newer |
+
 4. Optional: add [Litematica](https://modrinth.com/mod/litematica) and [MaLiLib](https://modrinth.com/mod/malilib) to work from schematics.
 
 ## Use
@@ -43,7 +52,7 @@ Hides TNT, dropped items, explosions, redstone and more to raise your FPS near b
 
 ## Build
 
-You need Java 21. The Minecraft 26.4.1 version is on the [`mc-26.4`](https://github.com/untorn/Packed-ice-miner/tree/mc-26.4) branch and needs Java 25.
+You need Java 21. Each Minecraft 26 version has its own branch, `mc-26.1` to [`mc-26.4`](https://github.com/untorn/Packed-ice-miner/tree/mc-26.4), and needs Java 25.
 
 ```
 ./gradlew build
