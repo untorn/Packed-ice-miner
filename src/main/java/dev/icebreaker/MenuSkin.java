@@ -44,6 +44,12 @@ public final class MenuSkin {
 	private static int left, top, right, bottom;
 	private static float scale = 1;
 
+	/** The home page's colors, for all of Minecraft's menus whatever the theme of ours is. */
+	private static final int BLUE = 0xff2f8fe8, GLASS = 0x99101c32, GLASS_OVER = 0xb32c4266, FIELD = 0xa6060b16;
+
+	/** Where the slider being drawn starts, for the filled part up to its handle. */
+	private static int sliderX, sliderY;
+
 	private static String skinOf;
 	private static CompletableFuture<Optional<PlayerSkin>> skin;
 
@@ -58,14 +64,13 @@ public final class MenuSkin {
 			// The account switcher's button is a black picture; this is the same button in the menu's look.
 			boolean over = sprite.getPath().endsWith("focus");
 			if (home) MenuDraw.shape(g, x, y, w, h, h / 2F, false, over ? 0x4dffffff : 0x24ffffff);
-			else box(g, x, y, w, h, IceUi.background(), over ? IceUi.accent() : 0x1fffffff, 1);
+			else box(g, x, y, w, h, over ? GLASS_OVER : GLASS, over ? 0x73ffffff : 0x1fffffff, 1);
 			MenuDraw.ICON.draw(g, "\uea12", x + (w - MenuDraw.ICON.width("\uea12", h * 0.6F)) / 2, y + h * 0.2F, h * 0.6F, -1);
 			return true;
 		}
 		if (!sprite.getNamespace().equals("minecraft")) return false;
 		graphics = g;
 		float alpha = (color >>> 24) / 255F;
-		int accent = IceUi.accent(), back = IceUi.background();
 		if (home && sprite.getPath().startsWith("widget/button")) {
 			boolean over = sprite.getPath().endsWith("highlighted"), off = sprite.getPath().endsWith("disabled");
 			float r = Math.min(IceUi.cardRadius() * 0.55F * scale, h / 2F);
@@ -73,18 +78,27 @@ public final class MenuSkin {
 			MenuDraw.shape(g, x, y, w, h, r, true, IceUi.fade(over ? 0x73ffffff : 0x14ffffff, alpha));
 			return true;
 		}
+		if (sprite.getPath().startsWith("widget/slider") && !sprite.getPath().contains("handle")) {
+			sliderX = x;
+			sliderY = y;
+		}
 		switch (sprite.getPath()) {
-			case "widget/button", "widget/slider" -> box(g, x, y, w, h, back, 0x1fffffff, alpha);
-			case "widget/button_highlighted", "widget/slider_highlighted" -> box(g, x, y, w, h, ARGB.srgbLerp(0.14F, back, -1), accent, alpha);
-			case "widget/button_disabled" -> box(g, x, y, w, h, back, 0x0fffffff, alpha * 0.55F);
-			case "widget/text_field" -> box(g, x, y, w, h, 0xff0b0c10, 0x1fffffff, alpha);
-			case "widget/text_field_highlighted" -> box(g, x, y, w, h, 0xff0b0c10, accent, alpha);
-			case "widget/slider_handle", "widget/slider_handle_highlighted" ->
-				MenuDraw.shape(g, x + 1.5F, y + 3, w - 3, h - 6, (w - 3) / 2F, false, IceUi.fade(sprite.getPath().endsWith("highlighted") ? -1 : accent, alpha));
+			case "widget/button", "widget/slider" -> box(g, x, y, w, h, GLASS, 0x1fffffff, alpha);
+			case "widget/button_highlighted", "widget/slider_highlighted" -> box(g, x, y, w, h, GLASS_OVER, 0x73ffffff, alpha);
+			case "widget/button_disabled" -> box(g, x, y, w, h, GLASS, 0x0fffffff, alpha * 0.55F);
+			case "widget/text_field" -> box(g, x, y, w, h, FIELD, 0x1fffffff, alpha);
+			case "widget/text_field_highlighted" -> box(g, x, y, w, h, FIELD, BLUE, alpha);
+			case "widget/slider_handle", "widget/slider_handle_highlighted" -> {
+				boolean over = sprite.getPath().endsWith("highlighted");
+				if (sliderY == y && sliderX <= x) {
+					float filled = x + w - sliderX;
+					MenuDraw.shape(g, sliderX, y, filled, h, Math.min(radius(h), filled / 2), false, IceUi.fade(BLUE & 0xffffff | (over ? 0xb3000000 : 0x80000000), alpha));
+				} else MenuDraw.shape(g, x + 1.5F, y + 3, w - 3, h - 6, (w - 3) / 2F, false, IceUi.fade(over ? -1 : BLUE, alpha));
+			}
 			case "widget/checkbox", "widget/checkbox_highlighted" ->
-				box(g, x, y, w, h, 0xff0b0c10, sprite.getPath().endsWith("highlighted") ? accent : 0x33ffffff, alpha);
+				box(g, x, y, w, h, FIELD, sprite.getPath().endsWith("highlighted") ? BLUE : 0x33ffffff, alpha);
 			case "widget/checkbox_selected", "widget/checkbox_selected_highlighted" -> {
-				box(g, x, y, w, h, accent, sprite.getPath().endsWith("highlighted") ? -1 : accent, alpha);
+				box(g, x, y, w, h, BLUE, sprite.getPath().endsWith("highlighted") ? -1 : BLUE, alpha);
 				MenuDraw.ICON.draw(g, "\uea05", x + (w - MenuDraw.ICON.width("\uea05", h * 0.7F)) / 2, y + h * 0.15F, h * 0.7F, IceUi.fade(-1, alpha));
 			}
 			case "widget/tab", "widget/tab_highlighted" -> {
@@ -92,7 +106,7 @@ public final class MenuSkin {
 				MenuDraw.shape(g, x + 1, y + 2, w - 2, h - 4, (h - 4) / 2F, false, IceUi.fade(hover, alpha));
 			}
 			case "widget/tab_selected", "widget/tab_selected_highlighted" ->
-				MenuDraw.shape(g, x + 1, y + 2, w - 2, h - 4, (h - 4) / 2F, false, IceUi.fade(accent & 0xffffff | 0x59000000, alpha));
+				MenuDraw.shape(g, x + 1, y + 2, w - 2, h - 4, (h - 4) / 2F, false, IceUi.fade(BLUE & 0xffffff | 0x80000000, alpha));
 			case "widget/scroller_background" -> MenuDraw.shape(g, x + w / 2F - 1, y, 2, h, 1, false, IceUi.fade(0x14ffffff, alpha));
 			case "widget/scroller" -> MenuDraw.shape(g, x + w / 2F - 2, y, 4, h, 2, false, IceUi.fade(0x8cffffff, alpha));
 			default -> {
@@ -228,12 +242,12 @@ public final class MenuSkin {
 		return active() ? 0xff070b16 : original;
 	}
 
-	/** The loading bar as a thin track with the theme color; false leaves it to Minecraft. */
+	/** The loading bar as a thin blue track; false leaves it to Minecraft. */
 	public static boolean loadingBar(GuiGraphics g, int x0, int y0, int x1, int y1, float progress, float alpha) {
 		if (!active()) return false;
 		int a = Math.round(alpha * 255), middle = (y0 + y1) / 2;
 		g.fill(x0, middle - 1, x1, middle + 1, ARGB.color(a / 5, 255, 255, 255));
-		g.fill(x0, middle - 1, x0 + Math.round((x1 - x0) * progress), middle + 1, ARGB.color(a, IceUi.accent()));
+		g.fill(x0, middle - 1, x0 + Math.round((x1 - x0) * progress), middle + 1, ARGB.color(a, BLUE));
 		return true;
 	}
 
@@ -241,7 +255,7 @@ public final class MenuSkin {
 	public static boolean selection(GuiGraphics g, int x, int y, int w, int h, boolean focused) {
 		if (!active()) return false;
 		MenuDraw.shape(g, x, y, w, h, 8, false, 0x1fffffff);
-		MenuDraw.shape(g, x, y, w, h, 8, true, focused ? IceUi.accent() : 0x40ffffff);
+		MenuDraw.shape(g, x, y, w, h, 8, true, focused ? BLUE : 0x40ffffff);
 		return true;
 	}
 
@@ -348,9 +362,13 @@ public final class MenuSkin {
 		return true;
 	}
 
+	private static float radius(float h) {
+		return Math.min(IceUi.cardRadius() / 2F, h * 0.4F);
+	}
+
 	private static void box(GuiGraphics g, float x, float y, float w, float h, int fill, int edge, float alpha) {
-		float r = Math.min(6, h / 2);
-		MenuDraw.shape(g, x, y, w, h, r, false, IceUi.fade(fill & 0xffffff | 0xd9000000, alpha));
+		float r = radius(h);
+		MenuDraw.shape(g, x, y, w, h, r, false, IceUi.fade(fill, alpha));
 		MenuDraw.shape(g, x, y, w, h, r, true, IceUi.fade(edge, alpha));
 	}
 }
