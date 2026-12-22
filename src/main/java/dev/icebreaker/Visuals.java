@@ -250,7 +250,7 @@ public final class Visuals {
 		if (!config.jumpCircle) WAVES.clear();
 		WAVES.removeIf(wave -> now - wave.start >= (wave.seconds + (wave.ripple ? 0.14F * (RIPPLES - 1) : 0)) * 1000);
 		int color = config.jumpTheme ? IceUi.accent() : config.jumpColor;
-		Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+		Vec3 eye = Minecraft.getInstance().gameRenderer.mainCamera().position();
 		for (Wave wave : WAVES) {
 			float seconds = (now - wave.start) / 1000F;
 			Gizmos.addGizmo((primitives, alpha) -> {

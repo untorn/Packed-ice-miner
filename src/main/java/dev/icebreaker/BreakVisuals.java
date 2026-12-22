@@ -94,7 +94,7 @@ public final class BreakVisuals {
 		}
 
 		if (IceMiner.isEnabled() && Config.instance.rangeCircle) {
-			Vec3 center = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0, 0.02, 0), eye = mc.gameRenderer.getMainCamera().position();
+			Vec3 center = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0, 0.02, 0), eye = mc.gameRenderer.mainCamera().position();
 			Gizmos.addGizmo((primitives, alpha) -> circle(primitives, mc.level, center, eye));
 		}
 	}
