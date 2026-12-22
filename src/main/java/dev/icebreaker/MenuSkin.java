@@ -508,7 +508,7 @@ public final class MenuSkin {
 		String type = widget.getClass().getName();
 		boolean popup = type.equals(SWITCHER + "PopupButton");
 		if (!popup && !type.endsWith(".vproxymanager.ui.BlackProxyButton")) return false;
-		boolean over = widget.active && widget.isHoveredOrFocused();
+		boolean over = widget.active && (widget.isHovered() || widget.isFocused());
 		box(g, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), over ? GLASS_OVER : popup ? 0x1affffff : GLASS, over ? 0x73ffffff : 0x1fffffff, widget.active ? 1 : 0.5F);
 		graphics = g;
 		if (!label(widget, widget.getMessage(), 2)) g.drawCenteredString(Minecraft.getInstance().font, widget.getMessage(), widget.getX() + widget.getWidth() / 2, widget.getY() + (widget.getHeight() - 8) / 2, -1);
