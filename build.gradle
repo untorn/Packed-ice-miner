@@ -10,16 +10,6 @@ tasks.named('remapJar') {
 	doLast {
 		buildNumberFile.text = buildNumber.toString()
 		fileTree(destinationDirectory) { include 'packed-ice-miner-*.jar'; exclude "*-${version}.jar" }.each { it.delete() }
-		def mods = file("${System.getenv('APPDATA')}/ModrinthApp/profiles/Actions & Java (1)/mods")
-		if (mods.isDirectory()) {
-			// A running game locks its jar; copying anyway would leave two versions and Fabric refuses to start.
-			def locked = fileTree(mods) { include 'packed-ice-miner-*.jar' }.findAll { !it.delete() }
-			if (locked) {
-				logger.warn("Not copied to mods: close Minecraft first, could not remove ${locked*.name}")
-			} else {
-				copy { from archiveFile; into mods }
-			}
-		}
 	}
 }
 // The lines main added since a release that a Minecraft 26 folder lacks: settling a merge conflict on the port's side drops them silently.
