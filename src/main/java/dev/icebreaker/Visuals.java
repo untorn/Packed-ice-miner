@@ -251,16 +251,17 @@ public final class Visuals {
 		if (!config.jumpCircle) WAVES.clear();
 		WAVES.removeIf(wave -> now - wave.start >= (wave.seconds + (wave.ripple ? 0.14F * (RIPPLES - 1) : 0)) * 1000);
 		int color = config.jumpTheme ? IceUi.accent() : config.jumpColor;
+		Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		for (Wave wave : WAVES) {
 			float seconds = (now - wave.start) / 1000F;
 			Gizmos.addGizmo((primitives, alpha) -> {
-				if (wave.ripple) ripple(primitives, wave, seconds, color);
-				else shockwave(primitives, wave, seconds / wave.seconds, color);
+				if (wave.ripple) ripple(primitives, wave, seconds, color, eye);
+				else shockwave(primitives, wave, seconds / wave.seconds, color, eye);
 			});
 		}
 	}
 
-	private static void shockwave(GizmoPrimitives primitives, Wave wave, float progress, int color) {
+	private static void shockwave(GizmoPrimitives primitives, Wave wave, float progress, int color, Vec3 eye) {
 		float front = 0.6F + wave.radius * (1 - Mth.square(1 - progress));
 		float fade = progress < 0.55F ? 1 : Mth.square(1 - (progress - 0.55F) / 0.45F);
 		for (Tile tile : wave.tiles.values()) {
@@ -268,6 +269,7 @@ public final class Visuals {
 			float near = Math.max(0, 1 - (front - tile.distance) / 3.2F);
 			double y = tile.top + 0.012 + 0.09 * Math.sin(Math.PI * near) * near;
 			Vec3[] v = {new Vec3(tile.x, y, tile.z), new Vec3(tile.x + 1, y, tile.z), new Vec3(tile.x + 1, y, tile.z + 1), new Vec3(tile.x, y, tile.z + 1)};
+			for (int i = 0; i < 4; i++) v[i] = BreakVisuals.nearer(v[i], eye);
 			float fill = (float) Config.instance.jumpFill * fade * (0.05F + 0.42F * (float) Math.pow(near, 1.6));
 			if (fill > 0.003F) BreakVisuals.face(primitives, v[0], v[1], v[2], v[3], ARGB.color(fill, color));
 			int[][] sides = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
@@ -281,23 +283,23 @@ public final class Visuals {
 		}
 	}
 
-	private static void ripple(GizmoPrimitives primitives, Wave wave, float seconds, int color) {
+	private static void ripple(GizmoPrimitives primitives, Wave wave, float seconds, int color, Vec3 eye) {
 		for (int i = 0; i < RIPPLES; i++) {
 			float t = (seconds - 0.14F * i) / wave.seconds;
 			if (t < 0 || t > 1) continue;
 			double radius = 0.25 + wave.radius * (1 - Math.pow(1 - t, 4)) * (1 - 0.12 * i);
 			float alpha = Mth.square(1 - t) * (i == 0 ? 1 : 0.7F);
-			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.35F, color), 10);
-			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.95F, color), 4);
-			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.8F, -1), 1.5F);
+			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.35F, color), 10, eye);
+			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.95F, color), 4, eye);
+			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.8F, -1), 1.5F, eye);
 		}
 	}
 
-	private static void ring(GizmoPrimitives primitives, Vec3 center, double radius, int color, float width) {
-		Vec3 previous = center.add(radius, 0.02, 0);
+	private static void ring(GizmoPrimitives primitives, Vec3 center, double radius, int color, float width, Vec3 eye) {
+		Vec3 previous = BreakVisuals.nearer(center.add(radius, 0.02, 0), eye);
 		for (int i = 1; i <= RING_SEGMENTS; i++) {
 			double angle = Mth.TWO_PI * i / RING_SEGMENTS;
-			Vec3 next = center.add(Math.cos(angle) * radius, 0.02, Math.sin(angle) * radius);
+			Vec3 next = BreakVisuals.nearer(center.add(Math.cos(angle) * radius, 0.02, Math.sin(angle) * radius), eye);
 			primitives.addLine(previous, next, color, width);
 			previous = next;
 		}
