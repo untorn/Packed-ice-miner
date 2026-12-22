@@ -2,8 +2,10 @@ package dev.icebreaker;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -46,7 +48,7 @@ public final class MenuSkin {
 	private static GuiGraphics page;
 	private static int left, top, right, bottom;
 	private static float scale = 1;
-	private static final int HEADER = 58;
+	private static final int HEADER = 46;
 	/** The account switcher's button on the home page. */
 	private static AbstractWidget accounts;
 	/** The page the worlds and servers were counted for. */
@@ -61,6 +63,44 @@ public final class MenuSkin {
 
 	private static String skinOf;
 	private static CompletableFuture<Optional<PlayerSkin>> skin;
+
+	/** A picture from the icon sheet and the color of the tile it sits on. */
+	private record Icon(String glyph, int color) {
+	}
+
+	private static final Icon DEFAULT = new Icon("\uea06", 0xff6e7a8f);
+
+	/** The icon for a button by what its label is translated from; null for none. */
+	private static Icon icon(String key) {
+		return switch (key) {
+			case "menu.singleplayer" -> new Icon("\ueb00", 0xff34c759);
+			case "menu.multiplayer" -> new Icon("\ueb01", 0xff0a84ff);
+			case "menu.online" -> new Icon("\ueb02", 0xffaf52de);
+			case "modmenu.title" -> new Icon("\ueb03", 0xffff9f0a);
+			case "accounts" -> new Icon("\ueb04", 0xffff375f);
+			case "menu.options" -> new Icon("\ueb05", 0xff7c8798);
+			case "ias.add.microsoft" -> new Icon("\ueb06", 0xff34c759);
+			case "ias.add.offline", "ias.accounts.offlineLogin" -> new Icon("\ueb09", 0xff7c8798);
+			case "ias.accounts.add" -> new Icon("\ueb07", 0xff0a84ff);
+			case "ias.accounts.login" -> new Icon("\ueb08", 0xff34c759);
+			case "ias.accounts.edit" -> new Icon("\ueb0a", 0xffff9f0a);
+			case "ias.accounts.delete", "ias.accounts.deleteAll", "ias.delete" -> new Icon("\ueb0b", 0xffff453a);
+			case "ias.accounts.openImport" -> new Icon("\ueb0d", 0xff0a84ff);
+			case "ias.accounts.bulkImport" -> new Icon("\ueb0e", 0xffaf52de);
+			case "ias.accounts.checkUsernames" -> new Icon("\ueb0f", 0xff34c759);
+			case "ias.accounts.checkHypixel" -> new Icon("\ueb10", 0xffff9f0a);
+			case "ias.providers" -> new Icon("\ueb15", 0xffff9f0a);
+			case "gui.back" -> new Icon("\ueb11", 0xff7c8798);
+			default -> null;
+		};
+	}
+
+	/** An icon on a small colored tile, like those in a phone's settings. */
+	private static void chip(GuiGraphics g, Icon icon, float x, float y, float size, float alpha) {
+		MenuDraw.shape(g, x, y, size, size, size * 0.28F, false, IceUi.fade(icon.color, alpha));
+		float glyph = size * 0.74F;
+		MenuDraw.ICON.draw(g, icon.glyph, x + (size - MenuDraw.ICON.width(icon.glyph, glyph)) / 2, y + (size - glyph) / 2, glyph, IceUi.fade(-1, alpha));
+	}
 
 	public static boolean active() {
 		return Config.instance.menuRestyle;
@@ -84,6 +124,10 @@ public final class MenuSkin {
 			float start = x + (w - MenuDraw.ICON.width("\uea12", icon) - (wide ? gap + text : 0)) / 2;
 			MenuDraw.ICON.draw(g, "\uea12", start, y + (h - icon) / 2, icon, -1);
 			if (wide) MenuDraw.BOLD.draw(g, label, start + MenuDraw.ICON.width("\uea12", icon) + gap, y + (h - size) / 2, size, -1);
+			return true;
+		}
+		if (row != null && sprite.getPath().startsWith("warning")) {
+			MenuDraw.ICON.draw(g, "\ueb14", x + 1, y + 4, 8, 0xffffd60a);
 			return true;
 		}
 		if (!sprite.getNamespace().equals("minecraft")) return false;
@@ -168,7 +212,12 @@ public final class MenuSkin {
 		float size = Math.min(9, widget.getHeight() * 0.45F), room = widget.getWidth() - 2 * margin;
 		if (plain == null || MenuDraw.MEDIUM.width(plain.text, size) > room) return false;
 		String text = plain.text;
-		float x = widget.getX() + (widget.getWidth() - MenuDraw.MEDIUM.width(text, size)) / 2;
+		Icon icon = accountPage() ? icon(key(message)) : null;
+		float chip = icon == null ? 0 : Math.min(12, widget.getHeight() - 8), gap = icon == null ? 0 : 5, width = MenuDraw.MEDIUM.width(text, size);
+		if (chip + gap + width > room) chip = gap = 0;
+		float x = widget.getX() + (widget.getWidth() - width - chip - gap) / 2;
+		if (chip > 0) chip(g, icon, x, widget.getY() + (widget.getHeight() - chip) / 2, chip, widget.getAlpha() * (widget.active ? 1 : 0.35F));
+		x += chip + gap;
 		int color = IceUi.fade(!widget.active ? 0xff8e8e96 : plain.color == null ? -1 : plain.color.getValue() | 0xff000000, widget.getAlpha());
 		MenuDraw.MEDIUM.draw(g, text, x,
 			widget.getY() + (widget.getHeight() - size) / 2, size, color);
@@ -192,23 +241,15 @@ public final class MenuSkin {
 	/** A home page button's icon and name: side by side, or the name under the icon on the tall ones. */
 	private static void card(GuiGraphics g, AbstractWidget widget, String key, String text) {
 		float opacity = widget.getAlpha() * (widget.active ? 1 : 0.4F), h = widget.getHeight();
-		boolean tall = h > 36 * scale;
-		float pad = (tall ? 8 : 5) * scale, chip = tall ? 20 * scale : h - 2 * pad, x = widget.getX() + pad, y = widget.getY() + pad;
-		String icon = switch (key) {
-			case "menu.singleplayer", "accounts" -> "\uea12";
-			case "menu.multiplayer" -> "\uea01";
-			case "menu.online" -> "\uea1b";
-			case "menu.options" -> "\uea14";
-			default -> "\uea06";
-		};
-		MenuDraw.shape(g, x, y, chip, chip, chip / 2, false, IceUi.fade(tall ? BLUE : 0x24ffffff, opacity));
-		float glyph = chip * 0.58F;
-		MenuDraw.ICON.draw(g, icon, x + (chip - MenuDraw.ICON.width(icon, glyph)) / 2, y + (chip - glyph) / 2, glyph, IceUi.fade(-1, opacity));
+		boolean tall = h > 30 * scale;
+		float pad = (tall ? 6 : 4) * scale, chip = tall ? 16 * scale : h - 2 * pad, x = widget.getX() + pad, y = widget.getY() + pad;
+		Icon icon = icon(key);
+		chip(g, icon == null ? DEFAULT : icon, x, y, chip, opacity);
 		MenuDraw.Face face = tall ? MenuDraw.BOLD : MenuDraw.MEDIUM;
-		float textX = tall ? x : x + chip + 6 * scale, size = (tall ? 10 : 9) * scale;
+		float textX = tall ? x : x + chip + 5 * scale, size = (tall ? 8.5F : 7.5F) * scale;
 		size *= Math.min(1, (widget.getRight() - pad - textX) / face.width(text, size));
 		String count = !tall ? "" : key.equals("menu.singleplayer") ? worlds : servers;
-		MenuDraw.MEDIUM.draw(g, count, widget.getRight() - pad - MenuDraw.MEDIUM.width(count, 7.5F * scale), y + (chip - 7.5F * scale) / 2, 7.5F * scale, IceUi.fade(0x99e4ecf7, opacity));
+		MenuDraw.MEDIUM.draw(g, count, widget.getRight() - pad - MenuDraw.MEDIUM.width(count, 6.5F * scale), y + (chip - 6.5F * scale) / 2, 6.5F * scale, IceUi.fade(0x99e4ecf7, opacity));
 		face.draw(g, text, textX, tall ? widget.getBottom() - pad - size : widget.getY() + (h - size) / 2, size, IceUi.fade(-1, opacity));
 	}
 
@@ -237,7 +278,8 @@ public final class MenuSkin {
 	/** Text in a row of one of Minecraft's lists, in the menu's font; false leaves it to Minecraft, as for text in several colors. */
 	public static boolean listText(GuiGraphics g, FormattedCharSequence text, int x, int y, int color) {
 		if (g == page && inWindow(x, y) && says(text, Minecraft.getInstance().getUser().getName())) return true;
-		if (!inList && !home || !active() || ARGB.alpha(color) == 0) return false;
+		if (row != null && rowText(g, text, x, y, color)) return true;
+		if (!inList && !home && !accountPage() || !active() || ARGB.alpha(color) == 0) return false;
 		Plain plain = plain(text, MenuDraw.MEDIUM);
 		if (plain == null) return false;
 		if (home && y >= g.guiHeight() - 24) {
@@ -291,7 +333,7 @@ public final class MenuSkin {
 	public static boolean separator(GuiGraphics g, Identifier texture, int x, int y, int w) {
 		if (!active() || !texture.getNamespace().equals("minecraft") || !texture.getPath().endsWith("_separator.png")) return false;
 		if (texture.getPath().endsWith("header_separator.png")) y++;
-		g.fill(x, y, x + w, y + 1, 0x1affffff);
+		if (!accountPage()) g.fill(x, y, x + w, y + 1, 0x1affffff);
 		return true;
 	}
 
@@ -329,29 +371,28 @@ public final class MenuSkin {
 		tiles.sort(order);
 		rest.sort(order);
 		if (accounts != null) rest.add(Math.max(0, rest.size() - 1), accounts);
-		int rows = (rest.size() + 1) / 2, units = HEADER + (tiles.isEmpty() ? 0 : 58) + rows * 30 + 8;
-		scale = Math.clamp((screen.height - 40F) / units, 0.8F, 1.35F);
-		scale = Math.min(scale, Math.max(1, screen.height / 340F));
-		int pad = px(13), gap = px(6), half = px(125);
+		int rows = (rest.size() + 1) / 2, units = HEADER + (tiles.isEmpty() ? 0 : 45) + rows * 24 + 6;
+		scale = Math.clamp((screen.height - 40F) / units, 0.8F, 1);
+		int pad = px(11), gap = px(5), half = px(103);
 		left = middle - half;
 		right = middle + half;
 		top = Math.max(4, (screen.height - px(units)) / 2);
 		int y = top + px(HEADER);
-		if (!tiles.isEmpty()) y = row(tiles, y, px(52), pad, gap);
+		if (!tiles.isEmpty()) y = row(tiles, y, px(40), pad, gap);
 		// With an odd number the first one gets a whole row, so Options keeps its corner.
 		int first = rest.size() % 2;
-		if (first == 1) y = row(rest.subList(0, 1), y, px(24), pad, gap);
-		for (int i = first; i < rest.size(); i += 2) y = row(rest.subList(i, i + 2), y, px(24), pad, gap);
-		bottom = y - gap + px(14);
+		if (first == 1) y = row(rest.subList(0, 1), y, px(19), pad, gap);
+		for (int i = first; i < rest.size(); i += 2) y = row(rest.subList(i, i + 2), y, px(19), pad, gap);
+		bottom = y - gap + px(11);
 		int free = right - pad;
 		if (quit != null) {
-			free -= px(20);
-			quit.setRectangle(px(20), px(20), free, top + px(19));
+			free -= px(16);
+			quit.setRectangle(px(16), px(16), free, top + px(16));
 			free -= px(6);
 		}
 		for (AbstractWidget widget : small) {
 			free -= 20;
-			widget.setPosition(free, top + px(29) - 10);
+			widget.setPosition(free, top + px(24) - 10);
 			free -= 4;
 		}
 		page = g;
@@ -363,15 +404,15 @@ public final class MenuSkin {
 		MenuDraw.shape(g, left, top, w, h, r, true, IceUi.fade(0x2effffff, alpha));
 		Minecraft minecraft = Minecraft.getInstance();
 		String name = minecraft.getUser().getName();
-		int face = px(32), x = left + pad + face + px(9);
+		int face = px(26), x = left + pad + face + px(8);
 		g.blit(MenuDraw.AVATAR, face(minecraft, name).body().texturePath(), left + pad, top + pad, 0, 0, face, face, face, face, IceUi.fade(-1, alpha));
 		LocalDateTime now = LocalDateTime.now();
 		int hour = now.getHour();
 		String greeting = hour < 5 || hour >= 21 ? "Good night, " : hour < 12 ? "Good morning, " : hour < 17 ? "Good afternoon, " : "Good evening, ";
 		float room = free - x;
-		header(g, MenuDraw.MEDIUM, "Hello!", x, 13, 8.5F, room, 0xffa9d3ff, alpha);
-		header(g, MenuDraw.BOLD, greeting + name, x, 23, 12.5F, room, -1, alpha);
-		header(g, MenuDraw.MEDIUM, now.format(DateTimeFormatter.ofPattern("EEEE, MMM d \u00b7 h:mm a", Locale.ENGLISH)), x, 38, 8, room, 0xa6e4ecf7, alpha);
+		header(g, MenuDraw.MEDIUM, "Hello!", x, 11, 7, room, 0xffa9d3ff, alpha);
+		header(g, MenuDraw.BOLD, greeting + name, x, 19, 10.5F, room, -1, alpha);
+		header(g, MenuDraw.MEDIUM, now.format(DateTimeFormatter.ofPattern("EEEE, MMM d \u00b7 h:mm a", Locale.ENGLISH)), x, 31.5F, 6.5F, room, 0xa6e4ecf7, alpha);
 		if (screen != counted) count(minecraft, screen);
 	}
 
@@ -392,6 +433,135 @@ public final class MenuSkin {
 
 	private static String amount(int count, String of) {
 		return count == 0 ? "" : count + " " + of + (count == 1 ? "" : "s");
+	}
+
+	/** The account switcher draws its own windows, buttons and rows, so they are recognized by the class of the screen. */
+	private static final String SWITCHER = "ru.vidtu.ias.screen.";
+	/** The row of its list being drawn: where it is, and whether its name was drawn yet. */
+	private static LayoutElement row;
+	private static boolean named;
+	/** How far a row's own text and tooltips move, to make room for the bigger face. */
+	public static final int ROW_X = 18, ROW_Y = 6;
+	private static final int ROW = 26;
+
+	public static boolean accountPage() {
+		Screen screen = Minecraft.getInstance().screen;
+		return active() && screen != null && screen.getClass().getName().startsWith(SWITCHER);
+	}
+
+	/** How high a row of this list should be, or 0 to leave it. */
+	public static int rowHeight(Object list) {
+		return active() && list.getClass().getName().startsWith(SWITCHER) ? ROW : 0;
+	}
+
+	/** Starts one of the switcher's rows; false for any other list. */
+	public static boolean startRow(GuiGraphics g, LayoutElement entry, boolean over) {
+		if (!active() || !entry.getClass().getName().startsWith(SWITCHER)) return false;
+		row = entry;
+		named = false;
+		MenuDraw.shape(g, entry.getX(), entry.getY() + 1, entry.getWidth(), ROW - 2, 8, false, over ? 0x24ffffff : 0x12ffffff);
+		return true;
+	}
+
+	public static void endRow() {
+		row = null;
+	}
+
+	/** The face in one of the switcher's rows, bigger and round. */
+	public static boolean face(GuiGraphics g, PlayerSkin skin) {
+		if (row == null) return false;
+		g.blit(MenuDraw.AVATAR, skin.body().texturePath(), row.getX() + 6 - ROW_X, row.getY() + 4 - ROW_Y, 0, 0, 18, 18, 18, 18, -1);
+		return true;
+	}
+
+	/** The name in a row, with a mark on the account in use, then the small signs behind it. */
+	private static boolean rowText(GuiGraphics g, FormattedCharSequence text, int x, int y, int color) {
+		StringBuilder plain = new StringBuilder();
+		text.accept((index, style, codepoint) -> {
+			plain.appendCodePoint(codepoint);
+			return true;
+		});
+		String string = plain.toString();
+		if (!named && MenuDraw.MEDIUM.covers(string) && string.length() > 1) {
+			named = true;
+			MenuDraw.MEDIUM.draw(g, string, x + 2, y - 0.5F, 9, -1);
+			if ((color & 0xffffff) != 0xffffff) {
+				float width = MenuDraw.MEDIUM.width("In use", 7) + 12, left = row.getX() + row.getWidth() - ROW_X - width - 7;
+				MenuDraw.shape(g, left, row.getY() + 7 - ROW_Y, width, 12, 6, false, 0x4034c759);
+				MenuDraw.MEDIUM.draw(g, "In use", left + 6, row.getY() + 9.5F - ROW_Y, 7, 0xff6ee38c);
+			}
+			return true;
+		}
+		String icon = string.length() != 1 ? null : switch (color & 0xffffff) {
+			case 0x00ff00 -> "\uea05";
+			case 0xff4040 -> "\uea1e";
+			default -> null;
+		};
+		if (icon == null) return false;
+		MenuDraw.ICON.draw(g, icon, x + 2, y, 8, icon.equals("\uea05") ? 0xff34c759 : 0xffff453a);
+		return true;
+	}
+
+	/** Other mods' buttons that paint themselves: those in the switcher's windows, and the proxy manager's. */
+	public static boolean button(GuiGraphics g, AbstractWidget widget) {
+		if (!active()) return false;
+		String type = widget.getClass().getName();
+		boolean popup = type.equals(SWITCHER + "PopupButton");
+		if (!popup && !type.endsWith(".vproxymanager.ui.BlackProxyButton")) return false;
+		boolean over = widget.active && widget.isHoveredOrFocused();
+		box(g, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), over ? GLASS_OVER : popup ? 0x1affffff : GLASS, over ? 0x73ffffff : 0x1fffffff, widget.active ? 1 : 0.5F);
+		graphics = g;
+		if (!label(widget, widget.getMessage(), 2)) g.drawCenteredString(Minecraft.getInstance().font, widget.getMessage(), widget.getX() + widget.getWidth() / 2, widget.getY() + (widget.getHeight() - 8) / 2, -1);
+		return true;
+	}
+
+	/** The switcher's windows and text boxes, which it fills by hand: one shape each, and nothing for their edges. */
+	public static boolean fill(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
+		if (color != 0xf8202030 && color != 0xff000000 && color != -1 || !accountPage()) return false;
+		int w = x1 - x0, h = y1 - y0;
+		if (color == 0xf8202030) {
+			if (w == 1 || h == 1) return true;
+			MenuDraw.shadow(g, x0 - 4, y0 - 4, w + 8, h + 8, 14, 20, 0x80000000);
+			MenuDraw.shape(g, x0 - 4, y0 - 4, w + 8, h + 8, 14, false, 0xf5131c2e);
+			MenuDraw.shape(g, x0 - 4, y0 - 4, w + 8, h + 8, 14, true, 0x2effffff);
+			return true;
+		}
+		if (color == -1) return w == 1 || h == 1;
+		if (h < 12) return false;
+		box(g, x0, y0, w, h, FIELD, 0x33ffffff, 1);
+		return true;
+	}
+
+	/** Centered text on the switcher's pages, in the middle by the menu font's own width. */
+	public static boolean centered(GuiGraphics g, Component text, int x, int y, int color) {
+		if (!accountPage() || row != null) return false;
+		Plain plain = plain(text.getVisualOrderText(), MenuDraw.BOLD);
+		if (plain == null) return false;
+		MenuDraw.BOLD.draw(g, plain.text, x - MenuDraw.BOLD.width(plain.text, 8.5F) / 2, y + 0.25F, 8.5F, plain.color == null ? color : color & 0xff000000 | plain.color.getValue());
+		return true;
+	}
+
+	/** Glass behind the switcher's list and behind the buttons under it. */
+	private static void accountPanels(GuiGraphics g, Screen screen) {
+		AbstractSelectionList<?> list = null;
+		for (var child : screen.children()) if (child instanceof AbstractSelectionList<?> found) list = found;
+		if (list == null) return;
+		int middle = screen.width / 2, x0 = middle, x1 = middle, y0 = screen.height, y1 = 0;
+		for (var child : screen.children()) {
+			if (!(child instanceof AbstractWidget widget) || widget == list || widget.getY() < list.getBottom() || widget.getX() < middle - 200 || widget.getRight() > middle + 200) continue;
+			x0 = Math.min(x0, widget.getX());
+			x1 = Math.max(x1, widget.getRight());
+			y0 = Math.min(y0, widget.getY());
+			y1 = Math.max(y1, widget.getBottom());
+		}
+		int reach = list.getRowWidth() / 2 + 14;
+		panel(g, middle - reach, list.getY() - 3, 2 * reach, list.getHeight() - 1);
+		if (y1 > 0) panel(g, x0 - 6, y0 - 5, x1 - x0 + 12, Math.min(y1 + 5, screen.height - 1) - y0 + 5);
+	}
+
+	private static void panel(GuiGraphics g, int x, int y, int w, int h) {
+		MenuDraw.shape(g, x, y, w, h, 12, false, 0x660b1424);
+		MenuDraw.shape(g, x, y, w, h, 12, true, 0x1fffffff);
 	}
 
 	private static boolean switcher(AbstractWidget widget) {
@@ -440,6 +610,7 @@ public final class MenuSkin {
 		Scene.draw(g, (float) minecraft.mouseHandler.getScaledXPos(window), (float) minecraft.mouseHandler.getScaledYPos(window), title ? (float) Config.instance.menuBlur : 7, !title);
 		if (title) window(g, screen);
 		else if (screen instanceof JoinMultiplayerScreen) servers(g, screen);
+		else if (active() && screen.getClass().getName().equals(SWITCHER + "AccountScreen")) accountPanels(g, screen);
 		return true;
 	}
 
