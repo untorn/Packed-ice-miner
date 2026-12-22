@@ -32,6 +32,30 @@ tasks.named('build') {
 		if (!failed) logger.lifecycle("Added the Minecraft 26.2 jar to release ${version}")
 	}
 }
+// Brings a private folder that follows main up to date after every build. Only runs where "git config icebreaker.dev <folder>" was set.
+tasks.register('updateDev') {
+	description = 'Merges main into the private dev folder and builds it.'
+	doLast {
+		def run = { File dir, String... args ->
+			def process = new ProcessBuilder(args.toList()).directory(dir).redirectErrorStream(true).start()
+			def output = process.inputStream.text.trim()
+			[ok: process.waitFor() == 0, output: output]
+		}
+		def path = run(projectDir, 'git', 'config', '--get', 'icebreaker.dev').output
+		if (!path || file(path) == projectDir) return
+		def dev = file(path)
+		def merge = run(dev, 'git', 'merge', '--no-edit', 'main')
+		if (!merge.ok) {
+			run(dev, 'git', 'merge', '--abort')
+			logger.warn("Dev not updated, main does not merge into it: ${merge.output}")
+			return
+		}
+		def built = run(dev, "${dev}/gradlew.bat".toString(), 'remapJar', '--no-daemon', '--priority', 'low', '--console=plain')
+		if (built.ok) logger.lifecycle("Updated dev")
+		else logger.warn("Dev did not build:\n${built.output}")
+	}
+}
+tasks.named('build') { finalizedBy 'updateDev' }
 group = 'dev.icebreaker'
 
 repositories {
