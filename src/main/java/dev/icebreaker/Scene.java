@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 /** The living background behind the home page and Minecraft's menus: a {@link Fluid} that runs beside the game while a menu shows it. */
 final class Scene {
@@ -34,7 +33,7 @@ final class Scene {
 			texture = new DynamicTexture(() -> "Ice Miner background", new NativeImage(Fluid.LIGHT_W, Fluid.LIGHT_H, true));
 			minecraft.getTextureManager().register(LIGHT, texture);
 		}
-		float x = Mth.clamp(mouseX / g.guiWidth(), 0, 1), y = Mth.clamp(mouseY / g.guiHeight(), 0, 1);
+		float x = Math.clamp(mouseX / g.guiWidth(), 0, 1), y = Math.clamp(mouseY / g.guiHeight(), 0, 1);
 		MouseButtonInfo button = ((MouseHandlerAccessor) minecraft.mouseHandler).packedIceMiner$button();
 		advance(x, y, button != null && button.button() == 0, button != null && button.button() == 1);
 		long now = System.nanoTime();
