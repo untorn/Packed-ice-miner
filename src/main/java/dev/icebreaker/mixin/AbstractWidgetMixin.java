@@ -1,7 +1,10 @@
 package dev.icebreaker.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.icebreaker.MenuSkin;
 import net.minecraft.client.gui.ActiveTextCollector;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,5 +18,10 @@ abstract class AbstractWidgetMixin {
 	@Inject(method = "extractScrollingStringOverContents", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$label(ActiveTextCollector text, Component message, int margin, CallbackInfo ci) {
 		if (MenuSkin.label((AbstractWidget) (Object) this, message, margin)) ci.cancel();
+	}
+
+	@WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/AbstractWidget;extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+	private void packedIceMiner$button(AbstractWidget widget, GuiGraphicsExtractor g, Operation<Void> original) {
+		if (!MenuSkin.button(g, widget)) original.call(widget, g);
 	}
 }

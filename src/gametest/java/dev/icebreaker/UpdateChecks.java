@@ -60,28 +60,18 @@ public final class UpdateChecks {
 	}
 
 	/** The background stays alive, bounded and different from one moment to the next, whatever the mouse does. */
-	public static void fluid() {
-		Fluid fluid = new Fluid(7);
-		int[] before = null;
-		for (int round = 0; round < 4; round++) {
-			for (int i = 0; i < 150; i++) {
-				if (i == 50) fluid.burst(0, 1, round * 6);
-				if (i > 80) fluid.whirl(0.99F, 0.5F, 0.033F);
-				fluid.stir(i % 2, 0, 1 - i % 2, 1, 0.033F, round * 6);
-				fluid.step(0.033F, round * 6);
-			}
-			int[] now = new int[Fluid.LIGHT_W * Fluid.LIGHT_H];
-			int lit = 0, full = 0;
-			for (int i = 0; i < now.length; i++) {
-				now[i] = fluid.pixel(i % Fluid.LIGHT_W, i / Fluid.LIGHT_W);
-				if ((now[i] & 0xffffff) > 0x101010) lit++;
-				if ((now[i] & 0xffffff) == 0xffffff) full++;
-			}
-			check(lit > now.length / 10 && full < now.length / 10, "the background is lit but not washed out: " + lit + ", " + full);
-			check(!java.util.Arrays.equals(before, now), "the background keeps changing");
-			before = now;
+	public static void waves() {
+		Waves waves = new Waves(7);
+		waves.push(0.5F, 0.5F, 5, 0.75F, 1);
+		int still = waves.pixel(Waves.W / 4, Waves.H / 2);
+		for (int i = 0; i < 60; i++) waves.step();
+		check(waves.pixel(Waves.W / 4, Waves.H / 2) != still, "a click's wave travels over the ice");
+		for (int i = 0; i < 2000; i++) {
+			waves.push(i % 2, 1 - i % 2, 9, 0.75F, 1);
+			waves.step();
 		}
-		for (int i = 0; i < Fluid.DUST; i++) if (!(fluid.dustX[i] >= 0 && fluid.dustX[i] <= 1 && fluid.dustY[i] >= 0 && fluid.dustY[i] <= 1)) check(false, "the specks stay on screen");
+		for (int i = 0; i < Waves.W * Waves.H; i++) if (waves.pixel(i % Waves.W, i / Waves.W) >>> 24 != 0xff) check(false, "the waves stay in range");
+		check(Waves.color(1, 1) != Waves.color(19, 1) && Waves.color(0, 1) == Waves.color(24, 1), "the light follows the time of day");
 	}
 
 	public static void labels() {
