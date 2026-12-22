@@ -356,7 +356,7 @@ public final class MenuSkin {
 	}
 
 	/** Puts the account switcher's button at the top left of the server list with the account's name on it, in place of its text over the title. */
-	private static void servers(GuiGraphics g, Screen screen) {
+	private static void servers(GuiGraphicsExtractor g, Screen screen) {
 		for (var child : screen.children()) {
 			if (!(child instanceof AbstractWidget widget) || !switcher(widget)) continue;
 			widget.setRectangle(34 + (int) MenuDraw.BOLD.width(Minecraft.getInstance().getUser().getName(), 8.8F), 20, 8, 6);
