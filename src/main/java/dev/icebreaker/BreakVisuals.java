@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.GizmoStyle;
@@ -18,6 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 
 /** Timings and opacities were measured from the reference video. */
@@ -92,8 +94,8 @@ public final class BreakVisuals {
 		}
 
 		if (IceMiner.isEnabled() && Config.instance.rangeCircle) {
-			Vec3 center = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0, 0.02, 0);
-			Gizmos.addGizmo((primitives, alpha) -> circle(primitives, center));
+			Vec3 center = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0, 0.02, 0), eye = mc.gameRenderer.getMainCamera().position();
+			Gizmos.addGizmo((primitives, alpha) -> circle(primitives, mc.level, center, eye));
 		}
 	}
 
@@ -262,13 +264,38 @@ public final class BreakVisuals {
 		primitives.addQuad(d, c, b, a, color);
 	}
 
-	private static void circle(GizmoPrimitives primitives, Vec3 center) {
+	/** The same place on the screen but closer to the eye, so the ground can't hide what lies on it; shader packs draw lines without such a gap. */
+	static Vec3 nearer(Vec3 point, Vec3 eye) {
+		return point.lerp(eye, 0.015);
+	}
+
+	/** The top of the ground at a point, looked for around the height of the feet; that height where there is none. */
+	static double ground(BlockGetter level, double x, double feet, double z) {
+		boolean open = false;
+		for (int up = 3; up >= -4; up--) {
+			BlockPos pos = BlockPos.containing(x, feet + up, z);
+			var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+			if (shape.isEmpty()) open = true;
+			else if (open) return pos.getY() + shape.max(Direction.Axis.Y) + 0.02;
+		}
+		return feet;
+	}
+
+	private static void circle(GizmoPrimitives primitives, BlockGetter level, Vec3 center, Vec3 eye) {
 		int color = ARGB.color(0.95F, CIRCLE);
-		Vec3 previous = center.add(CIRCLE_RADIUS, 0, 0);
-		for (int i = 1; i <= CIRCLE_SEGMENTS; i++) {
+		Vec3 previous = null;
+		for (int i = 0; i <= CIRCLE_SEGMENTS; i++) {
 			float angle = Mth.TWO_PI * i / CIRCLE_SEGMENTS;
-			Vec3 next = center.add(Math.cos(angle) * CIRCLE_RADIUS, 0, Math.sin(angle) * CIRCLE_RADIUS);
-			primitives.addLine(previous, next, color, CIRCLE_WIDTH);
+			double x = center.x + Math.cos(angle) * CIRCLE_RADIUS, z = center.z + Math.sin(angle) * CIRCLE_RADIUS;
+			Vec3 next = new Vec3(x, ground(level, x, center.y, z), z);
+			if (previous != null) {
+				// At a step the line goes straight up or down in front of the block.
+				double high = Math.max(previous.y, next.y);
+				Vec3 a = new Vec3(previous.x, high, previous.z), b = new Vec3(x, high, z);
+				if (previous.y < high) primitives.addLine(nearer(previous, eye), nearer(a, eye), color, CIRCLE_WIDTH);
+				primitives.addLine(nearer(a, eye), nearer(b, eye), color, CIRCLE_WIDTH);
+				if (next.y < high) primitives.addLine(nearer(b, eye), nearer(next, eye), color, CIRCLE_WIDTH);
+			}
 			previous = next;
 		}
 	}
