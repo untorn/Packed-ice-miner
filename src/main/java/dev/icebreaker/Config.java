@@ -139,6 +139,9 @@ public class Config {
 	public double arrowSpeed = 4;
 	public boolean breakEffects = true;
 	public boolean rangeCircle = true;
+	public boolean rangeTheme;
+	public int rangeColor = 0x72C7FF;
+	public double rangeWidth = 2;
 	public boolean hud = true;
 	public boolean notifications = true;
 	public int menuTheme;
@@ -328,7 +331,7 @@ public class Config {
 
 	/** Copies a setting from or to the config, like pawly module configs: snake_case names and string values. */
 	private static final String[][] LAYOUT = {
-		{"silent_aim=silentAim", "move_fix=moveFix", "mode=mode", "aim_speed=aimSpeed", "durability_reserve=durabilityReserve", "break_effects=breakEffects", "range_circle=rangeCircle",
+		{"silent_aim=silentAim", "move_fix=moveFix", "mode=mode", "aim_speed=aimSpeed", "durability_reserve=durabilityReserve", "break_effects=breakEffects", "range_circle=rangeCircle", "range_theme=rangeTheme", "range_color=rangeColor", "range_width=rangeWidth",
 			"toggle_key=@toggle", "menu_key=@menu",
 			"area_miner=areaMiner", "show_area=showArea", "layer_mining=layerMining", "bottom_up=bottomUp", "smart_cleanup=smartCleanup", "fluid_guard=fluidGuard", "ice_last=iceLast", "auto_eat=autoEat", "auto_mend=autoMend", "hunger_threshold=hungerThreshold", "mend_at=mendAt", "first_key=@first", "second_key=@second", "profile_key=@profile"},
 		{"speed=flySpeed", "vertical_speed=verticalSpeed", "sensitivity=flySensitivity", "scroll_speed=scrollSpeed",
@@ -586,6 +589,7 @@ public class Config {
 		fogEnd = Math.clamp(fogEnd, 0, 512);
 		outlineOpacity = range(outlineOpacity, 0.1, 1, 1);
 		outlineWidth = range(outlineWidth, 0.5, 5, 2);
+		rangeWidth = range(rangeWidth, 0.5, 5, 2);
 		outlineFill = range(outlineFill, 0, 0.8, 0.22);
 		outlineCorner = range(outlineCorner, 0.1, 0.5, 0.25);
 		jumpRadius = range(jumpRadius, 1, 14, 5);
