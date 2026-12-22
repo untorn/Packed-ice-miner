@@ -319,9 +319,9 @@ public final class MenuSkin {
 			String key = key(widget.getMessage());
 			// Both are in Options as well.
 			if (key.equals("options.language") || key.equals("options.accessibility")) widget.visible = false;
+			else if (key.equals("menu.quit")) quit = widget;
 			else if (widget.getWidth() <= 20 && small.size() < 4) small.add(widget);
 			else if (key.equals("menu.singleplayer") || key.equals("menu.multiplayer")) tiles.add(widget);
-			else if (key.equals("menu.quit")) quit = widget;
 			else rest.add(widget);
 		}
 		if (tiles.isEmpty() && rest.isEmpty()) return;
