@@ -50,7 +50,7 @@ Off by default. Turn it on in the Settings tab and the mod checks this repo for 
 
 ### Home Screen
 
-Minecraft's own title screen in a glass window that greets you by name, over glowing light that flows like ink in water. It is simulated live, so it never repeats: move the mouse to stir it, click for a burst, hold the right button for a whirlpool. Its colors follow the time of day. Buttons that other mods add, like Mod Menu or an account switcher, get a place in it. Language and Accessibility are in Options. Minecraft's other menus get the same look. Turn either off under Themes → Background: **Home Screen** and **Restyle Menus**.
+Minecraft's own title screen in a glass window that greets you by name, over a field of ice columns with light under them. It moves like water and never repeats: the mouse leaves a wake, a click sends out a wave, and holding the right button presses the ice down. Its colors follow the time of day. Buttons that other mods add, like Mod Menu or an account switcher, get a place in it. Language and Accessibility are in Options. Minecraft's other menus get the same look. Turn either off under Themes → Background: **Home Screen** and **Restyle Menus**.
 
 ![The home screen](docs/home.png)
 
