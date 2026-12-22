@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.icebreaker.MenuSkin;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,5 +29,15 @@ abstract class GuiGraphicsMixin {
 	@Inject(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$text(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, CallbackInfo ci) {
 		if (MenuSkin.listText((GuiGraphicsExtractor) (Object) this, text, x, y, color)) ci.cancel();
+	}
+
+	@Inject(method = "centeredText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V", at = @At("HEAD"), cancellable = true)
+	private void packedIceMiner$centered(Font font, Component text, int x, int y, int color, CallbackInfo ci) {
+		if (MenuSkin.centered((GuiGraphicsExtractor) (Object) this, text, x, y, color)) ci.cancel();
+	}
+
+	@Inject(method = "fill(IIIII)V", at = @At("HEAD"), cancellable = true)
+	private void packedIceMiner$fill(int x0, int y0, int x1, int y1, int color, CallbackInfo ci) {
+		if (MenuSkin.fill((GuiGraphicsExtractor) (Object) this, x0, y0, x1, y1, color)) ci.cancel();
 	}
 }
