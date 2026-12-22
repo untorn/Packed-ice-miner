@@ -56,6 +56,8 @@ public class IceMinerTest implements FabricClientGameTest {
 		});
 		context.waitTicks(40);
 		context.takeScreenshot("home");
+		context.runOnClient(mc -> check(mc.gui.screen().children().stream().noneMatch(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget widget
+			&& widget.visible && widget.getMessage().equals(net.minecraft.network.chat.Component.translatable("options.accessibility"))), "the home page has no accessibility button"));
 		context.clickScreenButton("menu.multiplayer");
 		context.runOnClient(mc -> check(mc.gui.screen() instanceof net.minecraft.client.gui.screens.multiplayer.SafetyScreen
 			|| mc.gui.screen() instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen, "Multiplayer on the home screen opens Minecraft's own page"));
