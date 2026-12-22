@@ -59,6 +59,31 @@ public final class UpdateChecks {
 		return Component.object(new AtlasSprite(Identifier.withDefaultNamespace("items"), Identifier.withDefaultNamespace("item/" + item))).append(" " + item);
 	}
 
+	/** The background stays alive, bounded and different from one moment to the next, whatever the mouse does. */
+	public static void fluid() {
+		Fluid fluid = new Fluid(7);
+		int[] before = null;
+		for (int round = 0; round < 4; round++) {
+			for (int i = 0; i < 150; i++) {
+				if (i == 50) fluid.burst(0, 1, round * 6);
+				if (i > 80) fluid.whirl(0.99F, 0.5F, 0.033F);
+				fluid.stir(i % 2, 0, 1 - i % 2, 1, 0.033F, round * 6);
+				fluid.step(0.033F, round * 6);
+			}
+			int[] now = new int[Fluid.LIGHT_W * Fluid.LIGHT_H];
+			int lit = 0, full = 0;
+			for (int i = 0; i < now.length; i++) {
+				now[i] = fluid.pixel(i % Fluid.LIGHT_W, i / Fluid.LIGHT_W);
+				if ((now[i] & 0xffffff) > 0x101010) lit++;
+				if ((now[i] & 0xffffff) == 0xffffff) full++;
+			}
+			check(lit > now.length / 10 && full < now.length / 10, "the background is lit but not washed out: " + lit + ", " + full);
+			check(!java.util.Arrays.equals(before, now), "the background keeps changing");
+			before = now;
+		}
+		for (int i = 0; i < Fluid.DUST; i++) if (!(fluid.dustX[i] >= 0 && fluid.dustX[i] <= 1 && fluid.dustY[i] >= 0 && fluid.dustY[i] <= 1)) check(false, "the specks stay on screen");
+	}
+
 	public static void labels() {
 		check(MenuSkin.plain(icon("bell").getVisualOrderText(), MenuDraw.MEDIUM) == null, "a label with an icon is left to Minecraft");
 		check(MenuSkin.plain(Component.literal("Chat").withStyle(s -> s.withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")))).getVisualOrderText(), MenuDraw.MEDIUM) == null,
