@@ -1,8 +1,10 @@
 package dev.icebreaker;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -26,7 +28,6 @@ import net.minecraft.world.phys.Vec3;
 public final class BreakVisuals {
 	private static final int FILL = 0xFF4545;
 	private static final int OUTLINE = 0xFF6868;
-	private static final int CIRCLE = 0x72C7FF;
 	private static final float ACTIVATE_MS = 40.0F;
 	private static final float HOLD_MS = 100.0F;
 	private static final float FADE_MS = 320.0F;
@@ -37,7 +38,6 @@ public final class BreakVisuals {
 	private static final float AFTERIMAGE_OUTLINE = 0.85F;
 	private static final float TARGET_OUTLINE = 0.95F;
 	private static final float OUTLINE_WIDTH = 2.5F;
-	private static final float CIRCLE_WIDTH = 2.0F;
 	private static final float CIRCLE_RADIUS = 5.0F;
 	private static final int CIRCLE_SEGMENTS = 128;
 
@@ -95,7 +95,9 @@ public final class BreakVisuals {
 
 		if (IceMiner.isEnabled() && Config.instance.rangeCircle) {
 			Vec3 center = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0, 0.02, 0), eye = mc.gameRenderer.mainCamera().position();
-			Gizmos.addGizmo((primitives, alpha) -> circle(primitives, mc.level, center, eye));
+			Config config = Config.instance;
+			int color = ARGB.color(0.95F, config.rangeTheme ? IceUi.accent() : config.rangeColor);
+			Gizmos.addGizmo((primitives, alpha) -> line(primitives, circle(mc.level, center, CIRCLE_RADIUS, CIRCLE_SEGMENTS, eye), color, (float) config.rangeWidth));
 		}
 	}
 
@@ -281,22 +283,23 @@ public final class BreakVisuals {
 		return feet;
 	}
 
-	private static void circle(GizmoPrimitives primitives, BlockGetter level, Vec3 center, Vec3 eye) {
-		int color = ARGB.color(0.95F, CIRCLE);
+	/** The corners of a circle that lies on the ground and climbs its steps. */
+	static List<Vec3> circle(BlockGetter level, Vec3 center, double radius, int segments, Vec3 eye) {
+		List<Vec3> points = new ArrayList<>();
 		Vec3 previous = null;
-		for (int i = 0; i <= CIRCLE_SEGMENTS; i++) {
-			float angle = Mth.TWO_PI * i / CIRCLE_SEGMENTS;
-			double x = center.x + Math.cos(angle) * CIRCLE_RADIUS, z = center.z + Math.sin(angle) * CIRCLE_RADIUS;
+		for (int i = 0; i <= segments; i++) {
+			double angle = Mth.TWO_PI * i / segments, x = center.x + Math.cos(angle) * radius, z = center.z + Math.sin(angle) * radius;
 			Vec3 next = new Vec3(x, ground(level, x, center.y, z), z);
-			if (previous != null) {
-				// At a step the line goes straight up or down in front of the block.
-				double high = Math.max(previous.y, next.y);
-				Vec3 a = new Vec3(previous.x, high, previous.z), b = new Vec3(x, high, z);
-				if (previous.y < high) primitives.addLine(nearer(previous, eye), nearer(a, eye), color, CIRCLE_WIDTH);
-				primitives.addLine(nearer(a, eye), nearer(b, eye), color, CIRCLE_WIDTH);
-				if (next.y < high) primitives.addLine(nearer(b, eye), nearer(next, eye), color, CIRCLE_WIDTH);
-			}
+			// At a step the line goes straight up or down in front of the block.
+			if (previous != null && previous.y < next.y) points.add(nearer(new Vec3(previous.x, next.y, previous.z), eye));
+			if (previous != null && previous.y > next.y) points.add(nearer(new Vec3(x, previous.y, z), eye));
+			points.add(nearer(next, eye));
 			previous = next;
 		}
+		return points;
+	}
+
+	static void line(GizmoPrimitives primitives, List<Vec3> points, int color, float width) {
+		for (int i = 1; i < points.size(); i++) primitives.addLine(points.get(i - 1), points.get(i), color, width);
 	}
 }

@@ -590,6 +590,9 @@ public class ClickGui extends Screen {
 			rows.add(new Slider("Aim Speed", Config.MIN_SPEED, Config.MAX_SPEED, 1, config.aimSpeed, value -> config.aimSpeed = (int) value));
 			rows.add(new Toggle("Break Effects", () -> config.breakEffects, () -> config.breakEffects = !config.breakEffects));
 			rows.add(new Toggle("Range Circle", () -> config.rangeCircle, () -> config.rangeCircle = !config.rangeCircle));
+			rows.add(new Toggle("Circle Theme Color", () -> config.rangeTheme, () -> config.rangeTheme = !config.rangeTheme));
+			rows.add(new ColorButton("Circle Color", () -> config.rangeColor, value -> config.rangeColor = value));
+			rows.add(new Slider("Circle Width", 0.5, 5, 0.5, config.rangeWidth, value -> config.rangeWidth = value));
 			rows.add(new Keybind("Toggle Key", PackedIceMiner.TOGGLE_KEY));
 			rows.add(new Keybind("Menu Key", PackedIceMiner.GUI_KEY));
 			rows.add(new Action("Block Rules", () -> "Edit", () -> selectPage(5)));

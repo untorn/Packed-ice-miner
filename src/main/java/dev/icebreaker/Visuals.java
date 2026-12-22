@@ -288,19 +288,10 @@ public final class Visuals {
 			if (t < 0 || t > 1) continue;
 			double radius = 0.25 + wave.radius * (1 - Math.pow(1 - t, 4)) * (1 - 0.12 * i);
 			float alpha = Mth.square(1 - t) * (i == 0 ? 1 : 0.7F);
-			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.35F, color), 10, eye);
-			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.95F, color), 4, eye);
-			ring(primitives, wave.at, radius, ARGB.color(alpha * 0.8F, -1), 1.5F, eye);
-		}
-	}
-
-	private static void ring(GizmoPrimitives primitives, Vec3 center, double radius, int color, float width, Vec3 eye) {
-		Vec3 previous = BreakVisuals.nearer(center.add(radius, 0.02, 0), eye);
-		for (int i = 1; i <= RING_SEGMENTS; i++) {
-			double angle = Mth.TWO_PI * i / RING_SEGMENTS;
-			Vec3 next = BreakVisuals.nearer(center.add(Math.cos(angle) * radius, 0.02, Math.sin(angle) * radius), eye);
-			primitives.addLine(previous, next, color, width);
-			previous = next;
+			List<Vec3> ring = BreakVisuals.circle(level, wave.at, radius, RING_SEGMENTS, eye);
+			BreakVisuals.line(primitives, ring, ARGB.color(alpha * 0.35F, color), 10);
+			BreakVisuals.line(primitives, ring, ARGB.color(alpha * 0.95F, color), 4);
+			BreakVisuals.line(primitives, ring, ARGB.color(alpha * 0.8F, -1), 1.5F);
 		}
 	}
 
