@@ -98,6 +98,7 @@ public class PackedIceMiner implements ClientModInitializer {
 			Support.tick(mc);
 			AutoWalk.tick(mc);
 			Visuals.tick(mc);
+			Privacy.tick(mc);
 		});
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> g -> Visuals.crosshair(g, vanilla));
 		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, vanilla -> g -> {
