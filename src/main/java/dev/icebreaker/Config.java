@@ -27,7 +27,7 @@ public class Config {
 	static final String FORMAT = "icebreaker-config-2";
 	static final String MODULE_FORMAT = "icebreaker-module-config-1";
 	static final String[] MODULES = {"ice_miner", "freecam", "free_look", "auto_walk", "render", "block_lists", "hud",
-		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "menu"};
+		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "privacy", "menu"};
 	static final String[] MODES = {"Packed ice", "Packed + ice", "Every extra", "Whitelist only", "Ice only"};
 	static final String[] STYLES = {"Relaxed", "Direct", "Careful"};
 	static final String[] REDSTONE = {"Show", "No Dust", "Hide All", "Hide Farm"};
@@ -263,6 +263,13 @@ public class Config {
 	public double spectateDistance = 4;
 	public boolean spectateWalls;
 	public boolean spectateControl;
+	public boolean privacy;
+	public boolean hideNames = true;
+	public String privacyName = "Player";
+	public boolean hideSkins = true;
+	public String privacySkin = "";
+	public boolean hideTrims = true;
+	public boolean privacyEveryone;
 	public boolean chinaHat;
 	public boolean hatTheme = true;
 	public int hatColor = 0xC8A9FF;
@@ -364,6 +371,7 @@ public class Config {
 		{"enabled=farmMode", "tnt=farmTnt", "dropped_items=farmItems", "explosions=farmExplosions", "block_particles=farmBlocks",
 			"show_items_within=farmItemRange", "xp_orbs=farmXp", "falling_blocks=farmFalling", "notes=farmNotes", "pistons=farmPistons", "sounds=farmSounds", "sound_limit=farmSoundLimit", "redstone=farmRedstone", "delay_updates=farmDelay", "key=@farm"},
 		{"enabled=iosLook"},
+		{"enabled=privacy", "names=hideNames", "shown_as=privacyName", "skins=hideSkins", "skin_of=privacySkin", "armor_trims=hideTrims", "everyone=privacyEveryone"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -607,8 +615,9 @@ public class Config {
 		handX = range(handX, -1, 1, 0);
 		handY = range(handY, -1, 1, 0);
 		handZ = range(handZ, -1, 1, 0);
-		spectateName = spectateName == null ? "" : spectateName.strip();
-		if (spectateName.length() > 32) spectateName = spectateName.substring(0, 32);
+		spectateName = name(spectateName, "");
+		privacyName = name(privacyName, "Player");
+		privacySkin = name(privacySkin, "");
 		farmItemRange = range(farmItemRange, 0, 16, 0);
 		farmSoundLimit = Math.clamp(farmSoundLimit, 1, 20);
 		farmRedstone = Math.clamp(farmRedstone, 0, 3);
@@ -625,6 +634,12 @@ public class Config {
 		included = clean(included);
 		blacklist = clean(blacklist);
 		highlights = clean(highlights);
+	}
+
+	private static String name(String value, String fallback) {
+		if (value == null || value.isBlank()) return fallback;
+		value = value.strip();
+		return value.length() > 32 ? value.substring(0, 32) : value;
 	}
 
 	private static double range(double value, double min, double max, double fallback) {
