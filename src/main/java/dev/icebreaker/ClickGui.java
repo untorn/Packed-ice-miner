@@ -205,7 +205,8 @@ public class ClickGui extends Screen {
 			new Keybind("Spectate", PackedIceMiner.SPECTATE_KEY),
 			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY),
 			new Keybind("Zoom", PackedIceMiner.ZOOM_KEY), new Keybind("Corner A", PackedIceMiner.FIRST_KEY),
-			new Keybind("Corner B", PackedIceMiner.SECOND_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY)));
+			new Keybind("Corner B", PackedIceMiner.SECOND_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY),
+			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY)));
 		List<Setting> profiles = new ArrayList<>();
 		profiles.add(new Action("Profile", Profiles::label, () -> {
 			Profiles.cycle();
@@ -435,6 +436,7 @@ public class ClickGui extends Screen {
 			rows.add(new Slider("Line Width", 1, 5, 0.5, config.lineWidth, value -> config.lineWidth = value));
 			rows.add(new ColorButton("Extra Color", () -> config.extraColor, value -> config.extraColor = value));
 			rows.add(new ColorButton("Block Color", () -> config.highlightColor, value -> config.highlightColor = value));
+			rows.add(new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY));
 			rows.add(new Keybind("Zoom Key", PackedIceMiner.ZOOM_KEY));
 			rows.add(new Toggle("Toggle Zoom", () -> config.zoomToggle, () -> config.zoomToggle = !config.zoomToggle));
 			rows.add(new Toggle("Smooth Zoom", () -> config.smoothZoom, () -> config.smoothZoom = !config.smoothZoom));
