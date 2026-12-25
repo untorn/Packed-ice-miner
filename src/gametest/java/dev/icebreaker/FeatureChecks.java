@@ -3,7 +3,14 @@ package dev.icebreaker;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 public final class FeatureChecks {
@@ -19,7 +26,47 @@ public final class FeatureChecks {
 		check(shape.sides() == sides && shape.lines() == lines, "outline of " + name + ": " + shape.sides() + " sides, " + shape.lines() + " lines");
 	}
 
+	public static void privacy() {
+		Privacy.Names own = Privacy.Names.of("Bobby_1", "Player", List.of());
+		check(own.hide("[MVP]Bobby_1: hi bobby_1, xBOBBY_1x").equals("[MVP]Player: hi Player, xPlayerx"), "own name hidden in any case and inside words");
+		check(own.hide("Nothing to hide") == "Nothing to hide" && own.hide("").isEmpty() && own.hide("B").equals("B"), "other text left alone");
+		Privacy.Names all = Privacy.Names.of("Bob", "Ice Boy", List.of("Bobby", "the", "Ice", "x"));
+		check(all.hide("Bobby, §athe other").equals("Ice Boy, §aIce Boy other"), "other players only as whole words, longest name first");
+		check(all.hide(all.hide("Bob and Bobby")).equals("Ice Boy and Ice Boy"), "hiding twice changes nothing");
+		check(Privacy.Names.of("Bob", "Bobby", List.of()).hide("Bob").equals("***") && Privacy.Names.of("Bob", " ", List.of()).hide("Bob").equals("***"), "a shown name that gives yours away is not used");
+		Component text = Component.literal("Hi ").append(Component.literal("Bo").withColor(0xff0000)).append(Component.literal("b!").withColor(0x00ff00));
+		StringBuilder seen = new StringBuilder();
+		all.hide(text).visit((style, part) -> {
+			seen.append(part).append(style.getColor()).append('|');
+			return Optional.empty();
+		}, Style.EMPTY);
+		check(seen.toString().equals("Hi null|Ice Boy#FF0000|!#00FF00|"), "colors stay in place: " + seen);
+		check(all.hide(Component.literal("hello")).getString().equals("hello"), "text without a name is kept");
+	}
+
 	public static void run(ClientGameTestContext context, TestServerContext server) {
+		privacy();
+		server.runCommand("item replace entity @a armor.chest with diamond_chestplate[trim={material:gold,pattern:coast}]");
+		context.waitTicks(5);
+		context.runOnClient(mc -> {
+			Config c = Config.instance;
+			String name = mc.getUser().getName();
+			var info = mc.player.connection.getPlayerInfo(mc.player.getUUID());
+			var worn = mc.player.getItemBySlot(EquipmentSlot.CHEST);
+			var old = Component.literal(name);
+			int real = mc.font.width(old.getVisualOrderText());
+			c.privacy = true;
+			c.privacyName = "Someone else";
+			Privacy.tick(mc);
+			check(mc.font.width(old.getVisualOrderText()) == mc.font.width("Someone else") && mc.font.width(old) == mc.font.width("Someone else"), "text that was shown before is hidden too");
+			check(info.getSkin() == DefaultPlayerSkin.getDefaultSkin(), "own skin hidden");
+			check(worn.has(DataComponents.TRIM) && !Privacy.armor(worn, mc.player).has(DataComponents.TRIM), "trim hidden, the real armor keeps it");
+			c.privacy = false;
+			Privacy.tick(mc);
+			check(mc.font.width(old.getVisualOrderText()) == real && Privacy.armor(worn, mc.player) == worn, "turning Privacy off brings everything back");
+			c.privacyName = "Player";
+		});
+		server.runCommand("item replace entity @a armor.chest with air");
 		BlockPos at = new BlockPos(-1, -1, -1);
 		shape("one block", 6, 12, at);
 		shape("a row", 6, 12, at, at.east(), at.east(2));
