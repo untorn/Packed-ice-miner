@@ -36,6 +36,11 @@ public final class Survey {
 		return EXTRAS.found;
 	}
 
+	/** The extras of the chosen mode and lists; where a farm will stand that is a handful out of hundreds of thousands. */
+	public static Set<BlockPos> matching() {
+		return EXTRAS.matching;
+	}
+
 	public static Set<BlockPos> highlights() {
 		return HIGHLIGHTS.found;
 	}
@@ -147,6 +152,8 @@ public final class Survey {
 	private static final class Sweep {
 		private Set<BlockPos> found = new HashSet<>();
 		private Set<BlockPos> next = new HashSet<>();
+		private Set<BlockPos> matching = new HashSet<>();
+		private Set<BlockPos> nextMatching = new HashSet<>();
 		private Iterator<BoundingBox> regions;
 		private Iterator<ChunkPos> chunks = Collections.emptyIterator();
 		private BoundingBox bounds;
@@ -160,6 +167,8 @@ public final class Survey {
 		void reset() {
 			found.clear();
 			next.clear();
+			matching.clear();
+			nextMatching.clear();
 			regions = null;
 			chunks = Collections.emptyIterator();
 			chunk = null;
@@ -172,6 +181,8 @@ public final class Survey {
 		void remove(BlockPos pos) {
 			found.remove(pos);
 			next.remove(pos);
+			matching.remove(pos);
+			nextMatching.remove(pos);
 		}
 
 		void advance(List<BoundingBox> areas) {
@@ -187,6 +198,10 @@ public final class Survey {
 							found = next;
 							next = old;
 							next.clear();
+							old = matching;
+							matching = nextMatching;
+							nextMatching = old;
+							nextMatching.clear();
 							regions = null;
 							complete = true;
 							incomplete = unloaded;
@@ -217,7 +232,9 @@ public final class Survey {
 							BlockState state = section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 							if (center == null ? solidCandidate(state) && allowed(pos, state, true)
 								: selected.contains(state.getBlock()) && center.distSqr(pos) <= range * range) {
-								next.add(pos.immutable());
+								BlockPos at = pos.immutable();
+								next.add(at);
+								if (center == null && IceMiner.matchesFilters(state.getBlock())) nextMatching.add(at);
 							}
 						}
 					}

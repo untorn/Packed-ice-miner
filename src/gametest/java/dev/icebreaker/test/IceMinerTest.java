@@ -609,7 +609,11 @@ public class IceMinerTest implements FabricClientGameTest {
 		BlockPos included = new BlockPos(0, 182, -3);
 		server.runCommand("setblock 0 182 -3 ice");
 		server.runCommand("setblock -1 182 -2 cobblestone");
-		context.waitTicks(5);
+		server.runCommand("setblock 1 184 -3 dirt");
+		BlockPos unlisted = new BlockPos(1, 184, -3);
+		context.waitFor(mc -> Survey.matching().contains(extra) && Survey.extras().contains(unlisted));
+		check(context.computeOnClient(mc -> !Survey.matching().contains(unlisted)), "extras that are not listed are left out of the drawing");
+		server.runCommand("setblock 1 184 -3 air");
 		run(context, 35);
 		check(server.computeOnServer(s -> s.overworld().getBlockState(included).is(Blocks.ICE)
 			&& !s.overworld().getBlockState(extra).is(Blocks.COBBLESTONE)), "included ice protected by default, listed cobblestone mined");
