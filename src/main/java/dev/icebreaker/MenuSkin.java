@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /** Minecraft's own buttons, sliders, fields, tabs and lists, drawn in the style of the menu. */
@@ -277,7 +278,7 @@ public final class MenuSkin {
 
 	/** Text in a row of one of Minecraft's lists, in the menu's font; false leaves it to Minecraft, as for text in several colors. */
 	public static boolean listText(GuiGraphics g, FormattedCharSequence text, int x, int y, int color) {
-		if (g == page && inWindow(x, y) && says(text, Minecraft.getInstance().getUser().getName())) return true;
+		if (g == page && inWindow(x, y) && says(text, Privacy.hide(Minecraft.getInstance().getUser().getName()))) return true;
 		if (row != null && rowText(g, text, x, y, color)) return true;
 		if (!inList && !home && !accountPage() || !active() || ARGB.alpha(color) == 0) return false;
 		Plain plain = plain(text, MenuDraw.MEDIUM);
@@ -597,7 +598,8 @@ public final class MenuSkin {
 			skinOf = name;
 			skin = CompletableFuture.supplyAsync(minecraft::getGameProfile).thenCompose(minecraft.getSkinManager()::get).exceptionally(e -> Optional.empty());
 		}
-		return skin.getNow(Optional.empty()).orElseGet(() -> DefaultPlayerSkin.get(minecraft.getUser().getProfileId()));
+		UUID id = minecraft.getUser().getProfileId();
+		return Privacy.skin(id, skin.getNow(Optional.empty()).orElseGet(() -> DefaultPlayerSkin.get(id)));
 	}
 
 	/** The living background in place of the panorama: sharp on the title screen, blurred behind Minecraft's other menus. */

@@ -104,6 +104,7 @@ final class MenuDraw {
 		}
 
 		float width(String text, float size) {
+			text = Privacy.hide(text);
 			float width = 0;
 			for (int i = 0; i < text.length(); i++) {
 				Glyph glyph = glyphs.get((int) text.charAt(i));
@@ -113,6 +114,7 @@ final class MenuDraw {
 		}
 
 		void draw(GuiGraphics g, String text, float x, float y, float size, int color) {
+			text = Privacy.hide(text);
 			for (int i = 0; i < text.length(); i++) {
 				Glyph glyph = glyphs.get((int) text.charAt(i));
 				if (glyph == null) {
