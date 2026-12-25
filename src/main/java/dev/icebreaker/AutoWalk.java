@@ -146,7 +146,7 @@ public final class AutoWalk {
 			int tick = player.tickCount;
 			blocked.values().removeIf(expiry -> expiry <= tick);
 			double nearest = Double.MAX_VALUE;
-			for (BlockPos pos : Survey.extras()) {
+			for (BlockPos pos : Survey.matching()) {
 				double distance = player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 				distance += WorkArea.priority(pos) * 1000000.0;
 				if (distance < nearest && !deferred.containsKey(pos) && IceMiner.shouldMine(mc, pos)) {

@@ -124,7 +124,7 @@ final class WorkArea {
 		focus = null;
 		if (!IceMiner.isEnabled() || !Survey.ready() || !(c.layerMining || c.smartCleanup || c.iceLast || c.hudDiagnostics || c.hudEta)) return;
 		double best = Double.MAX_VALUE;
-		for (BlockPos pos : Survey.extras()) {
+		for (BlockPos pos : Survey.matching()) {
 			if (!mc.level.hasChunkAt(pos) || !IceMiner.eligible(mc, pos)) continue;
 			if (guarded(mc, pos)) {
 				guarded++;

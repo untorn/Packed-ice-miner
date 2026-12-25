@@ -158,7 +158,7 @@ public final class BreakVisuals {
 				blocks.add(pos.asLong());
 			}
 			group.set(blocks);
-			group.next = now + Math.min(20, 1 + blocks.size() / 2000);
+			group.next = now + Math.min(20, 1 + found.size() / 2000);
 		}
 		BlockShape shape = group.shape;
 		if (shape == null) return;
@@ -179,7 +179,7 @@ public final class BreakVisuals {
 		}
 		ExtraTrace trace = ExtraTrace.begin();
 		if (config.renderExtras) {
-			draw(mc, EXTRAS, Survey.extras(), true, trace, style(config.extraColor), view);
+			draw(mc, EXTRAS, Survey.matching(), true, trace, style(config.extraColor), view);
 		}
 		if (trace != null) trace.finish(mc);
 		if (config.renderHighlights) {
