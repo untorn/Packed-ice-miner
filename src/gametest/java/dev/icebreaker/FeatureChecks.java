@@ -46,6 +46,10 @@ public final class FeatureChecks {
 		context.runOnClient(mc -> {
 			WorkArea.select(mc, true);
 			check(WorkArea.first != null, "Freecam ray selection");
+			String clipboard = mc.keyboardHandler.getClipboard();
+			WorkArea.copyCoords(mc);
+			check(mc.keyboardHandler.getClipboard().equals(WorkArea.first.toShortString().replace(",", "")), "block coordinates");
+			mc.keyboardHandler.setClipboard(clipboard);
 			Freecam.setEnabled(mc, false);
 			WorkArea.first = new BlockPos(0,101,-2);
 			WorkArea.second = new BlockPos(1,102,-2);
