@@ -346,7 +346,7 @@ public class Config {
 		{"show_extras=renderExtras", "highlight_blocks=renderHighlights", "animals_and_items=renderEntities",
 			"through_blocks=throughBlocks", "range=highlightRange", "highlights=highlights", "filled=filled", "opacity=opacity",
 			"line_width=lineWidth", "extra_color=extraColor", "block_color=highlightColor",
-			"fullbright=fullbright", "zoom_toggle=zoomToggle", "smooth_zoom=smoothZoom", "zoom_factor=zoomFactor", "brightness=brightness", "zoom_key=@zoom"},
+			"fullbright=fullbright", "zoom_toggle=zoomToggle", "smooth_zoom=smoothZoom", "zoom_factor=zoomFactor", "brightness=brightness", "zoom_key=@zoom", "coords_key=@coords"},
 		{"use_whitelist=useWhitelist", "whitelist=whitelist", "blacklist=blacklist", "included_blocks=included"},
 		{"enabled=hud", "schematic=hudSchematic", "history=hudHistory", "rate=hudRate", "durability=hudDurability", "notifications=notifications",
 			"scale=hudScale", "x=hudX", "y=hudY",
@@ -377,6 +377,7 @@ public class Config {
 			case "@second" -> PackedIceMiner.SECOND_KEY;
 			case "@zoom" -> PackedIceMiner.ZOOM_KEY;
 			case "@profile" -> PackedIceMiner.PROFILE_KEY;
+			case "@coords" -> PackedIceMiner.COORDS_KEY;
 			case "@menu" -> PackedIceMiner.GUI_KEY;
 			case "@toggle" -> PackedIceMiner.TOGGLE_KEY;
 			case "@farm" -> PackedIceMiner.FARM_KEY;

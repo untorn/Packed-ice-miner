@@ -45,6 +45,8 @@ public class PackedIceMiner implements ClientModInitializer {
 		"key.packed-ice-miner.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 	static final KeyMapping PROFILE_KEY = new KeyMapping(
 		"key.packed-ice-miner.profile", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	static final KeyMapping COORDS_KEY = new KeyMapping(
+		"key.packed-ice-miner.coords", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
@@ -65,6 +67,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		KeyBindingHelper.registerKeyBinding(SECOND_KEY);
 		KeyBindingHelper.registerKeyBinding(ZOOM_KEY);
 		KeyBindingHelper.registerKeyBinding(PROFILE_KEY);
+		KeyBindingHelper.registerKeyBinding(COORDS_KEY);
 		KeyBindingHelper.registerKeyBinding(TOGGLE_KEY);
 		KeyBindingHelper.registerKeyBinding(FREECAM_KEY);
 		KeyBindingHelper.registerKeyBinding(FREELOOK_KEY);
@@ -85,6 +88,9 @@ public class PackedIceMiner implements ClientModInitializer {
 			}
 			if (pressed(SECOND_KEY)) {
 				if (mc.screen == null && mc.player != null) WorkArea.select(mc, false);
+			}
+			if (pressed(COORDS_KEY)) {
+				if (mc.screen == null) WorkArea.copyCoords(mc);
 			}
 			Farm.tick(mc);
 			Updater.tick(mc);

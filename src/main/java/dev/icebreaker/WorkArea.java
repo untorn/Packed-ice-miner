@@ -25,18 +25,31 @@ final class WorkArea {
 		return pos == null ? "Unset" : pos.toShortString();
 	}
 
-	static void select(Minecraft mc, boolean start) {
-		if (mc.player == null || mc.level == null) return;
+	/** The block the player or the free camera looks at. */
+	private static BlockPos target(Minecraft mc) {
+		if (mc.player == null || mc.level == null) return null;
 		Vec3 eye = Freecam.active() ? mc.gameRenderer.getMainCamera().position() : mc.player.getEyePosition();
 		Vec3 look = Freecam.active() ? Vec3.directionFromRotation(Freecam.pitch(), Freecam.yaw()) : mc.player.getLookAngle();
 		var hit = mc.level.clip(new ClipContext(eye, eye.add(look.scale(128)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
-		if (hit.getType() != HitResult.Type.BLOCK) {
-			Hud.notify("Look at a block within 128 blocks", Hud.WARN);
-			return;
-		}
+		if (hit.getType() == HitResult.Type.BLOCK) return hit.getBlockPos();
+		Hud.notify("Look at a block within 128 blocks", Hud.WARN);
+		return null;
+	}
+
+	static void copyCoords(Minecraft mc) {
+		BlockPos at = target(mc);
+		if (at == null) return;
+		String coords = at.getX() + " " + at.getY() + " " + at.getZ();
+		mc.keyboardHandler.setClipboard(coords);
+		Hud.notify("Copied " + coords, Hud.ON);
+	}
+
+	static void select(Minecraft mc, boolean start) {
+		BlockPos at = target(mc);
+		if (at == null) return;
 		if (IceMiner.isEnabled()) IceMiner.setEnabled(mc, false);
-		if (start) first = hit.getBlockPos();
-		else second = hit.getBlockPos();
+		if (start) first = at;
+		else second = at;
 		box = first == null || second == null ? null : BoundingBox.fromCorners(first, second);
 		if (box != null && (long) box.getXSpan() * box.getYSpan() * box.getZSpan() > 1000000) {
 			box = null;
