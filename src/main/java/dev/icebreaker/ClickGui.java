@@ -54,13 +54,14 @@ public class ClickGui extends Screen {
 		"Shows in third person, FreeLook and Freecam.",
 		"The player must be close enough for the server to show them. Your own body stays where it is.",
 		"Hidden things still work. Hiding redstone also skips its chunk updates.",
-		"Turn off for the classic menu and notifications. Your theme colors stay the same."
+		"Turn off for the classic menu and notifications. Your theme colors stay the same.",
+		"Only you see the change. Without a name in Skin Of, players look like Steve."
 	};
 	private static final int[] COLORS = {0xC8A9FF, 0xFFB993, 0xFF7272, 0xFF9975, 0xA7DCFF, 0xF9DB64, 0x6DE4A8, 0x72CCFF, 0xFF91DA, 0xFFF8F0};
 
 
 	private static final String[] NAMES = {"Ice Miner", "Freecam", "FreeLook", "Auto Walk", "Render", "Block Rules", "HUD",
-		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look"};
+		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look", "Privacy"};
 	private static final String[] DESC = {
 		"Break eligible blocks within vanilla reach.", "Explore with a detached camera.",
 		"Look around without turning your player.", "Walk to reachable schematic targets.",
@@ -71,23 +72,24 @@ public class ClickGui extends Screen {
 		"Resize, tilt and move your held items.", "Hide fire, fog, shakes and overlays.",
 		"Replace the crosshair with your own.", "Change time, weather, sky and fog.",
 		"A glowing cone hat for your player.", "Watch the world from another player.",
-		"Hide TNT, items and particles for more FPS.", "Liquid Glass menu and Dynamic Island alerts."
+		"Hide TNT, items and particles for more FPS.", "Liquid Glass menu and Dynamic Island alerts.",
+		"Hide names, skins and armor trims on your screen."
 	};
 	private static final String[] CATEGORIES = {"Ice Miner", "Modules", "Movement", "Render", "Visuals", "Themes", "Settings"};
 	private static final String[] ABOUT = {"Mine extras, follow schematics and track your progress.", "Every module in one place.",
 		"Move the camera away from your player.", "Hide things you don't need to see.", "Cosmetic effects for you and the world.",
 		"Choose the colors of your menu.", "Menu, keybinds and profiles."};
 	/** Modules on each tab; the Modules tab shows all of them. */
-	private static final int[][] GROUPS = {{0, 5, 3, 4, 6}, {}, {1, 2, 16}, {17, 12}, {7, 8, 9, 10, 11, 13, 14, 15, 18}};
-	private static final int IOS = 18;
+	private static final int[][] GROUPS = {{0, 5, 3, 4, 6}, {}, {1, 2, 16}, {17, 12, 19}, {7, 8, 9, 10, 11, 13, 14, 15, 18}};
+	private static final int IOS = 18, PRIVACY = 19;
 	private static final int MINER = 0, ALL = 1, THEME_TAB = 5, SETTINGS = 6, SEARCH = 7;
 	private static final int GRID_ROWS = 6;
 	private static final String[] DECOR = {"gingerbread", "tree", "candycane", "igloo"};
 	private static final String[] ICONS = {"\uea1f", "\uea0e", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
 	private static final String[] APP_ICONS = {"\uea1f", "\uea0f", "\uea1d", "\uea18", "\uea17", "\uea05", "\uea06", "\uea11", "\uea1a",
-		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", ""};
+		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", "", "\ueb10"};
 	private static final int[] APP_COLORS = {0x0A84FF, 0x5E5CE6, 0x30B0C7, 0x30C050, 0xFF9500, 0xFF453A, 0xAF52DE, 0xFF375F, 0x00B8A9,
-		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C};
+		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C, 0x34A853};
 	private record Region(float x, float y, float w, float h, int button, Runnable action) {
 		boolean contains(float mx, float my) {
 			return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -568,6 +570,14 @@ public class ClickGui extends Screen {
 			rows.add(new Keybind("Farm Mode Key", PackedIceMiner.FARM_KEY));
 		} else if (page == IOS) {
 			rows.add(new Toggle("iOS Look", () -> config.iosLook, () -> config.iosLook = !config.iosLook));
+		} else if (page == PRIVACY) {
+			rows.add(new Toggle("Privacy", () -> config.privacy, () -> config.privacy = !config.privacy));
+			rows.add(new Toggle("Hide Name", () -> config.hideNames, () -> config.hideNames = !config.hideNames));
+			rows.add(new TextField("Shown As", () -> config.privacyName, value -> config.privacyName = value));
+			rows.add(new Toggle("Hide Skin", () -> config.hideSkins, () -> config.hideSkins = !config.hideSkins));
+			rows.add(new TextField("Skin Of", () -> config.privacySkin, value -> config.privacySkin = value));
+			rows.add(new Toggle("Hide Armor Trims", () -> config.hideTrims, () -> config.hideTrims = !config.hideTrims));
+			rows.add(new Toggle("Everyone Too", () -> config.privacyEveryone, () -> config.privacyEveryone = !config.privacyEveryone));
 		} else if (page == 16) {
 			rows.add(new Toggle("Spectate", Spectate::enabled, () -> Spectate.setEnabled(minecraft, !Spectate.enabled())));
 			rows.add(new TextField("Player", () -> config.spectateName, value -> config.spectateName = value));

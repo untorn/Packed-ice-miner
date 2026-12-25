@@ -34,7 +34,7 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 |---|---|
 | Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD |
 | Movement | Freecam, FreeLook, Spectate |
-| Render | Farm Mode, No Render |
+| Render | Farm Mode, No Render, Privacy |
 | Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, iOS Look |
 
 ![The Ice Miner tab](docs/menu.png)
@@ -64,6 +64,13 @@ Hides TNT, dropped items, explosions, redstone and more to raise your FPS near b
 
 ![Farm Mode off and on](docs/farm-mode.png)
 
+### Privacy
+
+Hides your name, skin and armor trims on your own screen, for videos and screenshots. The server and other players see no change.
+
+- **Shown As** is the name shown in place of yours. **Skin Of** shows another player's skin; empty shows Steve.
+- **Everyone Too** does the same for all other players.
+
 ## Build
 
 You need Java 21. Each Minecraft 26 version has its own branch, `mc-26.1` to [`mc-26.4`](https://github.com/untorn/Packed-ice-miner/tree/mc-26.4), and needs Java 25.
@@ -86,7 +93,7 @@ Some servers don't allow automatic mining or walking. Check the rules before you
 
 Parts of this mod come from other projects:
 
-- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, and some of the sounds, icons and holiday art.
+- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Privacy, and some of the sounds, icons and holiday art.
 - **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module.
 - **[Inter](https://rsms.me/inter/)** by Rasmus Andersson: the menu font, under the SIL Open Font License.
 
