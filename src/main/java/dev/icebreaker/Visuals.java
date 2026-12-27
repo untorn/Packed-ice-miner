@@ -30,9 +30,12 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /** Cosmetic effects for the Visuals tab. */
 public final class Visuals {
+	/** Turns a point seen from the camera into its place on the screen, exactly as the world was drawn: with view bobbing and the FOV of this frame. */
+	public static final Matrix4f WORLD = new Matrix4f();
 	private static final int RIPPLES = 3;
 	private static final int RING_SEGMENTS = 48;
 	private static final int HAT_SEGMENTS = 32;

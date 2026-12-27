@@ -1,12 +1,19 @@
 package dev.icebreaker.mixin;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import dev.icebreaker.Farm;
 import dev.icebreaker.Freecam;
 import dev.icebreaker.Spectate;
+import dev.icebreaker.Visuals;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,6 +22,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
+	@Inject(method = "renderLevel", at = @At("HEAD"))
+	private void packedIceMiner$view(GraphicsResourceAllocator pool, DeltaTracker time, boolean outline, Camera camera, Matrix4f view, Matrix4f projection, Matrix4f culling, GpuBufferSlice fog, Vector4f fogColor, boolean sky, CallbackInfo ci) {
+		projection.mul(view, Visuals.WORLD);
+	}
+
 	// Farms change redstone, pistons and rails all the time; rebuilding chunks for hidden blocks is wasted, and for the rest it can wait.
 	@Inject(method = "blockChanged", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$farmRedraw(BlockGetter level, BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
