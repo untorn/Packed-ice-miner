@@ -18,6 +18,11 @@ abstract class MinecraftMixin {
 		return original || Support.eating();
 	}
 
+	@ModifyExpressionValue(method = "startUseItem", at = @At(value = "CONSTANT", args = "intValue=4"))
+	private int packedIceMiner$fastPlace(int delay) {
+		return Support.placeDelay(((Minecraft) (Object) this).player, delay);
+	}
+
 	@WrapMethod(method = "continueAttack")
 	private void packedIceMiner$keepMining(boolean attacking, Operation<Void> original) {
 		Minecraft mc = (Minecraft) (Object) this;

@@ -8,6 +8,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -41,6 +42,20 @@ public final class Support {
 		scale = Config.instance.smoothZoom ? target + (scale - target) * Math.exp(-16 * dt) : target;
 		if (Math.abs(scale - target) < 0.001) scale = target;
 		return scale;
+	}
+
+	/** Ticks until the use button works again. At 0 a click would place twice in one tick, so 1 is the fastest. */
+	public static int placeDelay(LocalPlayer player, int delay) {
+		ItemStack main = player.getMainHandItem();
+		// The other hand only gets its turn if this one does nothing, so a bucket or rocket here keeps its normal speed.
+		boolean fast = fast(player, main) || (main.isEmpty() || main.isDamageableItem()) && fast(player, player.getOffhandItem());
+		return Config.instance.fastPlace && fast ? Config.instance.fastDelay : delay;
+	}
+
+	private static boolean fast(LocalPlayer player, ItemStack stack) {
+		Config c = Config.instance;
+		return stack.getUseDuration(player) == 0
+			&& (c.fastBlocks && stack.getItem() instanceof BlockItem || c.fastBottles && stack.is(Items.EXPERIENCE_BOTTLE));
 	}
 
 	static void tick(Minecraft mc) {
