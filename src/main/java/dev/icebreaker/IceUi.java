@@ -1,7 +1,10 @@
 package dev.icebreaker;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 final class IceUi {
 	static final int ACCENT = 0xFFC8A9FF;
@@ -52,6 +55,23 @@ final class IceUi {
 
 	static int fade(int color, float opacity) {
 		return color & 0xffffff | Math.round((color >>> 24) * opacity) << 24;
+	}
+
+	private static GuiGraphicsExtractor projected;
+	private static Vec3 zoom;
+
+	/** Where a point of the world is on the screen, or null behind the camera. */
+	static float[] onScreen(GuiGraphicsExtractor g, Vec3 point) {
+		var camera = Minecraft.getInstance().gameRenderer.mainCamera();
+		Vec3 forward = new Vec3(camera.forwardVector()), up = new Vec3(camera.upVector()), left = new Vec3(camera.leftVector()), way = point.subtract(camera.position());
+		// The game builds its whole projection again for every point, so this asks only once a frame.
+		if (projected != g) {
+			projected = g;
+			zoom = Minecraft.getInstance().gameRenderer.projectPointToScreen(camera.position().add(forward).add(up).subtract(left));
+		}
+		double depth = way.dot(forward);
+		if (depth <= 0.1) return null;
+		return new float[] {(float) (1 - way.dot(left) / depth * zoom.x) / 2 * g.guiWidth(), (float) (1 - way.dot(up) / depth * zoom.y) / 2 * g.guiHeight()};
 	}
 
 	static void panel(GuiGraphicsExtractor g, float x, float y, float w, float h, int color, int edge, float opacity) {

@@ -34,8 +34,8 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 |---|---|
 | Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD, Build Outline |
 | Movement | Freecam, FreeLook, Spectate |
-| Render | Farm Mode, No Render, Privacy |
-| Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, iOS Look |
+| Render | Name Tags, ESP, Storage ESP, Farm Mode, No Render, Privacy |
+| Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, Target Effect, Flight Paths, Kill Effect, Fireflies, Wings, Item Physics, iOS Look |
 
 ![The Ice Miner tab](docs/menu.png)
 
@@ -44,6 +44,10 @@ There are also 12 menu themes and profiles that save every setting. You can copy
 ### Silent Aim and Move Fix
 
 **Silent Aim** mines without turning your camera. It lets go while you move, unless **Move Fix** is on too: then it keeps mining as you walk, sprint or jump, and you still go where you look. Both are off by default.
+
+### Name Tags and ESP
+
+**Name Tags** shows names with health, armor and held items. **ESP** marks players, mobs and dropped items, and **Storage ESP** marks chests, shulker boxes, spawners and more, through walls. They only show what the server sends you, and all of them are off by default. Many servers don't allow ESP, so check the rules first.
 
 ### Build Outline
 
@@ -97,7 +101,7 @@ Some servers don't allow automatic mining or walking. Check the rules before you
 
 Parts of this mod come from other projects:
 
-- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Privacy, and some of the sounds, icons and holiday art.
+- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Name Tags, ESP, Privacy, and some of the sounds, icons and holiday art.
 - **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module.
 - **[Inter](https://rsms.me/inter/)** by Rasmus Andersson: the menu font, under the SIL Open Font License.
 

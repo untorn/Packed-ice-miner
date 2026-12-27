@@ -27,7 +27,8 @@ public class Config {
 	static final String FORMAT = "icebreaker-config-2";
 	static final String MODULE_FORMAT = "icebreaker-module-config-1";
 	static final String[] MODULES = {"ice_miner", "freecam", "free_look", "auto_walk", "render", "block_lists", "hud",
-		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "privacy", "build_outline", "menu"};
+		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "privacy", "build_outline",
+		"name_tags", "esp", "storage_esp", "target_effect", "flight_paths", "kill_effect", "fireflies", "wings", "item_physics", "menu"};
 	static final String[] MODES = {"Packed ice", "Packed + ice", "Every extra", "Whitelist only", "Ice only"};
 	static final String[] STYLES = {"Relaxed", "Direct", "Careful"};
 	static final String[] REDSTONE = {"Show", "No Dust", "Hide All", "Hide Farm"};
@@ -39,6 +40,11 @@ public class Config {
 	static final String[] JUMPS = {"Shockwave", "Ripple"};
 	static final String[] TRIGGERS = {"Land", "Jump", "Both"};
 	static final String[] SHAPES = {"Stars", "Hearts", "Bloom", "Sparkle"};
+	static final String[] SWINGS = {"Vanilla", "Chop", "Slash", "Push", "Flip"};
+	static final String[] BOXES = {"Corners", "3D Box"};
+	static final String[] TARGET_STYLES = {"Ghosts", "Ring", "Cubes"};
+	static final String[] TARGET_PICKS = {"Last Hit", "Looked At"};
+	static final String[] KILL_STYLES = {"Afterglow", "Scan", "Vortex", "Ascend"};
 	static final String[] CROSSHAIRS = {"Circle", "Cross", "Dot"};
 	static final String[] TIMES = {"Server", "Day", "Night", "Midnight", "Custom"};
 	static final String[] WEATHERS = {"Server", "Clear", "Rain", "Thunder"};
@@ -211,6 +217,8 @@ public class Config {
 	public double handZ;
 	public boolean offHandToo = true;
 	public int swingTicks = 6;
+	public int swingStyle;
+	public boolean handSpin;
 	public boolean noRender;
 	public boolean hideFire = true;
 	public boolean hideEntityFire = true;
@@ -282,6 +290,71 @@ public class Config {
 	/** Left out of LAYOUT on purpose: a shared config must not give away where you build. */
 	public boolean buildPlaced;
 	public int buildX, buildY, buildZ;
+	public boolean nameTags;
+	public boolean tagPlayers = true;
+	public boolean tagMobs;
+	public boolean tagItems;
+	public boolean tagArmored;
+	public boolean tagHealth = true;
+	public boolean tagArmor = true;
+	public boolean tagHands = true;
+	public double tagSize = 1;
+	public double tagOpacity = 0.7;
+	public boolean esp;
+	public int espStyle;
+	public boolean espPlayers = true;
+	public boolean espMobs;
+	public boolean espItems;
+	public boolean espArmored;
+	public boolean espTracers;
+	public boolean espTheme = true;
+	public int espColor = 0xC8A9FF;
+	public double espWidth = 2;
+	public double espFill = 0.1;
+	public boolean storage;
+	public int storageRange = 96;
+	public boolean storageDeep;
+	public boolean storageChests = true;
+	public boolean storageEnder = true;
+	public boolean storageShulkers = true;
+	public boolean storageBarrels = true;
+	public boolean storageHoppers;
+	public boolean storageMachines;
+	public boolean storageFurnaces;
+	public boolean storageSpawners = true;
+	public double storageFill = 0.2;
+	public boolean targetEffect;
+	public int targetStyle;
+	public int targetPick;
+	public double targetSpeed = 1;
+	public boolean targetTheme = true;
+	public int targetColor = 0xC8A9FF;
+	public boolean flightPaths;
+	public boolean flightThrown = true;
+	public boolean flightArrows = true;
+	public boolean flightAir = true;
+	public boolean flightTime = true;
+	public boolean flightTheme = true;
+	public int flightColor = 0x72CCFF;
+	public boolean killEffect;
+	public int killStyle;
+	public double killTime = 1;
+	public boolean killMine = true;
+	public boolean killPlayers;
+	public boolean killTheme = true;
+	public int killColor = 0xC8A9FF;
+	public boolean fireflies;
+	public int fireflyCount = 25;
+	public double fireflyRadius = 12;
+	public boolean fireflyTheme;
+	public int fireflyColor = 0xF9DB64;
+	public boolean wings;
+	public boolean wingsEveryone;
+	public double wingSize = 1;
+	public double wingFill = 0.3;
+	public boolean wingTheme = true;
+	public int wingColor = 0xC8A9FF;
+	public boolean itemPhysics;
 	public boolean chinaHat;
 	public boolean hatTheme = true;
 	public int hatColor = 0xC8A9FF;
@@ -373,7 +446,7 @@ public class Config {
 		{"enabled=jumpCircle", "style=jumpStyle", "trigger=jumpTrigger", "radius=jumpRadius", "time=jumpTime", "fill=jumpFill", "bigger_falls=jumpPower", "theme=jumpTheme", "color=jumpColor"},
 		{"enabled=trails", "time=trailTime", "height=trailHeight", "opacity=trailOpacity", "first_person=trailFirstPerson", "theme=trailTheme", "color=trailColor", "end_color=trailEndColor"},
 		{"enabled=particles", "shape=particleShape", "count=particleCount", "radius=particleRadius", "around=particlesAround", "running=particlesRunning", "attack=particlesAttack", "glow=particleGlow", "theme=particleTheme", "color=particleColor"},
-		{"enabled=handView", "size=handSize", "slant=handSlant", "turn=handTurn", "tilt=handTilt", "x=handX", "y=handY", "z=handZ", "off_hand=offHandToo", "swing_ticks=swingTicks"},
+		{"enabled=handView", "size=handSize", "slant=handSlant", "turn=handTurn", "tilt=handTilt", "x=handX", "y=handY", "z=handZ", "off_hand=offHandToo", "swing_ticks=swingTicks", "swing_style=swingStyle", "spin_on_switch=handSpin"},
 		{"enabled=noRender", "fire=hideFire", "entity_fire=hideEntityFire", "lava_fog=hideLavaFog", "effects=hideEffects", "totem=hideTotem", "hurt_shake=hideHurtShake", "explosions=hideExplosions", "scoreboard=hideScoreboard", "boss_bar=hideBossBar"},
 		{"enabled=crosshair", "style=crosshairStyle", "size=crosshairSize", "theme=crosshairTheme", "color=crosshairColor"},
 		{"enabled=ambience", "time=ambienceTime", "custom_time=customTime", "weather=ambienceWeather", "custom_sky=customSky", "sky_color=skyColor", "custom_fog=customFog", "fog_theme=fogTheme", "fog_color=fogColor", "fog_start=fogStart", "fog_end=fogEnd"},
@@ -385,6 +458,16 @@ public class Config {
 		{"enabled=iosLook"},
 		{"enabled=privacy", "names=hideNames", "shown_as=privacyName", "skins=hideSkins", "skin_of=privacySkin", "armor_trims=hideTrims", "everyone=privacyEveryone"},
 		{"enabled=buildOutline", "size=buildSize", "move_with=buildMove", "scroll_moves=buildScroll", "item=buildItem", "labels=buildLabels", "color=buildColor", "copy_key=@corners"},
+		{"enabled=nameTags", "players=tagPlayers", "mobs=tagMobs", "dropped_items=tagItems", "armored_only=tagArmored", "health=tagHealth", "armor=tagArmor", "held_items=tagHands", "size=tagSize", "opacity=tagOpacity"},
+		{"enabled=esp", "style=espStyle", "players=espPlayers", "mobs=espMobs", "dropped_items=espItems", "armored_only=espArmored", "tracers=espTracers", "theme=espTheme", "color=espColor", "width=espWidth", "fill=espFill"},
+		{"enabled=storage", "range=storageRange", "below_zero=storageDeep", "chests=storageChests", "ender_chests=storageEnder", "shulkers=storageShulkers", "barrels=storageBarrels",
+			"hoppers=storageHoppers", "machines=storageMachines", "furnaces=storageFurnaces", "spawners=storageSpawners", "fill=storageFill"},
+		{"enabled=targetEffect", "style=targetStyle", "target=targetPick", "speed=targetSpeed", "theme=targetTheme", "color=targetColor"},
+		{"enabled=flightPaths", "thrown=flightThrown", "arrows=flightArrows", "in_the_air=flightAir", "landing_time=flightTime", "theme=flightTheme", "color=flightColor"},
+		{"enabled=killEffect", "style=killStyle", "length=killTime", "only_mine=killMine", "players_only=killPlayers", "theme=killTheme", "color=killColor"},
+		{"enabled=fireflies", "count=fireflyCount", "radius=fireflyRadius", "theme=fireflyTheme", "color=fireflyColor"},
+		{"enabled=wings", "everyone=wingsEveryone", "size=wingSize", "fill=wingFill", "theme=wingTheme", "color=wingColor"},
+		{"enabled=itemPhysics"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -421,6 +504,11 @@ public class Config {
 			case "jumpStyle" -> JUMPS;
 			case "jumpTrigger" -> TRIGGERS;
 			case "particleShape" -> SHAPES;
+			case "swingStyle" -> SWINGS;
+			case "espStyle" -> BOXES;
+			case "targetStyle" -> TARGET_STYLES;
+			case "targetPick" -> TARGET_PICKS;
+			case "killStyle" -> KILL_STYLES;
 			case "crosshairStyle" -> CROSSHAIRS;
 			case "ambienceTime" -> TIMES;
 			case "ambienceWeather" -> WEATHERS;
@@ -605,6 +693,23 @@ public class Config {
 		particleShape = Math.clamp(particleShape, 0, 3);
 		particleCount = Math.clamp(particleCount, 2, 40);
 		swingTicks = Math.clamp(swingTicks, 1, 20);
+		swingStyle = Math.clamp(swingStyle, 0, 4);
+		tagSize = range(tagSize, 0.5, 2, 1);
+		tagOpacity = range(tagOpacity, 0, 1, 0.7);
+		espStyle = Math.clamp(espStyle, 0, 1);
+		espWidth = range(espWidth, 1, 5, 2);
+		espFill = range(espFill, 0, 0.5, 0.1);
+		storageRange = Math.clamp(storageRange, 16, 256);
+		storageFill = range(storageFill, 0, 0.6, 0.2);
+		targetStyle = Math.clamp(targetStyle, 0, 2);
+		targetPick = Math.clamp(targetPick, 0, 1);
+		targetSpeed = range(targetSpeed, 0.2, 3, 1);
+		killStyle = Math.clamp(killStyle, 0, 3);
+		killTime = range(killTime, 0.5, 2, 1);
+		fireflyCount = Math.clamp(fireflyCount, 5, 120);
+		fireflyRadius = range(fireflyRadius, 4, 32, 12);
+		wingSize = range(wingSize, 0.4, 1.6, 1);
+		wingFill = range(wingFill, 0, 0.8, 0.3);
 		crosshairStyle = Math.clamp(crosshairStyle, 0, 2);
 		ambienceTime = Math.clamp(ambienceTime, 0, 4);
 		ambienceWeather = Math.clamp(ambienceWeather, 0, 3);
