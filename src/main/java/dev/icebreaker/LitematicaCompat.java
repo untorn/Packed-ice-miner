@@ -71,6 +71,21 @@ final class LitematicaCompat {
 		return name;
 	}
 
+	/** Moves the selected schematic so its lowest corner is there. */
+	static String moveTo(BlockPos corner) {
+		var manager = DataManager.getSchematicPlacementManager();
+		SchematicPlacement placement = manager.getSelectedSchematicPlacement();
+		if (placement == null && manager.getAllSchematicsPlacements().size() == 1) placement = manager.getAllSchematicsPlacements().getFirst();
+		if (placement == null) return manager.getAllSchematicsPlacements().isEmpty() ? "No schematic loaded" : "Select a schematic in Litematica";
+		if (placement.isLocked()) return "Unlock it in Litematica first";
+		var parts = BoundingBox.encapsulatingBoxes(placement.getSubRegionBoxes(RequiredEnabled.PLACEMENT_ENABLED).values().stream().map(box -> box.toVanilla()).toList());
+		if (parts.isEmpty()) return "Schematic is turned off";
+		BoundingBox old = parts.get();
+		BlockPos origin = placement.getOrigin().offset(corner.getX() - old.minX(), corner.getY() - old.minY(), corner.getZ() - old.minZ());
+		placement.setOrigin(origin, message -> { });
+		return placement.getOrigin().equals(origin) ? "Moved " + placement.getName() : "Unlock its X, Y and Z in Litematica first";
+	}
+
 	static List<BoundingBox> boxes() {
 		return regions.stream().map(Region::bounds).toList();
 	}

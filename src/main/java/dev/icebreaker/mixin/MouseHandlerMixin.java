@@ -3,6 +3,7 @@ package dev.icebreaker.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.icebreaker.AutoWalk;
+import dev.icebreaker.BuildOutline;
 import dev.icebreaker.Config;
 import dev.icebreaker.FreeLook;
 import dev.icebreaker.Freecam;
@@ -54,7 +55,7 @@ abstract class MouseHandlerMixin {
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$scroll(long window, double x, double y, CallbackInfo ci) {
 		if (window == minecraft.getWindow().handle() && minecraft.screen == null && y != 0 && Double.isFinite(y)
-			&& (Freecam.scroll(y) || FreeLook.scroll(y) || Spectate.scroll(y))) {
+			&& (BuildOutline.scroll(minecraft, y) || Freecam.scroll(y) || FreeLook.scroll(y) || Spectate.scroll(y))) {
 			ci.cancel();
 		}
 	}

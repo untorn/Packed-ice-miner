@@ -23,6 +23,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -56,13 +57,14 @@ public class ClickGui extends Screen {
 		"The player must be close enough for the server to show them. Your own body stays where it is.",
 		"Hidden things still work. Hiding redstone also skips its chunk updates.",
 		"Turn off for the classic menu and notifications. Your theme colors stay the same.",
-		"Only you see the change. Without a name in Skin Of, players look like Steve."
+		"Only you see the change. Without a name in Skin Of, players look like Steve.",
+		"Hold the Move Item: right click places the outline, scrolling moves it 1 block where you look."
 	};
 	private static final int[] COLORS = {0xC8A9FF, 0xFFB993, 0xFF7272, 0xFF9975, 0xA7DCFF, 0xF9DB64, 0x6DE4A8, 0x72CCFF, 0xFF91DA, 0xFFF8F0};
 
 
 	private static final String[] NAMES = {"Ice Miner", "Freecam", "FreeLook", "Auto Walk", "Render", "Block Rules", "HUD",
-		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look", "Privacy"};
+		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look", "Privacy", "Build Outline"};
 	private static final String[] DESC = {
 		"Break eligible blocks within vanilla reach.", "Explore with a detached camera.",
 		"Look around without turning your player.", "Walk to reachable schematic targets.",
@@ -74,23 +76,24 @@ public class ClickGui extends Screen {
 		"Replace the crosshair with your own.", "Change time, weather, sky and fog.",
 		"A glowing cone hat for your player.", "Watch the world from another player.",
 		"Hide TNT, items and particles for more FPS.", "Liquid Glass menu and Dynamic Island alerts.",
-		"Hide names, skins and armor trims on your screen."
+		"Hide names, skins and armor trims on your screen.",
+		"See where a build of any size will fit."
 	};
 	private static final String[] CATEGORIES = {"Ice Miner", "Modules", "Movement", "Render", "Visuals", "Themes", "Settings"};
 	private static final String[] ABOUT = {"Mine extras, follow schematics and track your progress.", "Every module in one place.",
 		"Move the camera away from your player.", "Hide things you don't need to see.", "Cosmetic effects for you and the world.",
 		"Choose the colors of your menu.", "Menu, keybinds and profiles."};
 	/** Modules on each tab; the Modules tab shows all of them. */
-	private static final int[][] GROUPS = {{0, 5, 3, 4, 6}, {}, {1, 2, 16}, {17, 12, 19}, {7, 8, 9, 10, 11, 13, 14, 15, 18}};
-	private static final int IOS = 18, PRIVACY = 19;
+	private static final int[][] GROUPS = {{0, 5, 3, 4, 6, 20}, {}, {1, 2, 16}, {17, 12, 19}, {7, 8, 9, 10, 11, 13, 14, 15, 18}};
+	private static final int IOS = 18, PRIVACY = 19, BUILD = 20;
 	private static final int MINER = 0, ALL = 1, THEME_TAB = 5, SETTINGS = 6, SEARCH = 7;
 	private static final int GRID_ROWS = 6;
 	private static final String[] DECOR = {"gingerbread", "tree", "candycane", "igloo"};
 	private static final String[] ICONS = {"\uea1f", "\uea0e", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
 	private static final String[] APP_ICONS = {"\uea1f", "\uea0f", "\uea1d", "\uea18", "\uea17", "\uea05", "\uea06", "\uea11", "\uea1a",
-		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", "", "\ueb10"};
+		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", "", "\ueb10", "\ueb00"};
 	private static final int[] APP_COLORS = {0x0A84FF, 0x5E5CE6, 0x30B0C7, 0x30C050, 0xFF9500, 0xFF453A, 0xAF52DE, 0xFF375F, 0x00B8A9,
-		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C, 0x34A853};
+		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C, 0x34A853, 0x1E9BD7};
 	private record Region(float x, float y, float w, float h, int button, Runnable action) {
 		boolean contains(float mx, float my) {
 			return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -111,7 +114,11 @@ public class ClickGui extends Screen {
 	private record Action(String label, Supplier<String> value, Runnable action) implements Setting {}
 	private record Toggle(String label, BooleanSupplier state, Runnable action) implements Setting {}
 	private record ColorButton(String label, IntSupplier color, IntConsumer update) implements Setting {}
-	private record TextField(String label, Supplier<String> value, Consumer<String> update) implements Setting {}
+	private record TextField(String label, Supplier<String> value, Consumer<String> update, boolean numbers) implements Setting {
+		TextField(String label, Supplier<String> value, Consumer<String> update) {
+			this(label, value, update, false);
+		}
+	}
 	private record Keybind(String label, KeyMapping mapping) implements Setting {}
 	private final List<Region> regions = new ArrayList<>();
 	private final Map<String, Float> eases = new HashMap<>(), speeds = new HashMap<>();
@@ -209,7 +216,7 @@ public class ClickGui extends Screen {
 			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY),
 			new Keybind("Zoom", PackedIceMiner.ZOOM_KEY), new Keybind("Corner A", PackedIceMiner.FIRST_KEY),
 			new Keybind("Corner B", PackedIceMiner.SECOND_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY),
-			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY)));
+			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY), new Keybind("Copy Outline Corners", PackedIceMiner.CORNERS_KEY)));
 		List<Setting> profiles = new ArrayList<>();
 		profiles.add(new Action("Profile", Profiles::label, () -> {
 			Profiles.cycle();
@@ -579,6 +586,34 @@ public class ClickGui extends Screen {
 			rows.add(new TextField("Skin Of", () -> config.privacySkin, value -> config.privacySkin = value));
 			rows.add(new Toggle("Hide Armor Trims", () -> config.hideTrims, () -> config.hideTrims = !config.hideTrims));
 			rows.add(new Toggle("Everyone Too", () -> config.privacyEveryone, () -> config.privacyEveryone = !config.privacyEveryone));
+		} else if (page == BUILD) {
+			rows.add(new Toggle("Build Outline", () -> config.buildOutline, () -> BuildOutline.toggle(minecraft)));
+			rows.add(new TextField("Size (X Y Z)", () -> config.buildSize, value -> config.buildSize = value, true));
+			rows.add(new Choice("Move With", Config.MOVES, () -> config.buildMove, value -> config.buildMove = value));
+			rows.add(new Toggle("Scroll Moves It", () -> config.buildScroll, () -> config.buildScroll = !config.buildScroll));
+			rows.add(new Action("Move Item", BuildOutline::itemName, () ->
+				showNote(BuildOutline.useHeldItem(minecraft) ? "Move Item is what you hold" : "Hold the item you want first")));
+			rows.add(new Action("Bring To Me", () -> "Spawn", () -> {
+				config.buildOutline = true;
+				showNote(BuildOutline.spawn(minecraft) ? "Outline is in front of you" : "Type the size first");
+			}));
+			rows.add(cornerButton("Top Corner", true));
+			rows.add(cornerButton("Bottom Corner", false));
+			rows.add(new Keybind("Copy Both Key", PackedIceMiner.CORNERS_KEY));
+			rows.add(new Action("Mining Area", () -> "Use Outline", () -> {
+				var box = BuildOutline.box();
+				if (box == null) showNote("Spawn the outline first");
+				else if (WorkArea.set(minecraft, BuildOutline.top(box), BuildOutline.bottom(box))) {
+					config.areaMiner = true;
+					showNote("Area Miner mines inside it");
+				} else showNote("Over 1 million blocks");
+			}));
+			rows.add(new Action("My Schematic", () -> "Move Here", () -> {
+				var box = BuildOutline.box();
+				showNote(box == null ? "Spawn the outline first" : Survey.moveSchematic(new BlockPos(box.minX(), box.minY(), box.minZ())));
+			}));
+			rows.add(new Toggle("Corner Labels", () -> config.buildLabels, () -> config.buildLabels = !config.buildLabels));
+			rows.add(new ColorButton("Color", () -> config.buildColor, value -> config.buildColor = value));
 		} else if (page == 16) {
 			rows.add(new Toggle("Spectate", Spectate::enabled, () -> Spectate.setEnabled(minecraft, !Spectate.enabled())));
 			rows.add(new TextField("Player", () -> config.spectateName, value -> config.spectateName = value));
@@ -645,6 +680,17 @@ public class ClickGui extends Screen {
 
 	private Action modeButton(Config config) {
 		return new Action("Mode", () -> MODES[config.mode], () -> { options = true; eases.put("options", 0F); });
+	}
+
+	private Action cornerButton(String name, boolean top) {
+		return new Action(name, () -> BuildOutline.corner(top), () -> {
+			if (BuildOutline.box() == null) {
+				showNote("Spawn the outline first");
+				return;
+			}
+			minecraft.keyboardHandler.setClipboard(BuildOutline.corner(top));
+			showNote("Copied " + BuildOutline.corner(top));
+		});
 	}
 
 	private Action listButton(String name, List<String> selected) {
@@ -1265,6 +1311,10 @@ public class ClickGui extends Screen {
 			hint = "A " + WorkArea.corner(true) + "   B " + WorkArea.corner(false) + "   Fluid Guard skips ice and exposed liquids.";
 		} else if (page == 0 && popRange > 0 && popScroll == popRange) {
 			hint = "Use hotbar food and offhand XP bottles.";
+		} else if (page == BUILD && BuildOutline.size() == null) {
+			hint = "Type 3 numbers for the size: X, Y, Z. For example 83 26 81.";
+		} else if (page == BUILD && config.buildMove == 1) {
+			hint = "Hold the Move Item: the outline follows your aim. Right click locks it, and picks it up again.";
 		}
 		String note = notice != null && notice != previousNotice ? notice.text() : hint;
 		wrap(g, note, x, 455);
@@ -1331,7 +1381,7 @@ public class ClickGui extends Screen {
 		} else if (row instanceof TextField f) {
 			String text = f.value.get();
 			if (typing == f) words.remove("text:"+page+f.label);
-			value(g, x, y, f.label, typing == f ? text + (frame / 500000000 % 2 == 0 ? "|" : " ") : text.isEmpty() ? "Type a name" : text);
+			value(g, x, y, f.label, typing == f ? text + (frame / 500000000 % 2 == 0 ? "|" : " ") : text.isEmpty() ? f.numbers ? "83 26 81" : "Type a name" : text);
 			click(x, y, 208, 30, () -> typing = f);
 		} else if (row instanceof Choice c) {
 			value(g, x, y, c.label, c.options[c.value.getAsInt()]);
@@ -1613,7 +1663,7 @@ public class ClickGui extends Screen {
 	}
 
 	private void type(String value) {
-		value = value.replaceAll("\\s", "");
+		value = typing.numbers ? value.replaceAll("\\D+", " ").stripLeading() : value.replaceAll("\\s", "");
 		typing.update.accept(value.substring(0, Math.min(32, value.length())));
 		sound("type_click", 1);
 	}

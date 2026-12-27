@@ -28,11 +28,12 @@ public class Config {
 	static final String FORMAT = "icebreaker-config-2";
 	static final String MODULE_FORMAT = "icebreaker-module-config-1";
 	static final String[] MODULES = {"ice_miner", "freecam", "free_look", "auto_walk", "render", "block_lists", "hud",
-		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "privacy", "menu"};
+		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "privacy", "build_outline", "menu"};
 	static final String[] MODES = {"Packed ice", "Packed + ice", "Every extra", "Whitelist only", "Ice only"};
 	static final String[] STYLES = {"Relaxed", "Direct", "Careful"};
 	static final String[] REDSTONE = {"Show", "No Dust", "Hide All", "Hide Farm"};
 	static final String[] VIEWS = {"First", "Third", "Front"};
+	static final String[] MOVES = {"Right Click", "Follow Aim"};
 	static final String[] BACKGROUNDS = {"Clear", "Blur", "Triangles"};
 	static final String[] OUTLINES = {"Lines", "Corners", "Glow"};
 	static final String[] OUTLINE_COLORS = {"Theme", "Custom", "Gradient", "Rainbow"};
@@ -271,6 +272,17 @@ public class Config {
 	public String privacySkin = "";
 	public boolean hideTrims = true;
 	public boolean privacyEveryone;
+	public boolean buildOutline;
+	/** Width, height and length, as typed. */
+	public String buildSize = "16 16 16";
+	public String buildItem = "minecraft:wooden_pickaxe";
+	public int buildMove;
+	public boolean buildScroll = true;
+	public boolean buildLabels = true;
+	public int buildColor = 0x72CCFF;
+	/** Left out of LAYOUT on purpose: a shared config must not give away where you build. */
+	public boolean buildPlaced;
+	public int buildX, buildY, buildZ;
 	public boolean chinaHat;
 	public boolean hatTheme = true;
 	public int hatColor = 0xC8A9FF;
@@ -373,6 +385,7 @@ public class Config {
 			"show_items_within=farmItemRange", "xp_orbs=farmXp", "falling_blocks=farmFalling", "notes=farmNotes", "pistons=farmPistons", "sounds=farmSounds", "sound_limit=farmSoundLimit", "redstone=farmRedstone", "delay_updates=farmDelay", "key=@farm"},
 		{"enabled=iosLook"},
 		{"enabled=privacy", "names=hideNames", "shown_as=privacyName", "skins=hideSkins", "skin_of=privacySkin", "armor_trims=hideTrims", "everyone=privacyEveryone"},
+		{"enabled=buildOutline", "size=buildSize", "move_with=buildMove", "scroll_moves=buildScroll", "item=buildItem", "labels=buildLabels", "color=buildColor", "copy_key=@corners"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -386,6 +399,7 @@ public class Config {
 			case "@zoom" -> PackedIceMiner.ZOOM_KEY;
 			case "@profile" -> PackedIceMiner.PROFILE_KEY;
 			case "@coords" -> PackedIceMiner.COORDS_KEY;
+			case "@corners" -> PackedIceMiner.CORNERS_KEY;
 			case "@menu" -> PackedIceMiner.GUI_KEY;
 			case "@toggle" -> PackedIceMiner.TOGGLE_KEY;
 			case "@farm" -> PackedIceMiner.FARM_KEY;
@@ -402,6 +416,7 @@ public class Config {
 			case "farmRedstone" -> REDSTONE;
 			case "spectateView" -> VIEWS;
 			case "menuBackground" -> BACKGROUNDS;
+			case "buildMove" -> MOVES;
 			case "outlineStyle" -> OUTLINES;
 			case "outlineColors" -> OUTLINE_COLORS;
 			case "jumpStyle" -> JUMPS;
@@ -619,6 +634,9 @@ public class Config {
 		spectateName = name(spectateName, "");
 		privacyName = name(privacyName, "Player");
 		privacySkin = name(privacySkin, "");
+		buildSize = name(buildSize, "16 16 16");
+		if (buildItem == null) buildItem = "minecraft:wooden_pickaxe";
+		buildMove = Mth.clamp(buildMove, 0, 1);
 		farmItemRange = range(farmItemRange, 0, 16, 0);
 		farmSoundLimit = Mth.clamp(farmSoundLimit, 1, 20);
 		farmRedstone = Mth.clamp(farmRedstone, 0, 3);
