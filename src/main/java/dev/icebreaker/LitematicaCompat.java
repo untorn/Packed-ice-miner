@@ -116,7 +116,7 @@ final class LitematicaCompat {
 				}
 				BlockState expected = world.getBlockState(pos);
 				if (!expected.isAir()) {
-					if (!allowIncluded || !expected.is(actual.getBlock()) || !Config.instance.included.contains(BuiltInRegistries.BLOCK.getKey(actual.getBlock()).toString())) {
+					if (!allowIncluded || Config.instance.included.isEmpty() || !expected.is(actual.getBlock()) || !Config.instance.included.contains(BuiltInRegistries.BLOCK.getKey(actual.getBlock()).toString())) {
 						return false;
 					}
 					included = true;
