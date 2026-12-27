@@ -97,6 +97,7 @@ public class PackedIceMiner implements ClientModInitializer {
 			Survey.refresh(mc);
 			Support.tick(mc);
 			AutoWalk.tick(mc);
+			IceMiner.dig(mc);
 			Visuals.tick(mc);
 			Privacy.tick(mc);
 		});
