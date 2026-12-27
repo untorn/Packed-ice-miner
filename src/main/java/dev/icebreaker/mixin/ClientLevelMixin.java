@@ -3,7 +3,10 @@ package dev.icebreaker.mixin;
 import dev.icebreaker.Config;
 import dev.icebreaker.Farm;
 import dev.icebreaker.IceMiner;
+import dev.icebreaker.Survey;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientLevel.class)
 abstract class ClientLevelMixin {
+	@Inject(method = "sendBlockUpdated", at = @At("HEAD"))
+	private void packedIceMiner$changed(BlockPos pos, BlockState old, BlockState state, int flags, CallbackInfo ci) {
+		Survey.changed(pos, state);
+	}
+
 	// The red afterimage replaces the block particles, which would cover it.
 	@Inject(method = "addDestroyBlockEffect", at = @At("HEAD"), cancellable = true)
 	private void packedIceMiner$skipParticles(CallbackInfo ci) {

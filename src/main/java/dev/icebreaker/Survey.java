@@ -28,6 +28,7 @@ public final class Survey {
 	private static BoundingBox area;
 	private static boolean selecting;
 	private static List<BoundingBox> boxes = List.of();
+	private static List<Object> rules = List.of();
 
 	private Survey() {
 	}
@@ -118,12 +119,33 @@ public final class Survey {
 		HIGHLIGHTS.remove(pos);
 	}
 
+	/** One block changed in the world; the lists follow it, so nothing else needs another look. */
+	public static void changed(BlockPos pos, BlockState state) {
+		if (!boxes.isEmpty()) EXTRAS.put(pos, extraAt(Minecraft.getInstance(), pos), IceMiner.matchesFilters(state.getBlock()));
+		BlockPos center = HIGHLIGHTS.center;
+		if (center != null) HIGHLIGHTS.put(pos, selected.contains(state.getBlock()) && center.distSqr(pos) <= range * range, false);
+	}
+
+	/** A chunk came or went, so the lists that reach into it need another look. */
+	static void changed(ChunkPos chunk) {
+		for (BoundingBox box : boxes) {
+			if (box.intersects(chunk.getMinBlockX(), chunk.getMinBlockZ(), chunk.getMaxBlockX(), chunk.getMaxBlockZ())) EXTRAS.stale = true;
+		}
+		HIGHLIGHTS.stale = true;
+	}
+
 	static void tick(Minecraft mc) {
 		refresh(mc);
 		if (mc.player == null || level == null) {
 			return;
 		}
 		Config config = Config.instance;
+		List<Object> now = List.of(config.mode, config.useWhitelist, config.whitelist, config.blacklist, config.included);
+		// Every minute everything gets another look, in case something changed without a word.
+		if (!rules.equals(now) || mc.player.tickCount % 1200 == 0) {
+			rules = List.of(config.mode, config.useWhitelist, List.copyOf(config.whitelist), List.copyOf(config.blacklist), List.copyOf(config.included));
+			EXTRAS.stale = HIGHLIGHTS.stale = true;
+		}
 		if (!boxes.isEmpty() && (config.areaMiner || config.layerMining || config.smartCleanup || config.iceLast || config.hudDiagnostics || config.hudEta || config.hudSchematic || config.renderExtras || config.autoWalk || config.mode == 2 || config.mode == 3)) {
 			EXTRAS.advance(boxes);
 		}
@@ -168,6 +190,8 @@ public final class Survey {
 		private boolean complete;
 		private boolean unloaded;
 		private boolean incomplete;
+		/** Something changed since the last look at everything began; without that there is nothing to do. */
+		private boolean stale = true;
 
 		void reset() {
 			found.clear();
@@ -181,6 +205,7 @@ public final class Survey {
 			complete = false;
 			unloaded = false;
 			incomplete = false;
+			stale = true;
 		}
 
 		void remove(BlockPos pos) {
@@ -190,12 +215,26 @@ public final class Survey {
 			nextMatching.remove(pos);
 		}
 
+		void put(BlockPos pos, boolean listed, boolean matches) {
+			remove(pos);
+			if (!listed) return;
+			BlockPos at = pos.immutable();
+			found.add(at);
+			next.add(at);
+			if (matches) {
+				matching.add(at);
+				nextMatching.add(at);
+			}
+		}
+
 		void advance(List<BoundingBox> areas) {
 			if (regions == null) {
+				if (!stale) return;
+				stale = false;
 				regions = areas.iterator();
 			}
 			long deadline = System.nanoTime() + 1_500_000;
-			for (int budget = 16; budget > 0 && System.nanoTime() < deadline; budget--) {
+			while (System.nanoTime() < deadline) {
 				if (chunk == null) {
 					if (!chunks.hasNext()) {
 						if (!regions.hasNext()) {
@@ -222,6 +261,8 @@ public final class Survey {
 				}
 				var loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
 				if (loaded == null || center == null && area == null && !LitematicaCompat.loaded(chunk.x, chunk.z)) {
+					// The game tells when a chunk arrives, but Litematica doesn't tell when it has filled one.
+					if (loaded != null) stale = true;
 					unloaded = true;
 					chunk = null;
 					continue;
@@ -231,6 +272,8 @@ public final class Survey {
 					var section = loaded.getSection(level.getSectionIndex(y));
 					int end = Math.min(y | 15, maxY);
 					if (!section.hasOnlyAir() && (center == null || section.maybeHas(state -> selected.contains(state.getBlock())))) {
+						// One layer at a time, as a whole section can take longer than there is time for.
+						end = y;
 						for (BlockPos pos : BlockPos.betweenClosed(Math.max(bounds.minX(), chunk.getMinBlockX()), y,
 							Math.max(bounds.minZ(), chunk.getMinBlockZ()), Math.min(bounds.maxX(), chunk.getMaxBlockX()), end,
 							Math.min(bounds.maxZ(), chunk.getMaxBlockZ()))) {
