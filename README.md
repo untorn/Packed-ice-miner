@@ -32,7 +32,7 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 
 | Tab | Modules |
 |---|---|
-| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD |
+| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD, Build Outline |
 | Movement | Freecam, FreeLook, Spectate |
 | Render | Farm Mode, No Render, Privacy |
 | Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, iOS Look |
@@ -44,6 +44,10 @@ There are also 12 menu themes and profiles that save every setting. You can copy
 ### Silent Aim and Move Fix
 
 **Silent Aim** mines without turning your camera. It lets go while you move, unless **Move Fix** is on too: then it keeps mining as you walk, sprint or jump, and you still go where you look. Both are off by default.
+
+### Build Outline
+
+Shows where a build of any size will fit. Type its size, such as `83 26 81` (X Y Z), and hold a wooden pickaxe or any item you choose. **Right Click** puts the outline against the block you look at; **Follow Aim** makes it follow your aim until you click. Scrolling moves it one block at a time. Two opposite corners show their coordinates, which you can copy. One button makes it the mining area, and another moves your Litematica schematic there. Only you see the outline.
 
 ### Auto Update
 
