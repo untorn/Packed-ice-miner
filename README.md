@@ -10,13 +10,13 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
 3. Download the jar for your Minecraft version from the [latest release](https://github.com/untorn/Packed-ice-miner/releases/latest) and put it in the same folder:
 
-   | Minecraft | File name ends in | Java |
+   | Minecraft | Download | Java |
    |---|---|---|
-   | 1.21.11 | the version number, such as `1.0.43.jar` | 21 or newer |
-   | 26.1, 26.1.1 or 26.1.2 | `-mc26.1.jar` | 25 or newer |
-   | 26.2 | `-mc26.2.jar` | 25 or newer |
-   | 26.3 | `-mc26.3.jar` | 25 or newer |
-   | 26.4.1 | `-mc26.4.jar` | 25 or newer |
+   | 1.21.11 | Packed Ice Miner-1.21.11 | 21 or newer |
+   | 26.1, 26.1.1 or 26.1.2 | Packed Ice Miner-26.1 | 25 or newer |
+   | 26.2 | Packed Ice Miner-26.2 | 25 or newer |
+   | 26.3 | Packed Ice Miner-26.3 | 25 or newer |
+   | 26.4.1 | Packed Ice Miner-26.4 | 25 or newer |
 
 4. Optional: add [Litematica](https://modrinth.com/mod/litematica) and [MaLiLib](https://modrinth.com/mod/malilib) to work from schematics.
 

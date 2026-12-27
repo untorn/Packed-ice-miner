@@ -73,7 +73,7 @@ tasks.named('build') {
 		def previous = git('describe', '--tags', '--abbrev=0')
 		def changes = git('log', previous.ok ? "${previous.output}..HEAD".toString() : 'HEAD', '--invert-grep', '--grep=^Build ', '--format=- %s').output
 		// A pre-release, because Auto Update installs the latest full release for everyone who turned it on.
-		def release = run('gh', 'release', 'create', "v${version}".toString(), tasks.remapJar.archiveFile.get().asFile.path, '--prerelease',
+		def release = run('gh', 'release', 'create', "v${version}".toString(), "${tasks.remapJar.archiveFile.get().asFile.path}#Packed Ice Miner-1.21.11".toString(), '--prerelease',
 			'--target', git('rev-parse', 'HEAD').output, '--title', "Packed Ice Miner ${version}".toString(),
 			'--notes', "Test build.\n\n${changes ?: '- No code changes'}\n\nCredits and license are in the README.".toString())
 		if (release.ok) {
