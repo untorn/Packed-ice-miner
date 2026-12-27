@@ -3,6 +3,7 @@ package dev.icebreaker.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import dev.icebreaker.BuildOutline;
 import dev.icebreaker.IceMiner;
 import dev.icebreaker.Spectate;
 import dev.icebreaker.Support;
@@ -19,18 +20,19 @@ abstract class MinecraftMixin {
 
 	@WrapMethod(method = "continueAttack")
 	private void packedIceMiner$keepMining(boolean attacking, Operation<Void> original) {
-		IceMiner.continueAttack((Minecraft) (Object) this, attacking && !Spectate.blocksInput(), original);
+		Minecraft mc = (Minecraft) (Object) this;
+		IceMiner.continueAttack(mc, attacking && !Spectate.blocksInput() && !BuildOutline.holding(mc), original);
 	}
 
 	// While you watch someone else, a click would hit whatever your own player happens to face.
 	@WrapMethod(method = "startAttack")
 	private boolean packedIceMiner$attack(Operation<Boolean> original) {
-		return !Spectate.blocksInput() && original.call();
+		return !Spectate.blocksInput() && !BuildOutline.click((Minecraft) (Object) this, false) && original.call();
 	}
 
 	@WrapMethod(method = "startUseItem")
 	private void packedIceMiner$use(Operation<Void> original) {
-		if (!Spectate.blocksInput()) {
+		if (!Spectate.blocksInput() && !BuildOutline.click((Minecraft) (Object) this, true)) {
 			original.call();
 		}
 	}

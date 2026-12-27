@@ -57,6 +57,11 @@ public final class Survey {
 		return Config.instance.areaMiner ? "Selected area" : LITEMATICA ? LitematicaCompat.name() : "No schematic";
 	}
 
+	/** Moves the schematic there and says what happened. */
+	static String moveSchematic(BlockPos corner) {
+		return LITEMATICA ? LitematicaCompat.moveTo(corner) : "Needs Litematica";
+	}
+
 	static void refresh(Minecraft mc) {
 		ExtraTrace.tick(mc);
 		boolean changed = level != mc.level;
