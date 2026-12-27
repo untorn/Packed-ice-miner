@@ -32,7 +32,7 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 
 | Tab | Modules |
 |---|---|
-| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD, Build Outline |
+| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD, Build Outline, Fast Place |
 | Movement | Freecam, FreeLook, Spectate |
 | Render | Name Tags, ESP, Storage ESP, Farm Mode, No Render, Privacy |
 | Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, Target Effect, Flight Paths, Kill Effect, Fireflies, Wings, Item Physics, iOS Look |
@@ -47,7 +47,7 @@ There are also 12 menu themes and profiles that save every setting. You can copy
 
 ### Name Tags and ESP
 
-**Name Tags** shows names with health, armor and held items. **ESP** marks players, mobs and dropped items, and **Storage ESP** marks chests, shulker boxes, spawners and more, through walls. They only show what the server sends you, and all of them are off by default. Many servers don't allow ESP, so check the rules first.
+**Name Tags** replaces the game's name tags with ones that show health, armor and held items. Ranks and balances that a server puts around a name move into the tag too. **ESP** marks players, mobs and dropped items, and **Storage ESP** marks chests, shulker boxes, spawners and more, through walls. They only show what the server sends you, and all of them are off by default. Many servers don't allow ESP, so check the rules first.
 
 ### Build Outline
 
@@ -101,7 +101,7 @@ Some servers don't allow automatic mining or walking. Check the rules before you
 
 Parts of this mod come from other projects:
 
-- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Name Tags, ESP, Privacy, and some of the sounds, icons and holiday art.
+- **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Name Tags, ESP, Fast Place, Privacy, and some of the sounds, icons and holiday art.
 - **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module.
 - **[Inter](https://rsms.me/inter/)** by Rasmus Andersson: the menu font, under the SIL Open Font License.
 
