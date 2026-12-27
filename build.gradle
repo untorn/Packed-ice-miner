@@ -23,7 +23,7 @@ tasks.named('build') {
 			logger.warn('Not pushed to GitHub, commit your changes first')
 			return
 		}
-		def steps = [['git', 'push', 'origin', 'HEAD'], ['gh', 'release', 'upload', "v${version}".toString(), tasks.jar.archiveFile.get().asFile.path, '--clobber']]
+		def steps = [['git', 'push', 'origin', 'HEAD'], ['gh', 'release', 'upload', "v${version}".toString(), "${tasks.jar.archiveFile.get().asFile.path}#Packed Ice Miner-26.1".toString(), '--clobber']]
 		def failed = steps.find { step ->
 			def result = run(*step)
 			if (!result.ok) logger.warn("Not published, ${step[0]} ${step[1]} failed: ${result.output}")
