@@ -104,6 +104,8 @@ public class PackedIceMiner implements ClientModInitializer {
 			AutoWalk.tick(mc);
 			IceMiner.dig(mc);
 			Visuals.tick(mc);
+			Effects.tick(mc);
+			Esp.tick(mc);
 			Privacy.tick(mc);
 		});
 		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (g, delta) -> Visuals.crosshair(g, delta, vanilla));
@@ -114,10 +116,15 @@ public class PackedIceMiner implements ClientModInitializer {
 			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.render(g, delta);
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (player instanceof LocalPlayer local) Visuals.attack(local, entity);
+			if (player instanceof LocalPlayer local) {
+				Visuals.attack(local, entity);
+				Effects.attack(entity);
+			}
 			return InteractionResult.PASS;
 		});
 		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("packed-ice-miner", "corners"), (g, delta) -> BuildOutline.drawLabels(g));
+		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("packed-ice-miner", "tags"), (g, delta) -> Esp.draw(g));
+		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("packed-ice-miner", "flights"), (g, delta) -> Effects.draw(g));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("packed-ice-miner", "hud"), Hud::render);
 		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> Survey.changed(chunk.getPos()));
 		ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> Survey.changed(chunk.getPos()));
@@ -139,6 +146,8 @@ public class PackedIceMiner implements ClientModInitializer {
 				BreakVisuals.render(mc, context.frustum());
 				BuildOutline.render(mc);
 				Visuals.render(mc, context.camera(), context.worldState(), context.blockOutlines());
+				Effects.render(mc, context.camera());
+				Esp.render(mc, context.frustum());
 			}
 		});
 	}

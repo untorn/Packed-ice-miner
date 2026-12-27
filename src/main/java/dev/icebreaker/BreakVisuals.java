@@ -106,7 +106,7 @@ public final class BreakVisuals {
 	}
 
 	/** Blocks that share one highlight. Working out their shape can take longer than a frame, so that happens on another thread. */
-	private static final class Group {
+	static final class Group {
 		private LongOpenHashSet blocks;
 		private BlockShape shape;
 		private int next, started, shown;
@@ -135,6 +135,14 @@ public final class BreakVisuals {
 			shown = started;
 			next = 0;
 		}
+
+		void draw(GizmoStyle style, Frustum view, boolean throughBlocks) {
+			BlockShape shape = this.shape;
+			if (shape == null) return;
+			Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+			var gizmo = Gizmos.addGizmo((primitives, alpha) -> shape.draw(primitives, style, alpha, view, eye));
+			if (throughBlocks) gizmo.setAlwaysOnTop();
+		}
 	}
 
 	static void forget(BlockPos pos) {
@@ -160,11 +168,7 @@ public final class BreakVisuals {
 			group.set(blocks);
 			group.next = now + Math.min(20, 1 + found.size() / 2000);
 		}
-		BlockShape shape = group.shape;
-		if (shape == null) return;
-		Vec3 eye = mc.gameRenderer.getMainCamera().position();
-		var gizmo = Gizmos.addGizmo((primitives, alpha) -> shape.draw(primitives, style, alpha, view, eye));
-		if (Config.instance.throughBlocks) gizmo.setAlwaysOnTop();
+		group.draw(style, view, Config.instance.throughBlocks);
 	}
 
 	private static void renderSurvey(Minecraft mc, Frustum view) {

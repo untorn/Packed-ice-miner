@@ -222,13 +222,12 @@ public final class BuildOutline {
 	}
 
 	private static void label(GuiGraphics g, BlockPos pos, Part part) {
-		var renderer = Minecraft.getInstance().gameRenderer;
-		Vec3 corner = Vec3.atCenterOf(pos), way = corner.subtract(renderer.getMainCamera().position());
-		if (way.dot(new Vec3(renderer.getMainCamera().forwardVector())) <= 0.1) return;
-		Vec3 at = renderer.projectPointToScreen(corner);
+		Vec3 corner = Vec3.atCenterOf(pos);
+		float[] at = onScreen(g, corner);
+		if (at == null) return;
 		// Above the corner, however close it is.
-		float gap = (float) Math.min(60, g.guiHeight() / way.length()) + 3;
-		pill(g, (float) (at.x + 1) / 2 * g.guiWidth(), (float) (1 - at.y) / 2 * g.guiHeight() - gap, 0.8F, 1, part);
+		float gap = (float) Math.min(60, g.guiHeight() / corner.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().position())) + 3;
+		pill(g, at[0], at[1] - gap, 0.8F, 1, part);
 	}
 
 	/** Both corners and the size above the hotbar while you hold the item. */
@@ -245,13 +244,13 @@ public final class BuildOutline {
 			new Part(0, box.getXSpan() + " x " + box.getYSpan() + " x " + box.getZSpan(), ""));
 	}
 
-	private record Part(int dot, String name, String value) {
+	record Part(int dot, String name, String value) {
 		float width() {
 			return (dot == 0 ? 0 : 16) + BOLD.width(name, 14) + (value.isEmpty() ? 0 : 6 + BOLD.width(value, 14));
 		}
 	}
 
-	private static void pill(GuiGraphics g, float middle, float bottom, float size, float alpha, Part... parts) {
+	static void pill(GuiGraphics g, float middle, float bottom, float size, float alpha, Part... parts) {
 		float w = 12 + 20 * parts.length;
 		for (Part part : parts) w += part.width();
 		float unit = Math.min((g.guiWidth() - 16) / w, size * (float) Config.instance.hudScale / Minecraft.getInstance().getWindow().getGuiScale());
