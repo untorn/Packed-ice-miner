@@ -10,21 +10,26 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +47,8 @@ import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
 /** Shows players, mobs, items and storage from afar: name tags, boxes and lines. */
 public final class Esp {
@@ -52,6 +59,7 @@ public final class Esp {
 	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	private static final int[] STORAGE_COLORS = {0xFFA640, 0xFF6B4A, 0x9B6BFF, 0xE06BFF, 0xD9A066, 0x5CA0F5, 0x9FB3C8, 0xFFD25A, 0xFF4D5E};
 	private static final BreakVisuals.Group[] STORAGE = new BreakVisuals.Group[STORAGE_COLORS.length];
+	private static final Pattern LIFE = Pattern.compile("[\u2764\u2665\u2661]|health|\\bhp\\b", Pattern.CASE_INSENSITIVE);
 	private static ClientLevel level;
 
 	static {
@@ -61,29 +69,48 @@ public final class Esp {
 	private Esp() {
 	}
 
-	private record Run(String text, int color) {
+	private record Run(String text, int color, Style style) {
+		Run(String text, int color) {
+			this(text, color, Style.EMPTY);
+		}
+
+		/** Servers draw rank icons with letters of their own font. */
+		boolean plain() {
+			return style.getFont().equals(FontDescription.DEFAULT) && BOLD.covers(text);
+		}
+
 		float width() {
-			return BOLD.covers(text) ? BOLD.width(text, TEXT) : Minecraft.getInstance().font.width(text) * 1.5F;
+			return plain() ? BOLD.width(text, TEXT) : Minecraft.getInstance().font.width(Component.literal(text).setStyle(style)) * 1.5F;
 		}
 
 		/** In the menu's font, or in the game's where that one lacks a letter. */
 		void draw(GuiGraphics g, float x, float y) {
-			if (BOLD.covers(text)) {
+			if (plain()) {
 				BOLD.draw(g, text, x, y, TEXT, color);
 				return;
 			}
 			g.pose().pushMatrix();
 			g.pose().translate(x, y + 1);
 			g.pose().scale(1.5F);
-			g.drawString(Minecraft.getInstance().font, text, 0, 0, color, false);
+			g.drawString(Minecraft.getInstance().font, Component.literal(text).setStyle(style), 0, 0, color, false);
 			g.pose().popMatrix();
 		}
 	}
 
-	/** Whether this entity gets our name tag, which then replaces the game's. */
-	public static boolean tagged(Entity entity) {
+	/** Whether our name tags take the place of the game's here, and of the texts that ride on a player. */
+	public static boolean replaces(Entity entity) {
 		Config config = Config.instance;
-		return config.nameTags && wanted(entity, config.tagPlayers, config.tagMobs, config.tagItems, config.tagArmored);
+		if (!config.nameTags) return false;
+		if (entity instanceof Player || carrier(entity) != null) return config.tagPlayers;
+		return wanted(entity, false, config.tagMobs, config.tagItems, config.tagArmored);
+	}
+
+	/** The player a floating text rides on. Servers show balances and ranks that way. */
+	private static Player carrier(Entity entity) {
+		if (!(entity instanceof Display.TextDisplay || entity instanceof ArmorStand)) return null;
+		Entity vehicle = entity.getVehicle();
+		while (vehicle != null && !(vehicle instanceof Player)) vehicle = vehicle.getVehicle();
+		return (Player) vehicle;
 	}
 
 	private static boolean wanted(Entity entity, boolean players, boolean mobs, boolean items, boolean armored) {
@@ -97,15 +124,18 @@ public final class Esp {
 		return mobs && entity instanceof Mob;
 	}
 
-	/** The nearest of them, starting with the farthest so that near ones cover it. */
+	/** The nearest of them, players before anything else, starting with the farthest so that near ones cover it. */
 	private static List<Entity> nearest(Minecraft mc, boolean players, boolean mobs, boolean items, boolean armored) {
 		Vec3 eye = mc.gameRenderer.getMainCamera().position();
 		List<Entity> found = new ArrayList<>();
 		for (Entity entity : mc.level.entitiesForRendering()) {
 			if (entity.distanceToSqr(eye) < RANGE * RANGE && wanted(entity, players, mobs, items, armored)) found.add(entity);
 		}
-		found.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(eye)));
-		return found.subList(0, Math.min(MOST, found.size())).reversed();
+		Comparator<Entity> near = Comparator.comparingDouble(entity -> entity.distanceToSqr(eye));
+		found.sort(Comparator.<Entity, Boolean>comparing(entity -> !(entity instanceof Player)).thenComparing(near));
+		List<Entity> kept = found.subList(0, Math.min(MOST, found.size()));
+		kept.sort(near.reversed());
+		return kept;
 	}
 
 	private static AABB box(Minecraft mc, Entity entity) {
@@ -167,19 +197,46 @@ public final class Esp {
 	}
 
 	private static void add(List<Run> runs, Component text) {
-		text.visit((style, part) -> {
-			if (!part.isEmpty()) runs.add(new Run(part, style.getColor() == null ? -1 : ARGB.opaque(style.getColor().getValue())));
+		// Here and not letter by letter: a name can have a color for each of them.
+		Privacy.hide(text).visit((style, part) -> {
+			if (!part.isEmpty()) runs.add(new Run(part.replace('\n', ' '), style.getColor() == null ? -1 : ARGB.opaque(style.getColor().getValue()), style));
 			return Optional.empty();
 		}, Style.EMPTY);
+	}
+
+	/** The name with everything the server writes around it, such as a rank or a balance. */
+	private static void name(List<Run> runs, Player player) {
+		Component name = player.getDisplayName();
+		List<Component> more = new ArrayList<>();
+		for (Entity rider : player.getIndirectPassengers()) {
+			if (carrier(rider) != player) continue;
+			Component text = rider instanceof Display.TextDisplay display ? display.getText() : rider.isCustomNameVisible() ? rider.getDisplayName() : Component.empty();
+			if (text.getString().contains(player.getGameProfile().name())) name = text;
+			else if (!text.getString().isBlank()) more.add(text);
+		}
+		var board = player.level().getScoreboard();
+		var below = board.getDisplayObjective(DisplaySlot.BELOW_NAME);
+		if (below != null && !life(below) && board.getPlayerScoreInfo(player, below) != null && player instanceof AbstractClientPlayer shown) more.add(shown.belowNameDisplay());
+		add(runs, name);
+		for (Component text : more) {
+			runs.add(new Run(" ", -1));
+			add(runs, text);
+		}
+		// The line below a name ends with a space if its score has no title.
+		if (runs.getLast().text.isBlank()) runs.removeLast();
+	}
+
+	/** Many servers only tell the real health below the name. Others show something else there. */
+	private static boolean life(Objective below) {
+		return below.getRenderType() == ObjectiveCriteria.RenderType.HEARTS || LIFE.matcher(below.getDisplayName().getString()).find();
 	}
 
 	private static Run health(LivingEntity entity) {
 		float health = entity.getHealth() + entity.getAbsorptionAmount();
 		if (entity instanceof Player player) {
-			// Many servers only tell the real health below the name.
 			var board = player.level().getScoreboard();
 			var below = board.getDisplayObjective(DisplaySlot.BELOW_NAME);
-			var score = below == null ? null : board.getPlayerScoreInfo(player, below);
+			var score = below == null || !life(below) ? null : board.getPlayerScoreInfo(player, below);
 			if (score != null) health = score.value();
 		}
 		float share = Math.clamp(health / Math.max(1, entity.getMaxHealth()), 0, 1);
@@ -195,7 +252,8 @@ public final class Esp {
 			add(runs, item.getItem().getStyledHoverName());
 			if (item.getItem().getCount() > 1) runs.add(new Run(" x" + item.getItem().getCount(), ARGB.opaque(MUTED)));
 		} else {
-			add(runs, entity.getDisplayName());
+			if (entity instanceof Player player) name(runs, player);
+			else add(runs, entity.getDisplayName());
 			if (config.tagHealth && entity instanceof LivingEntity living) runs.add(health(living));
 		}
 		if (entity instanceof Player player) {

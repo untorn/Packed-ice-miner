@@ -94,7 +94,7 @@ public class ClickGui extends Screen {
 		"See where pearls and arrows will land.", "Sparks when something dies.",
 		"Small lights that wander around you.", "Glowing wings on your back.",
 		"Dropped items lie on the ground.",
-		"Place blocks and throw XP bottles faster."
+		"Place blocks and XP bottles faster."
 	};
 	private static final String[] CATEGORIES = {"Ice Miner", "Modules", "Movement", "Render", "Visuals", "Themes", "Settings"};
 	private static final String[] ABOUT = {"Mine extras, follow schematics and track your progress.", "Every module in one place.",

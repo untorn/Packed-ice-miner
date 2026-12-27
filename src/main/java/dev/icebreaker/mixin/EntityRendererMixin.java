@@ -19,7 +19,7 @@ abstract class EntityRendererMixin {
 		if (Visuals.hides(Config.instance.hideEntityFire)) {
 			state.displayFireAnimation = false;
 		}
-		if (Esp.tagged(entity)) state.nameTag = null;
+		if (Esp.replaces(entity)) state.nameTag = null;
 		// Tells ItemEntityRendererMixin which items lie on the ground.
 		if (Config.instance.itemPhysics && entity instanceof ItemEntity && (entity.onGround() || entity.isInWater())) state.ageInTicks = 0;
 	}
