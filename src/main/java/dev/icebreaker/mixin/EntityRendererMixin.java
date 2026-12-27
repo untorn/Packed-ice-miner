@@ -1,10 +1,12 @@
 package dev.icebreaker.mixin;
 
 import dev.icebreaker.Config;
+import dev.icebreaker.Esp;
 import dev.icebreaker.Visuals;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,5 +19,8 @@ abstract class EntityRendererMixin {
 		if (Visuals.hides(Config.instance.hideEntityFire)) {
 			state.displayFireAnimation = false;
 		}
+		if (Esp.tagged(entity)) state.nameTag = null;
+		// Tells ItemEntityRendererMixin which items lie on the ground.
+		if (Config.instance.itemPhysics && entity instanceof ItemEntity && (entity.onGround() || entity.isInWater())) state.ageInTicks = 0;
 	}
 }

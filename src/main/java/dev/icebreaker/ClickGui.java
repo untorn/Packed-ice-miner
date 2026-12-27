@@ -58,13 +58,23 @@ public class ClickGui extends Screen {
 		"Hidden things still work. Hiding redstone also skips its chunk updates.",
 		"Turn off for the classic menu and notifications. Your theme colors stay the same.",
 		"Only you see the change. Without a name in Skin Of, players look like Steve.",
-		"Hold the Move Item: right click places the outline, scrolling moves it 1 block where you look."
+		"Hold the Move Item: right click places the outline, scrolling moves it 1 block where you look.",
+		"Replaces the game's name tags. Only shows what the server sends you.",
+		"Tracers are lines from the middle of your screen.",
+		"Every kind has its own color. Lower the range if it costs FPS.",
+		"Flashes red when your target gets hurt.",
+		"Green hits something alive. Minecraft adds random spread, so it can land a block or two off.",
+		"Only My Kills: things that die within 6 seconds of your hit.",
+		"They stay around you and out of blocks.",
+		"Shows in third person, FreeLook and Freecam. Hidden while you wear an elytra.",
+		"Dropped items lie flat on the ground and tumble while they fall."
 	};
 	private static final int[] COLORS = {0xC8A9FF, 0xFFB993, 0xFF7272, 0xFF9975, 0xA7DCFF, 0xF9DB64, 0x6DE4A8, 0x72CCFF, 0xFF91DA, 0xFFF8F0};
 
 
 	private static final String[] NAMES = {"Ice Miner", "Freecam", "FreeLook", "Auto Walk", "Render", "Block Rules", "HUD",
-		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look", "Privacy", "Build Outline"};
+		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look", "Privacy", "Build Outline",
+		"Name Tags", "ESP", "Storage ESP", "Target Effect", "Flight Paths", "Kill Effect", "Fireflies", "Wings", "Item Physics"};
 	private static final String[] DESC = {
 		"Break eligible blocks within vanilla reach.", "Explore with a detached camera.",
 		"Look around without turning your player.", "Walk to reachable schematic targets.",
@@ -77,23 +87,33 @@ public class ClickGui extends Screen {
 		"A glowing cone hat for your player.", "Watch the world from another player.",
 		"Hide TNT, items and particles for more FPS.", "Liquid Glass menu and Dynamic Island alerts.",
 		"Hide names, skins and armor trims on your screen.",
-		"See where a build of any size will fit."
+		"See where a build of any size will fit.",
+		"Names with health, armor and held items.", "See players, mobs and items through walls.",
+		"See chests, shulkers and spawners through walls.", "Lights circle what you are fighting.",
+		"See where pearls and arrows will land.", "Sparks when something dies.",
+		"Small lights that wander around you.", "Glowing wings on your back.",
+		"Dropped items lie on the ground."
 	};
 	private static final String[] CATEGORIES = {"Ice Miner", "Modules", "Movement", "Render", "Visuals", "Themes", "Settings"};
 	private static final String[] ABOUT = {"Mine extras, follow schematics and track your progress.", "Every module in one place.",
-		"Move the camera away from your player.", "Hide things you don't need to see.", "Cosmetic effects for you and the world.",
+		"Move the camera away from your player.", "See what matters and hide the rest.", "Cosmetic effects for you and the world.",
 		"Choose the colors of your menu.", "Menu, keybinds and profiles."};
-	/** Modules on each tab; the Modules tab shows all of them. */
-	private static final int[][] GROUPS = {{0, 5, 3, 4, 6, 20}, {}, {1, 2, 16}, {17, 12, 19}, {7, 8, 9, 10, 11, 13, 14, 15, 18}};
 	private static final int IOS = 18, PRIVACY = 19, BUILD = 20;
+	private static final int TAGS = BUILD + 1, ESP = BUILD + 2, STORAGE = BUILD + 3, TARGET = BUILD + 4, FLIGHT = BUILD + 5, KILL = BUILD + 6, FLIES = BUILD + 7,
+		WINGS = BUILD + 8, ITEMS = BUILD + 9;
+	/** Modules on each tab; the Modules tab shows all of them. */
+	private static final int[][] GROUPS = {{0, 5, 3, 4, 6, 20}, {}, {1, 2, 16}, {TAGS, ESP, STORAGE, 17, 12, 19},
+		{7, 8, 9, 10, 11, 13, 14, 15, TARGET, FLIGHT, KILL, FLIES, WINGS, ITEMS, 18}};
 	private static final int MINER = 0, ALL = 1, THEME_TAB = 5, SETTINGS = 6, SEARCH = 7;
 	private static final int GRID_ROWS = 6;
 	private static final String[] DECOR = {"gingerbread", "tree", "candycane", "igloo"};
 	private static final String[] ICONS = {"\uea1f", "\uea0e", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
 	private static final String[] APP_ICONS = {"\uea1f", "\uea0f", "\uea1d", "\uea18", "\uea17", "\uea05", "\uea06", "\uea11", "\uea1a",
-		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", "", "\ueb10", "\ueb00"};
+		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", "", "\ueb10", "\ueb00",
+		"\ueb30", "\ueb31", "\ueb32", "\ueb33", "\uea07", "\ueb34", "\ueb35", "\ueb36", "\ueb37"};
 	private static final int[] APP_COLORS = {0x0A84FF, 0x5E5CE6, 0x30B0C7, 0x30C050, 0xFF9500, 0xFF453A, 0xAF52DE, 0xFF375F, 0x00B8A9,
-		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C, 0x34A853, 0x1E9BD7};
+		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C, 0x34A853, 0x1E9BD7,
+		0x0A84FF, 0xFF453A, 0xD98A2B, 0xFF375F, 0x30B0C7, 0x8E44EC, 0x7DB700, 0x32ADE6, 0xA2845E};
 	private record Region(float x, float y, float w, float h, int button, Runnable action) {
 		boolean contains(float mx, float my) {
 			return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -531,6 +551,8 @@ public class ClickGui extends Screen {
 			rows.add(new Slider("Position Z", -1, 1, 0.01, config.handZ, value -> config.handZ = value));
 			rows.add(new Toggle("Off Hand Too", () -> config.offHandToo, () -> config.offHandToo = !config.offHandToo));
 			rows.add(new Slider("Swing Ticks", 1, 20, 1, config.swingTicks, value -> config.swingTicks = (int) value));
+			rows.add(new Choice("Swing Style", Config.SWINGS, () -> config.swingStyle, value -> config.swingStyle = value));
+			rows.add(new Toggle("Spin On Switch", () -> config.handSpin, () -> config.handSpin = !config.handSpin));
 		} else if (page == 12) {
 			rows.add(new Toggle("No Render", () -> config.noRender, () -> config.noRender = !config.noRender));
 			rows.add(new Toggle("Fire Overlay", () -> config.hideFire, () -> config.hideFire = !config.hideFire));
@@ -614,6 +636,80 @@ public class ClickGui extends Screen {
 			}));
 			rows.add(new Toggle("Corner Labels", () -> config.buildLabels, () -> config.buildLabels = !config.buildLabels));
 			rows.add(new ColorButton("Color", () -> config.buildColor, value -> config.buildColor = value));
+		} else if (page == TAGS) {
+			rows.add(new Toggle("Name Tags", () -> config.nameTags, () -> config.nameTags = !config.nameTags));
+			rows.add(new Toggle("Players", () -> config.tagPlayers, () -> config.tagPlayers = !config.tagPlayers));
+			rows.add(new Toggle("Mobs", () -> config.tagMobs, () -> config.tagMobs = !config.tagMobs));
+			rows.add(new Toggle("Dropped Items", () -> config.tagItems, () -> config.tagItems = !config.tagItems));
+			rows.add(new Toggle("Only With Armor", () -> config.tagArmored, () -> config.tagArmored = !config.tagArmored));
+			rows.add(new Toggle("Health", () -> config.tagHealth, () -> config.tagHealth = !config.tagHealth));
+			rows.add(new Toggle("Armor", () -> config.tagArmor, () -> config.tagArmor = !config.tagArmor));
+			rows.add(new Toggle("Held Items", () -> config.tagHands, () -> config.tagHands = !config.tagHands));
+			rows.add(new Slider("Size", 0.5, 2, 0.05, config.tagSize, value -> config.tagSize = value));
+			rows.add(new Slider("Background", 0, 1, 0.05, config.tagOpacity, value -> config.tagOpacity = value));
+		} else if (page == ESP) {
+			rows.add(new Toggle("ESP", () -> config.esp, () -> config.esp = !config.esp));
+			rows.add(new Choice("Style", Config.BOXES, () -> config.espStyle, value -> config.espStyle = value));
+			rows.add(new Toggle("Players", () -> config.espPlayers, () -> config.espPlayers = !config.espPlayers));
+			rows.add(new Toggle("Mobs", () -> config.espMobs, () -> config.espMobs = !config.espMobs));
+			rows.add(new Toggle("Dropped Items", () -> config.espItems, () -> config.espItems = !config.espItems));
+			rows.add(new Toggle("Only With Armor", () -> config.espArmored, () -> config.espArmored = !config.espArmored));
+			rows.add(new Toggle("Tracers", () -> config.espTracers, () -> config.espTracers = !config.espTracers));
+			rows.add(new Toggle("Theme Color", () -> config.espTheme, () -> config.espTheme = !config.espTheme));
+			rows.add(new ColorButton("Color", () -> config.espColor, value -> config.espColor = value));
+			rows.add(new Slider("Line Width", 1, 5, 0.5, config.espWidth, value -> config.espWidth = value));
+			rows.add(new Slider("3D Box Fill", 0, 0.5, 0.05, config.espFill, value -> config.espFill = value));
+		} else if (page == STORAGE) {
+			rows.add(new Toggle("Storage ESP", () -> config.storage, () -> config.storage = !config.storage));
+			rows.add(new Slider("Range", 16, 256, 16, config.storageRange, value -> config.storageRange = (int) value));
+			rows.add(new Slider("Fill", 0, 0.6, 0.05, config.storageFill, value -> config.storageFill = value));
+			rows.add(new Toggle("Only Below Y 0", () -> config.storageDeep, () -> config.storageDeep = !config.storageDeep));
+			rows.add(new Toggle("Chests", () -> config.storageChests, () -> config.storageChests = !config.storageChests));
+			rows.add(new Toggle("Ender Chests", () -> config.storageEnder, () -> config.storageEnder = !config.storageEnder));
+			rows.add(new Toggle("Shulker Boxes", () -> config.storageShulkers, () -> config.storageShulkers = !config.storageShulkers));
+			rows.add(new Toggle("Barrels", () -> config.storageBarrels, () -> config.storageBarrels = !config.storageBarrels));
+			rows.add(new Toggle("Spawners", () -> config.storageSpawners, () -> config.storageSpawners = !config.storageSpawners));
+			rows.add(new Toggle("Hoppers", () -> config.storageHoppers, () -> config.storageHoppers = !config.storageHoppers));
+			rows.add(new Toggle("Droppers & Crafters", () -> config.storageMachines, () -> config.storageMachines = !config.storageMachines));
+			rows.add(new Toggle("Furnaces", () -> config.storageFurnaces, () -> config.storageFurnaces = !config.storageFurnaces));
+		} else if (page == TARGET) {
+			rows.add(new Toggle("Target Effect", () -> config.targetEffect, () -> config.targetEffect = !config.targetEffect));
+			rows.add(new Choice("Style", Config.TARGET_STYLES, () -> config.targetStyle, value -> config.targetStyle = value));
+			rows.add(new Choice("Target", Config.TARGET_PICKS, () -> config.targetPick, value -> config.targetPick = value));
+			rows.add(new Slider("Speed", 0.2, 3, 0.1, config.targetSpeed, value -> config.targetSpeed = value));
+			rows.add(new Toggle("Theme Color", () -> config.targetTheme, () -> config.targetTheme = !config.targetTheme));
+			rows.add(new ColorButton("Color", () -> config.targetColor, value -> config.targetColor = value));
+		} else if (page == FLIGHT) {
+			rows.add(new Toggle("Flight Paths", () -> config.flightPaths, () -> config.flightPaths = !config.flightPaths));
+			rows.add(new Toggle("Pearls & Throwables", () -> config.flightThrown, () -> config.flightThrown = !config.flightThrown));
+			rows.add(new Toggle("Bow, Crossbow, Trident", () -> config.flightArrows, () -> config.flightArrows = !config.flightArrows));
+			rows.add(new Toggle("Already In The Air", () -> config.flightAir, () -> config.flightAir = !config.flightAir));
+			rows.add(new Toggle("Landing Time", () -> config.flightTime, () -> config.flightTime = !config.flightTime));
+			rows.add(new Toggle("Theme Color", () -> config.flightTheme, () -> config.flightTheme = !config.flightTheme));
+			rows.add(new ColorButton("Color", () -> config.flightColor, value -> config.flightColor = value));
+		} else if (page == KILL) {
+			rows.add(new Toggle("Kill Effect", () -> config.killEffect, () -> config.killEffect = !config.killEffect));
+			rows.add(new Choice("Style", Config.KILL_STYLES, () -> config.killStyle, value -> config.killStyle = value));
+			rows.add(new Slider("Length", 0.5, 2, 0.1, config.killTime, value -> config.killTime = value));
+			rows.add(new Toggle("Only My Kills", () -> config.killMine, () -> config.killMine = !config.killMine));
+			rows.add(new Toggle("Only Players", () -> config.killPlayers, () -> config.killPlayers = !config.killPlayers));
+			rows.add(new Toggle("Theme Color", () -> config.killTheme, () -> config.killTheme = !config.killTheme));
+			rows.add(new ColorButton("Color", () -> config.killColor, value -> config.killColor = value));
+		} else if (page == FLIES) {
+			rows.add(new Toggle("Fireflies", () -> config.fireflies, () -> config.fireflies = !config.fireflies));
+			rows.add(new Slider("Count", 5, 120, 1, config.fireflyCount, value -> config.fireflyCount = (int) value));
+			rows.add(new Slider("Radius", 4, 32, 1, config.fireflyRadius, value -> config.fireflyRadius = value));
+			rows.add(new Toggle("Theme Color", () -> config.fireflyTheme, () -> config.fireflyTheme = !config.fireflyTheme));
+			rows.add(new ColorButton("Color", () -> config.fireflyColor, value -> config.fireflyColor = value));
+		} else if (page == WINGS) {
+			rows.add(new Toggle("Wings", () -> config.wings, () -> config.wings = !config.wings));
+			rows.add(new Toggle("On Everyone", () -> config.wingsEveryone, () -> config.wingsEveryone = !config.wingsEveryone));
+			rows.add(new Slider("Size", 0.4, 1.6, 0.05, config.wingSize, value -> config.wingSize = value));
+			rows.add(new Slider("Fill", 0, 0.8, 0.05, config.wingFill, value -> config.wingFill = value));
+			rows.add(new Toggle("Theme Color", () -> config.wingTheme, () -> config.wingTheme = !config.wingTheme));
+			rows.add(new ColorButton("Color", () -> config.wingColor, value -> config.wingColor = value));
+		} else if (page == ITEMS) {
+			rows.add(new Toggle("Item Physics", () -> config.itemPhysics, () -> config.itemPhysics = !config.itemPhysics));
 		} else if (page == 16) {
 			rows.add(new Toggle("Spectate", Spectate::enabled, () -> Spectate.setEnabled(minecraft, !Spectate.enabled())));
 			rows.add(new TextField("Player", () -> config.spectateName, value -> config.spectateName = value));
