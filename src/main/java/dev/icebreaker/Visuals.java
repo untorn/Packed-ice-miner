@@ -1,5 +1,7 @@
 package dev.icebreaker;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,9 +21,11 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -64,7 +68,8 @@ public final class Visuals {
 	private static final List<Particle> PARTICLES = new ArrayList<>();
 	private static ClientLevel level;
 	private static AABB outline;
-	private static long lastFrame;
+	private static long lastFrame, switched;
+	private static int slot;
 	private static boolean grounded = true;
 	private static int airTicks;
 	private static double peak;
@@ -100,6 +105,10 @@ public final class Visuals {
 			clear();
 		}
 		if (mc.player == null || mc.isPaused()) return;
+		if (slot != mc.player.getInventory().getSelectedSlot()) {
+			slot = mc.player.getInventory().getSelectedSlot();
+			switched = Util.getMillis();
+		}
 		tickTime(mc);
 		tickJump(mc.player);
 		tickParticles(mc);
@@ -327,7 +336,7 @@ public final class Visuals {
 		return min + RANDOM.nextDouble() * (max - min);
 	}
 
-	private static boolean solid(Vec3 pos) {
+	static boolean solid(Vec3 pos) {
 		BlockPos block = BlockPos.containing(pos);
 		return level.getBlockState(block).isCollisionShapeFullBlock(level, block);
 	}
@@ -381,7 +390,7 @@ public final class Visuals {
 	}
 
 	/** Points around the origin, counter-clockwise, alternating between the inner and outer radius. */
-	private static float[][] star(int points, float inner) {
+	static float[][] star(int points, float inner) {
 		float[][] shape = new float[points][];
 		for (int i = 0; i < points; i++) {
 			double angle = Math.PI / 2 + Math.PI * 2 * (i - 1) / points;
@@ -417,17 +426,56 @@ public final class Visuals {
 		});
 	}
 
-	private static void sprite(GizmoPrimitives primitives, Vec3 center, Vec3 right, Vec3 up, float[][] shape, double size, int color) {
+	static void sprite(GizmoPrimitives primitives, Vec3 center, Vec3 right, Vec3 up, float[][] shape, double size, int color) {
 		Vec3[] v = new Vec3[shape.length];
 		for (int i = 0; i < v.length; i++) v[i] = center.add(right.scale(shape[i][0] * size)).add(up.scale(shape[i][1] * size));
 		for (int i = 0; i < v.length; i += 2) primitives.addQuad(center, v[i], v[i + 1], v[(i + 2) % v.length], color);
 	}
 
+	/** Whether Hand View swings this item its own way. */
+	public static boolean swings(InteractionHand hand, ItemStack stack) {
+		Config config = Config.instance;
+		return config.handView && config.swingStyle > 0 && !stack.isEmpty() && (hand == InteractionHand.MAIN_HAND || config.offHandToo);
+	}
+
+	/** Turns the held item around the point where the game places it. */
+	public static void swing(PoseStack pose, InteractionHand hand, ItemStack stack, float swing, float side) {
+		float spin = (Util.getMillis() - switched) / 700F;
+		if (Config.instance.handSpin && hand == InteractionHand.MAIN_HAND && spin < 1 && !stack.isEmpty()) {
+			pose.translate(0, 0.1F * Mth.sin(spin * Mth.PI), 0);
+			pose.mulPose(Axis.XP.rotationDegrees(360 * spin * spin * (3 - 2 * spin)));
+		}
+		if (!swings(hand, stack)) return;
+		float t = Mth.sin(swing * Mth.HALF_PI), wave = Mth.sin(t * t * Mth.PI) * Mth.sin(Mth.sqrt(t) * Mth.PI);
+		switch (Config.instance.swingStyle) {
+			case 1 -> {
+				pose.mulPose(Axis.XP.rotationDegrees(-108 * wave));
+				pose.mulPose(Axis.ZP.rotationDegrees(36 * side * wave));
+				pose.mulPose(Axis.YP.rotationDegrees(-36 * side * wave));
+			}
+			case 2 -> {
+				pose.translate(0.14F * side, 0.17F, -0.18F);
+				pose.mulPose(Axis.YP.rotationDegrees(60 * side));
+				pose.mulPose(Axis.ZP.rotationDegrees(-60 * side));
+				pose.mulPose(Axis.XP.rotationDegrees(-90 - 144 * wave));
+			}
+			case 3 -> {
+				pose.translate(-0.15F * side * wave, 0, -0.3F * wave);
+				pose.mulPose(Axis.XP.rotationDegrees(-20 * wave));
+			}
+			default -> pose.mulPose(Axis.XP.rotationDegrees(360 * t));
+		}
+	}
+
+	/** Whether you see your own player. */
+	static boolean showsBody(Minecraft mc) {
+		return Freecam.active() ? Config.instance.showBody : Spectate.viewing() || !mc.options.getCameraType().isFirstPerson();
+	}
+
 	private static void renderHat(Minecraft mc, float partial) {
 		Config config = Config.instance;
 		LocalPlayer player = mc.player;
-		boolean visible = Freecam.active() ? config.showBody : Spectate.viewing() || !mc.options.getCameraType().isFirstPerson();
-		if (!config.chinaHat || !visible || player.isInvisible() || player.getPose() != Pose.STANDING && player.getPose() != Pose.CROUCHING) return;
+		if (!config.chinaHat || !showsBody(mc) || player.isInvisible() || player.getPose() != Pose.STANDING && player.getPose() != Pose.CROUCHING) return;
 		boolean aiming = IceMiner.isAiming() && IceMiner.silent();
 		float yaw = aiming ? IceMiner.yaw(partial) : player.getViewYRot(partial);
 		float pitch = aiming ? IceMiner.pitch(partial) : player.getViewXRot(partial);
