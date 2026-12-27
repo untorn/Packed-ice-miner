@@ -21,6 +21,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -48,12 +49,16 @@ public final class IceMiner {
 	private static final int RESTORED_WITHIN_TICKS = 20;
 	private static final int MAX_REFUSALS = 3;
 	private static final int REFUSED_PAUSE_TICKS = 200;
+	private static final int TOOL_SYNC_TICKS = 10;
 	
 	private static final double[] FACE_OFFSETS = {0, -0.499, 0.499, -0.25, 0.25, -0.375, 0.375, -0.125, 0.125};
 
 	private static boolean enabled;
 	private static boolean aiming;
-	private static boolean mining;
+	private static BlockPos mining;
+	/** This tick's dig relies on the aim, so the aim goes out even if the player starts to move before the look is sent. */
+	private static boolean dug;
+	private static int toolWait;
 	private static boolean breaking;
 	private static int blocksMined;
 	private static long activeTicks;
@@ -144,7 +149,7 @@ public final class IceMiner {
 	}
 
 	public static boolean useSilentAim() {
-		return aiming && !jumpingOff && !Freecam.active() && !FreeLook.movesPlayer() && silent() && !movingStops(Minecraft.getInstance());
+		return aiming && !jumpingOff && !Freecam.active() && !FreeLook.movesPlayer() && silent() && (dug || !movingStops(Minecraft.getInstance()));
 	}
 
 	public static float cameraYaw(float partial) {
@@ -187,7 +192,7 @@ public final class IceMiner {
 			resetStats();
 			BreakVisuals.clear();
 			aiming = false;
-			mining = false;
+			mining = null;
 			target = null;
 			aimPoint = null;
 			BROKEN.clear();
@@ -233,9 +238,6 @@ public final class IceMiner {
 		if (working && target != null && deferIce(mc, target)) {
 			target = null;
 		}
-		if (working && target != null && shouldMine(mc, target) && equipTool(mc, mc.level.getBlockState(target))) {
-			mine(mc);
-		}
 
 		Vec3 eye = player.getEyePosition();
 		BlockPos oldTarget = target;
@@ -244,16 +246,10 @@ public final class IceMiner {
 			target = null;
 			aimPoint = null;
 		}
-		if (mining && (target == null || !target.equals(oldTarget))) {
-			mc.gameMode.stopDestroyBlock();
-			mining = false;
-		}
 
 		if (target != null) {
 			aiming = true;
-			// The aim goes out with the next position, so aim from where the player will be.
-			Vec3 next = moveFix() ? eye.add(player.getX() - player.xo, player.getY() - player.yo, player.getZ() - player.zo) : eye;
-			moveAim(rotationTo(next, aimPoint), !aimPoint.equals(oldPoint));
+			moveAim(rotationTo(eye, aimPoint), !aimPoint.equals(oldPoint));
 		} else if (aiming && !silent()) {
 			aiming = false;
 		} else if (aiming) {
@@ -263,6 +259,31 @@ public final class IceMiner {
 			} else {
 				moveAim(goal, oldTarget != null);
 			}
+		}
+	}
+
+	/** Runs before the position goes out, like a vanilla click. After it, the server sees the dig out of order. */
+	static void dig(Minecraft mc) {
+		if (owner == null || mc.player != owner || mc.level == null || mc.gameMode == null || mc.isPaused()) {
+			return;
+		}
+		if (mining != null && !mining.equals(target)) {
+			mc.gameMode.stopDestroyBlock();
+			mining = null;
+		}
+		dug = false;
+		LocalPlayer player = mc.player;
+		jumpingOff = moveFix() && mc.options.keyUp.isDown() && !mc.options.keyDown.isDown() && mc.options.keyJump.isDown()
+			&& player.onGround() && (mc.options.keySprint.isDown() || player.isSprinting());
+		if (target == null || jumpingOff || !isWorking(mc) || movingStops(mc) || AutoWalk.steering()) {
+			return;
+		}
+		if (!silent()) {
+			player.setYRot(aim.yaw);
+			player.setXRot(aim.pitch);
+		}
+		if (shouldMine(mc, target) && equipTool(mc, mc.level.getBlockState(target)) && toolReady(mc)) {
+			mine(mc);
 		}
 	}
 
@@ -300,7 +321,6 @@ public final class IceMiner {
 		int forward = (keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0);
 		int right = (keys.right() ? 1 : 0) - (keys.left() ? 1 : 0);
 		LocalPlayer player = Minecraft.getInstance().player;
-		jumpingOff = moveFix() && forward > 0 && keys.jump() && player.onGround() && (keys.sprint() || player.isSprinting());
 		if (!moveFix() || !useSilentAim() || forward == 0 && right == 0) {
 			drift = 0;
 			return keys;
@@ -318,17 +338,13 @@ public final class IceMiner {
 		// Vanilla aborts the current block every tick the attack key is up.
 		boolean moving = mc.player != null && movingStops(mc);
 		if (hasTarget() && !moving && isWorking(mc)) {
-			if (!silent()) {
-				mc.player.setYRot(aim.yaw);
-				mc.player.setXRot(aim.pitch);
-			}
 			return;
 		}
 		if (moving && aiming) {
 			aiming = false;
 			target = null;
 			aimPoint = null;
-			mining = false;
+			mining = null;
 		}
 		if (!isWorking(mc) || AutoWalk.steering() || !moving || !(mc.hitResult instanceof BlockHitResult hit)
 			|| hit.getType() != HitResult.Type.BLOCK || !shouldMine(mc, hit.getBlockPos())
@@ -339,7 +355,7 @@ public final class IceMiner {
 		BlockPos pos = hit.getBlockPos();
 		Block before = mc.level.getBlockState(pos).getBlock();
 		breaking = Config.instance.breakEffects;
-		vanilla.call(true);
+		vanilla.call(toolReady(mc));
 		breaking = false;
 		countIfBroken(mc, pos, before);
 	}
@@ -356,10 +372,10 @@ public final class IceMiner {
 		}
 	}
 
-	/** Mines only what the aim that the server last received is really pointing at, like a held mouse button. */
+	/** Mines only what the aim that goes out this tick is really pointing at, like a held mouse button. */
 	private static void mine(Minecraft mc) {
 		Vec3 eye = mc.player.getEyePosition();
-		Vec3 direction = silent() ? mc.player.calculateViewVector(aim.pitch, aim.yaw) : mc.player.getLookAngle();
+		Vec3 direction = mc.player.calculateViewVector(aim.pitch, aim.yaw);
 		Vec3 end = eye.add(direction.scale(mc.player.blockInteractionRange()));
 		BlockHitResult hit = clip(mc, eye, end);
 		if (hit.getType() != HitResult.Type.BLOCK) {
@@ -379,7 +395,8 @@ public final class IceMiner {
 			}
 		}
 		Block before = mc.level.getBlockState(pos).getBlock();
-		mining = true;
+		mining = target;
+		dug = true;
 		breaking = Config.instance.breakEffects;
 		boolean swing = waiting || mc.gameMode.isDestroying()
 			? mc.gameMode.continueDestroyBlock(pos, hit.getDirection())
@@ -618,6 +635,12 @@ public final class IceMiner {
 			travelTicks = Math.max(travelTicks - 1, 1);
 		}
 		aim = aim.step(goal, travelTicks);
+		// Yaws count full circles. With a different count, letting go of the aim would send a 360 degree snap.
+		float circles = Math.round((aim.yaw - owner.getYRot()) / 360.0F) * 360.0F;
+		owner.setYRot(owner.getYRot() + circles);
+		owner.yRotO += circles;
+		owner.yBob += circles;
+		owner.yBobO += circles;
 		// Same body-follows-head rule as LivingEntity.tickHeadTurn.
 		bodyYaw += Mth.wrapDegrees(owner.yBodyRot - bodyYaw) * 0.3F;
 		float head = Mth.wrapDegrees(aim.yaw - bodyYaw);
@@ -629,12 +652,24 @@ public final class IceMiner {
 		return Math.max(1, Mth.ceil((1.0F + degrees / DEGREES_PER_TRAVEL_TICK) * 6.0F / speed));
 	}
 
+	/** The server works out Efficiency and sends it after a tool change. Until then, one side breaks blocks that the other still has. */
+	private static boolean toolReady(Minecraft mc) {
+		int level = EnchantmentHelper.getItemEnchantmentLevel(efficiency(mc), mc.player.getMainHandItem());
+		toolWait = mc.player.getAttributeValue(Attributes.MINING_EFFICIENCY) == (level > 0 ? level * level + 1 : 0) ? 0 : toolWait + 1;
+		// Some servers change the value themselves, so do not wait for it forever.
+		return toolWait == 0 || toolWait > TOOL_SYNC_TICKS;
+	}
+
+	private static Holder<Enchantment> efficiency(Minecraft mc) {
+		return mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY);
+	}
+
 	private static boolean equipTool(Minecraft mc, BlockState state) {
 		Inventory inventory = mc.player.getInventory();
 		if (mc.gameMode.isDestroying() && usable(inventory.getSelectedItem())) {
 			return true;
 		}
-		Holder<Enchantment> efficiency = mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY);
+		Holder<Enchantment> efficiency = efficiency(mc);
 		int selected = inventory.getSelectedSlot();
 		int bestSlot = -1;
 		float bestSpeed = 0;
