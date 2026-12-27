@@ -130,10 +130,10 @@ final class Effects {
 
 	/** A soft round light that faces the camera, made of enough see-through discs that no edge of them shows. */
 	private static void light(GizmoPrimitives primitives, Vec3 at, Vec3 right, Vec3 up, double size, double strength, int color) {
-		int layers = Mth.clamp((int) (size / at.distanceTo(eye) * 450), 5, 24);
+		int layers = Math.clamp((int) (size / at.distanceTo(eye) * 450), 5, 24);
 		double before = 0;
 		for (int i = 0; i < layers; i++) {
-			double reach = 1 - (i + 0.5) / layers, opacity = Mth.clamp(strength, 0, 1) * 0.95 * (Math.exp(-4 * reach * reach) - Math.exp(-4));
+			double reach = 1 - (i + 0.5) / layers, opacity = Math.clamp(strength, 0, 1) * 0.95 * (Math.exp(-4 * reach * reach) - Math.exp(-4));
 			Visuals.sprite(primitives, at, right, up, ROUND, size * reach, ARGB.color((float) (1 - (1 - opacity) / (1 - before)), color));
 			before = opacity;
 		}
@@ -155,7 +155,7 @@ final class Effects {
 		Entity aimed = config.targetPick == 0 ? now < attackedUntil ? attacked : null : mc.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
 		boolean active = config.targetEffect && aimed instanceof LivingEntity living && living.isAlive();
 		if (active) target = (LivingEntity) aimed;
-		targetShown = Mth.clamp(targetShown + (active ? 5 : -3) * dt, 0, 1);
+		targetShown = Math.clamp(targetShown + (active ? 5 : -3) * dt, 0, 1);
 		if (targetShown == 0) target = null;
 		if (target == null) return;
 		Vec3 feet = target.getPosition(partial);

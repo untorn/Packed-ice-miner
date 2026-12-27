@@ -133,7 +133,7 @@ public final class Esp {
 				AABB box = box(mc, entity);
 				Vec3 top = new Vec3((box.minX + box.maxX) / 2, box.maxY + 0.3, (box.minZ + box.maxZ) / 2);
 				float[] at = onScreen(g, top);
-				if (at != null) tag(g, entity, at[0], at[1], (float) (config.tagSize * Mth.clamp(20 / eye.distanceTo(top), 0.75, 1)));
+				if (at != null) tag(g, entity, at[0], at[1], (float) (config.tagSize * Math.clamp(20 / eye.distanceTo(top), 0.75, 1)));
 			}
 		}
 	}
@@ -182,7 +182,7 @@ public final class Esp {
 			var score = below == null ? null : board.getPlayerScoreInfo(player, below);
 			if (score != null) health = score.value();
 		}
-		float share = Mth.clamp(health / Math.max(1, entity.getMaxHealth()), 0, 1);
+		float share = Math.clamp(health / Math.max(1, entity.getMaxHealth()), 0, 1);
 		int color = share < 0.5F ? ARGB.srgbLerp(share * 2, 0xFFFF5A5A, 0xFFFFD25A) : ARGB.srgbLerp(share * 2 - 1, 0xFFFFD25A, 0xFF6DE4A8);
 		return new Run(" " + (health % 1 < 0.05F ? String.valueOf((int) health) : String.format(Locale.ROOT, "%.1f", health)), color);
 	}

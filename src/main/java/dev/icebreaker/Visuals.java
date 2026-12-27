@@ -25,7 +25,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -440,14 +439,14 @@ public final class Visuals {
 	}
 
 	/** Turns the held item around the point where the game places it. */
-	public static void swing(PoseStack pose, Player player, InteractionHand hand, ItemStack stack, float partial, float side) {
+	public static void swing(PoseStack pose, InteractionHand hand, ItemStack stack, float swing, float side) {
 		float spin = (Util.getMillis() - switched) / 700F;
 		if (Config.instance.handSpin && hand == InteractionHand.MAIN_HAND && spin < 1 && !stack.isEmpty()) {
 			pose.translate(0, 0.1F * Mth.sin(spin * Mth.PI), 0);
 			pose.mulPose(Axis.XP.rotationDegrees(360 * spin * spin * (3 - 2 * spin)));
 		}
 		if (!swings(hand, stack)) return;
-		float t = player.swingingArm == hand ? Mth.sin(player.getAttackAnim(partial) * Mth.HALF_PI) : 0, wave = Mth.sin(t * t * Mth.PI) * Mth.sin(Mth.sqrt(t) * Mth.PI);
+		float t = Mth.sin(swing * Mth.HALF_PI), wave = Mth.sin(t * t * Mth.PI) * Mth.sin(Mth.sqrt(t) * Mth.PI);
 		switch (Config.instance.swingStyle) {
 			case 1 -> {
 				pose.mulPose(Axis.XP.rotationDegrees(-108 * wave));
