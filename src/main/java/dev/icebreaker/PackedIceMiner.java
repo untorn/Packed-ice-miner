@@ -47,6 +47,8 @@ public class PackedIceMiner implements ClientModInitializer {
 		"key.packed-ice-miner.profile", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 	static final KeyMapping COORDS_KEY = new KeyMapping(
 		"key.packed-ice-miner.coords", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
+	static final KeyMapping CORNERS_KEY = new KeyMapping(
+		"key.packed-ice-miner.corners", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
@@ -68,6 +70,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(ZOOM_KEY);
 		KeyMappingHelper.registerKeyMapping(PROFILE_KEY);
 		KeyMappingHelper.registerKeyMapping(COORDS_KEY);
+		KeyMappingHelper.registerKeyMapping(CORNERS_KEY);
 		KeyMappingHelper.registerKeyMapping(TOGGLE_KEY);
 		KeyMappingHelper.registerKeyMapping(FREECAM_KEY);
 		KeyMappingHelper.registerKeyMapping(FREELOOK_KEY);
@@ -92,6 +95,7 @@ public class PackedIceMiner implements ClientModInitializer {
 			if (pressed(COORDS_KEY)) {
 				if (mc.screen == null) WorkArea.copyCoords(mc);
 			}
+			BuildOutline.tick(mc);
 			Farm.tick(mc);
 			Updater.tick(mc);
 			Survey.refresh(mc);
@@ -112,6 +116,7 @@ public class PackedIceMiner implements ClientModInitializer {
 			if (player instanceof LocalPlayer local) Visuals.attack(local, entity);
 			return InteractionResult.PASS;
 		});
+		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("packed-ice-miner", "corners"), (g, delta) -> BuildOutline.drawLabels(g));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("packed-ice-miner", "hud"), (g, delta) -> Hud.render(g));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (pressed(TOGGLE_KEY)) {
@@ -129,6 +134,7 @@ public class PackedIceMiner implements ClientModInitializer {
 			Minecraft mc = Minecraft.getInstance();
 			try (Gizmos.TemporaryCollection ignored = mc.levelRenderer.collectPerFrameGizmos()) {
 				BreakVisuals.render(mc, context.camera().getCullFrustum());
+				BuildOutline.render(mc);
 				Visuals.render(mc, context.camera(), context.levelState(), ((GameRendererAccessor) mc.gameRenderer).packedIceMiner$blockOutline());
 			}
 		});

@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,13 +26,23 @@ final class WorkArea {
 		return pos == null ? "Unset" : pos.toShortString();
 	}
 
-	/** The block the player or the free camera looks at. */
-	private static BlockPos target(Minecraft mc) {
+	/** Where the player or the free camera looks. */
+	static Vec3 look(Minecraft mc) {
+		return Freecam.active() ? Vec3.directionFromRotation(Freecam.pitch(), Freecam.yaw()) : mc.player.getLookAngle();
+	}
+
+	/** The block the player or the free camera looks at, or null. */
+	static BlockHitResult aim(Minecraft mc) {
 		if (mc.player == null || mc.level == null) return null;
 		Vec3 eye = Freecam.active() ? mc.gameRenderer.getMainCamera().position() : mc.player.getEyePosition();
-		Vec3 look = Freecam.active() ? Vec3.directionFromRotation(Freecam.pitch(), Freecam.yaw()) : mc.player.getLookAngle();
-		var hit = mc.level.clip(new ClipContext(eye, eye.add(look.scale(128)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
-		if (hit.getType() == HitResult.Type.BLOCK) return hit.getBlockPos();
+		var hit = mc.level.clip(new ClipContext(eye, eye.add(look(mc).scale(128)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+		return hit.getType() == HitResult.Type.BLOCK ? hit : null;
+	}
+
+	private static BlockPos target(Minecraft mc) {
+		if (mc.player == null || mc.level == null) return null;
+		var hit = aim(mc);
+		if (hit != null) return hit.getBlockPos();
 		Hud.notify("Look at a block within 128 blocks", Hud.WARN);
 		return null;
 	}
@@ -46,17 +57,20 @@ final class WorkArea {
 
 	static void select(Minecraft mc, boolean start) {
 		BlockPos at = target(mc);
-		if (at == null) return;
+		if (at != null && set(mc, start ? at : first, start ? second : at)) Hud.notify((start ? "A " : "B ") + corner(start), Hud.ON);
+	}
+
+	static boolean set(Minecraft mc, BlockPos a, BlockPos b) {
 		if (IceMiner.isEnabled()) IceMiner.setEnabled(mc, false);
-		if (start) first = at;
-		else second = at;
+		first = a;
+		second = b;
 		box = first == null || second == null ? null : BoundingBox.fromCorners(first, second);
 		if (box != null && (long) box.getXSpan() * box.getYSpan() * box.getZSpan() > 1000000) {
 			box = null;
 			Hud.notify("Area exceeds 1 million blocks", Hud.WARN);
-			return;
+			return false;
 		}
-		Hud.notify((start ? "A " : "B ") + corner(start), Hud.ON);
+		return true;
 	}
 
 	static void clear() {

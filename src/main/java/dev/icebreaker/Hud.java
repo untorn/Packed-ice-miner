@@ -152,6 +152,7 @@ final class Hud {
 	static void render(GuiGraphicsExtractor g) {
 		long now = Util.getMillis();
 		Config c = Config.instance;
+		BuildOutline.draw(g);
 		NOTIFICATIONS.removeIf(n -> !c.notifications || now - n.start >= SHOW_MS);
 		boolean enabled = c.hud && IceMiner.isEnabled();
 		if (visible != enabled) {
