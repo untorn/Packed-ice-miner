@@ -67,14 +67,15 @@ public class ClickGui extends Screen {
 		"Only My Kills: things that die within 6 seconds of your hit.",
 		"They stay around you and out of blocks.",
 		"Shows in third person, FreeLook and Freecam. Hidden while you wear an elytra.",
-		"Dropped items lie flat on the ground and tumble while they fall."
+		"Dropped items lie flat on the ground and tumble while they fall.",
+		"Hold right click. 1 tick places 20 a second, 4 is the normal speed. Some servers don't allow it."
 	};
 	private static final int[] COLORS = {0xC8A9FF, 0xFFB993, 0xFF7272, 0xFF9975, 0xA7DCFF, 0xF9DB64, 0x6DE4A8, 0x72CCFF, 0xFF91DA, 0xFFF8F0};
 
 
 	private static final String[] NAMES = {"Ice Miner", "Freecam", "FreeLook", "Auto Walk", "Render", "Block Rules", "HUD",
 		"Block Outline", "Jump Circle", "Trails", "Particles", "Hand View", "No Render", "Crosshair", "Ambience", "China Hat", "Spectate", "Farm Mode", "iOS Look", "Privacy", "Build Outline",
-		"Name Tags", "ESP", "Storage ESP", "Target Effect", "Flight Paths", "Kill Effect", "Fireflies", "Wings", "Item Physics"};
+		"Name Tags", "ESP", "Storage ESP", "Target Effect", "Flight Paths", "Kill Effect", "Fireflies", "Wings", "Item Physics", "Fast Place"};
 	private static final String[] DESC = {
 		"Break eligible blocks within vanilla reach.", "Explore with a detached camera.",
 		"Look around without turning your player.", "Walk to reachable schematic targets.",
@@ -92,7 +93,8 @@ public class ClickGui extends Screen {
 		"See chests, shulkers and spawners through walls.", "Lights circle what you are fighting.",
 		"See where pearls and arrows will land.", "Sparks when something dies.",
 		"Small lights that wander around you.", "Glowing wings on your back.",
-		"Dropped items lie on the ground."
+		"Dropped items lie on the ground.",
+		"Place blocks and XP bottles faster."
 	};
 	private static final String[] CATEGORIES = {"Ice Miner", "Modules", "Movement", "Render", "Visuals", "Themes", "Settings"};
 	private static final String[] ABOUT = {"Mine extras, follow schematics and track your progress.", "Every module in one place.",
@@ -100,9 +102,9 @@ public class ClickGui extends Screen {
 		"Choose the colors of your menu.", "Menu, keybinds and profiles."};
 	private static final int IOS = 18, PRIVACY = 19, BUILD = 20;
 	private static final int TAGS = BUILD + 1, ESP = BUILD + 2, STORAGE = BUILD + 3, TARGET = BUILD + 4, FLIGHT = BUILD + 5, KILL = BUILD + 6, FLIES = BUILD + 7,
-		WINGS = BUILD + 8, ITEMS = BUILD + 9;
+		WINGS = BUILD + 8, ITEMS = BUILD + 9, FAST = BUILD + 10;
 	/** Modules on each tab; the Modules tab shows all of them. */
-	private static final int[][] GROUPS = {{0, 5, 3, 4, 6, 20}, {}, {1, 2, 16}, {TAGS, ESP, STORAGE, 17, 12, 19},
+	private static final int[][] GROUPS = {{0, 5, 3, 4, 6, 20, FAST}, {}, {1, 2, 16}, {TAGS, ESP, STORAGE, 17, 12, 19},
 		{7, 8, 9, 10, 11, 13, 14, 15, TARGET, FLIGHT, KILL, FLIES, WINGS, ITEMS, 18}};
 	private static final int MINER = 0, ALL = 1, THEME_TAB = 5, SETTINGS = 6, SEARCH = 7;
 	private static final int GRID_ROWS = 6;
@@ -110,10 +112,10 @@ public class ClickGui extends Screen {
 	private static final String[] ICONS = {"\uea1f", "\uea0e", "\uea0f", "\uea1d", "\uea1c", "\uea19", "\uea14", "\uea17"};
 	private static final String[] APP_ICONS = {"\uea1f", "\uea0f", "\uea1d", "\uea18", "\uea17", "\uea05", "\uea06", "\uea11", "\uea1a",
 		"\uea10", "\uea19", "\uea03", "\uea1e", "\uea13", "\uea1c", "\uea1b", "\uea12", "\uea14", "", "\ueb10", "\ueb00",
-		"\ueb30", "\ueb31", "\ueb32", "\ueb33", "\uea07", "\ueb34", "\ueb35", "\ueb36", "\ueb37"};
+		"\ueb30", "\ueb31", "\ueb32", "\ueb33", "\uea07", "\ueb34", "\ueb35", "\ueb36", "\ueb37", "\ueb38"};
 	private static final int[] APP_COLORS = {0x0A84FF, 0x5E5CE6, 0x30B0C7, 0x30C050, 0xFF9500, 0xFF453A, 0xAF52DE, 0xFF375F, 0x00B8A9,
 		0x32ADE6, 0xF5B800, 0xA2845E, 0xE0382E, 0x30C050, 0x5E5CE6, 0xFF7A1A, 0x0A84FF, 0x7C7C84, 0x3A3A3C, 0x34A853, 0x1E9BD7,
-		0x0A84FF, 0xFF453A, 0xD98A2B, 0xFF375F, 0x30B0C7, 0x8E44EC, 0x7DB700, 0x32ADE6, 0xA2845E};
+		0x0A84FF, 0xFF453A, 0xD98A2B, 0xFF375F, 0x30B0C7, 0x8E44EC, 0x7DB700, 0x32ADE6, 0xA2845E, 0xFF9500};
 	private record Region(float x, float y, float w, float h, int button, Runnable action) {
 		boolean contains(float mx, float my) {
 			return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -710,6 +712,11 @@ public class ClickGui extends Screen {
 			rows.add(new ColorButton("Color", () -> config.wingColor, value -> config.wingColor = value));
 		} else if (page == ITEMS) {
 			rows.add(new Toggle("Item Physics", () -> config.itemPhysics, () -> config.itemPhysics = !config.itemPhysics));
+		} else if (page == FAST) {
+			rows.add(new Toggle("Fast Place", () -> config.fastPlace, () -> config.fastPlace = !config.fastPlace));
+			rows.add(new Slider("Delay (Ticks)", 1, 4, 1, config.fastDelay, value -> config.fastDelay = (int) value));
+			rows.add(new Toggle("Blocks", () -> config.fastBlocks, () -> config.fastBlocks = !config.fastBlocks));
+			rows.add(new Toggle("XP Bottles", () -> config.fastBottles, () -> config.fastBottles = !config.fastBottles));
 		} else if (page == 16) {
 			rows.add(new Toggle("Spectate", Spectate::enabled, () -> Spectate.setEnabled(minecraft, !Spectate.enabled())));
 			rows.add(new TextField("Player", () -> config.spectateName, value -> config.spectateName = value));
