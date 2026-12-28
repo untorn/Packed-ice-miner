@@ -155,7 +155,9 @@ public class ClickGui extends Screen {
 	private long frame, transitionStarted, entranceStarted, resetUntil, pasteUntil, noteUntil;
 	private String note = "";
 	private float unit, ox, oy, mx, my, dt, alpha, opacity, transitionFrom, paneX, dragTrack, popHeight;
-	private int category, moduleRow, page = -1, theme, accent, background, muted = MUTED, faint = -9276551;
+	/** Where the menu was closed; it opens there again. */
+	private static int category, moduleRow, page = -1;
+	private int theme, accent, background, muted = MUTED, faint = -9276551;
 	private boolean closing, movingHud, dragging, searching, selectAll;
 	private List<Hud.Box> hudBoxes;
 	private Hud.Box selectedBox;
@@ -196,6 +198,7 @@ public class ClickGui extends Screen {
 	protected void init() {
 		if (modules.isEmpty()) {
 			buildSettings();
+			selectPage(page);
 			frame = transitionStarted = entranceStarted = System.nanoTime();
 			eases.put("open", 0F);
 			sound("guiopen", 1);
@@ -1489,6 +1492,7 @@ public class ClickGui extends Screen {
 		} else if (row instanceof Choice c) {
 			value(g, x, y, c.label, c.options[c.value.getAsInt()]);
 			click(x, y, 208, 30, () -> choose(c, (c.value.getAsInt() + 1) % c.options.length));
+			click(x, y, 208, 30, 1, () -> choose(c, (c.value.getAsInt() < 1 ? c.options.length : c.value.getAsInt()) - 1));
 		} else if (row instanceof Action a) {
 			value(g, x, y, a.label, a.value.get());
 			click(x, y, 208, 30, a.action);
