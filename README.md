@@ -23,7 +23,7 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 ## Use
 
 - Press **Right Shift** to open the menu.
-- **Left click** a module to turn it on or off. **Right click** it for its settings.
+- **Left click** a module to turn it on or off. **Right click** it for its settings. A setting with several choices goes forward with a left click and back with a right click.
 - Press **Ctrl + F** to search.
 - **Left Alt** is the FreeLook key: look around without turning your player. All other keys start unset; set them in the Settings tab.
 - **Copy Block Coords** shows and copies the coordinates of the block you look at, up to 128 blocks away and in Freecam too.
