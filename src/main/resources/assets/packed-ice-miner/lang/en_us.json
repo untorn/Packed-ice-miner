@@ -12,5 +12,6 @@
 	"key.packed-ice-miner.freelook": "FreeLook",
 	"key.packed-ice-miner.spectate": "Spectate",
 	"key.packed-ice-miner.farm": "Farm Mode",
-	"key.packed-ice-miner.drop": "Order Drop"
+	"key.packed-ice-miner.drop": "Order Drop",
+	"key.packed-ice-miner.check_orders": "Check Orders"
 }
