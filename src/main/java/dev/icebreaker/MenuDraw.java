@@ -30,6 +30,7 @@ import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -372,6 +373,19 @@ public final class MenuDraw {
 
 	static void triangles(GuiGraphicsExtractor g, int color) {
 		new Batch(g, TRIANGLES, texture(MASK)).rect(0, 0, g.guiWidth(), g.guiHeight(), color, 0).draw(g);
+	}
+
+	/** An item around a point. It only looks sharp with whole screen pixels per pixel of its picture, so the size is rounded to that. */
+	static void item(GuiGraphicsExtractor g, ItemStack stack, float x, float y, float size) {
+		int scale = Minecraft.getInstance().getWindow().getGuiScale();
+		var pose = g.pose().pushMatrix();
+		pose.translate(x, y);
+		int pixels = Math.max(1, Math.round(size * pose.m00 * scale / 16));
+		if (pixels > scale) pixels -= pixels % scale;
+		float unit = (float) pixels / scale;
+		pose.set(unit, 0, 0, unit, (float) (Math.round(pose.m20 * scale) - 8 * pixels) / scale, (float) (Math.round(pose.m21 * scale) - 8 * pixels) / scale);
+		g.item(stack, 0, 0);
+		g.pose().popMatrix();
 	}
 
 	static void image(GuiGraphicsExtractor g, String name, float x, float y, float size, int color) {

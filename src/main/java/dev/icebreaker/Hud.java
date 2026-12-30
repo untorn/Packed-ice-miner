@@ -402,21 +402,17 @@ final class Hud {
 		for (int i = 0; i < Math.min(orders.size(), ORDER_ROWS); i++) {
 			OrderDrop.Order order = orders.get(i);
 			int y = 44 + 44 * i, left = OrderDrop.left(i);
-			shape(g, 14, y + 2, 32, 32, ios() ? 9 : 6, false, 0x1cffffff);
-			g.pose().pushMatrix();
-			g.pose().translate(18, y + 6);
-			g.pose().scale(1.5F);
-			g.item(order.item(), 0, 0);
-			g.pose().popMatrix();
+			shape(g, 13, y - 1, 38, 38, ios() ? 10 : 6, false, 0x1cffffff);
+			MenuDraw.item(g, order.item(), 32, y + 18, 32);
 			String amount = left < 0 ? order.delivered() + " / " + order.requested() : OrderDrop.amount(left) + " left";
 			float right = WIDTH - 14 - MEDIUM.width(amount, 13), part = (float) Math.clamp((left < 0 ? order.have() : left) / Math.max(1, order.wanted()), 0, 1);
-			MEDIUM.draw(g, fit(i + 1 + "  " + order.name(), 13, right - 62), 54, y, 13, -1);
+			MEDIUM.draw(g, fit(i + 1 + "  " + order.name(), 13, right - 67), 59, y, 13, -1);
 			MEDIUM.draw(g, amount, right, y, 13, -1);
-			MEDIUM.draw(g, order.price().isEmpty() ? "" : order.price() + " each", 54, y + 16, 11, 0xffb6b5c1);
+			MEDIUM.draw(g, order.price().isEmpty() ? "" : order.price() + " each", 59, y + 16, 11, 0xffb6b5c1);
 			int tint = order.done() ? 0xff6de4a8 : accent();
 			MEDIUM.draw(g, order.state(), WIDTH - 14 - MEDIUM.width(order.state(), 11), y + 16, 11, order.done() ? tint : 0xffb6b5c1);
-			shape(g, 54, y + 31, WIDTH - 68, 3, 1.5F, false, 0x25ffffff);
-			shape(g, 54, y + 31, (WIDTH - 68) * part, 3, 1.5F, false, tint);
+			shape(g, 59, y + 31, WIDTH - 73, 3, 1.5F, false, 0x25ffffff);
+			shape(g, 59, y + 31, (WIDTH - 73) * part, 3, 1.5F, false, tint);
 		}
 		if (orders.size() > ORDER_ROWS) MEDIUM.draw(g, "and " + (orders.size() - ORDER_ROWS) + " more", 14, 46 + 44 * ORDER_ROWS, 12, 0xffb6b5c1);
 	}
