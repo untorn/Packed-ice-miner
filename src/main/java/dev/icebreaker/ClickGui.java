@@ -1352,13 +1352,13 @@ public class ClickGui extends Screen {
 
 	private void drawThemes(GuiGraphics g) {
 		for (int i = 0; i < THEMES.length; i++) {
-			int index = i, x = 86 + i % 4 * 176, y = 70 + i / 4 * 62;
-			float hover = ease("theme:"+i, over(x, y, 164, 52) ? 1 : 0, 16);
-			IceUi.panel(g, x, y, 164, 52, ARGB.srgbLerp(0.06F * hover, BACKS[i] | 0xff000000, -1), i == theme ? accent : 0x33ffffff, opacity);
+			int index = i, x = 74 + i % 4 * 180, y = 66 + i / 4 * 62;
+			float hover = ease("theme:"+i, over(x, y, 168, 52) ? 1 : 0, 16);
+			IceUi.panel(g, x, y, 168, 52, ARGB.srgbLerp(0.06F * hover, BACKS[i] | 0xff000000, -1), i == theme ? accent : 0x33ffffff, opacity);
 			rect(g, x + 14, y + 17, 18, 18, 9, ACCENTS[i]|0xff000000);
 			text(g, THEMES[i], x + 42, y + 18, 13, -1);
-			if (i >= 8) image(g, DECOR[i - 8], x + 122, y + 10, 32, fade(-1));
-			click(x, y, 164, 52, () -> {
+			if (i >= 8) image(g, DECOR[i - 8], x + 126, y + 10, 32, fade(-1));
+			click(x, y, 168, 52, () -> {
 				if (index == theme) return;
 				wipeFrom = theme;
 				wipeStarted = frame;
@@ -1367,31 +1367,32 @@ public class ClickGui extends Screen {
 			});
 		}
 		String[] titles = {"Glass", "Gradient", "Background"};
-		String[] notes = {"", "", "Holiday Effects adds snow and lights to the last four themes."};
-		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 260, 206, titles[i], general.get(3 + i), notes[i]);
+		String[] notes = {"", "", "Holiday Effects need a holiday theme."};
+		for (int i = 0; i < 3; i++) drawColumn(g, 74 + 238 * i, 254, 216, titles[i], general.get(3 + i), notes[i]);
 	}
 
 	private void drawSettings(GuiGraphics g) {
 		String[] titles = {"Menu", "Keybinds", "Profiles"};
 		String[] notes = {Updater.status(), "Click a key, then press the new one. Escape clears it.", "Profiles keep every setting. Rename uses the name on your clipboard."};
-		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 70, i == 2 ? 200 : 396, titles[i], general.get(i), notes[i]);
-		drawColumn(g, 554, 280, 186, "Corners & Coords", general.get(6), "");
+		for (int i = 0; i < 3; i++) drawColumn(g, 74 + 238 * i, 66, i == 2 ? 204 : 404, titles[i], general.get(i), notes[i]);
+		drawColumn(g, 550, 278, 192, "Corners & Coords", general.get(6), "");
 		text(g, "Scroll over a slider for fine adjustments.", 86, 478, 11.5F, muted);
 	}
 
 	private void drawColumn(GuiGraphics g, float x, float y, float h, String title, List<Setting> rows, String note) {
-		cell(g, x, y, 224, h, 0x12ffffff);
-		BOLD.draw(g, title, x + 8, y + 11, 13.5F, fade(accent));
-		y += 34;
+		cell(g, x, y, 232, h, 0x12ffffff);
+		x += 12;
+		BOLD.draw(g, title, x, y + 13, 13.5F, fade(accent));
+		y += 36;
 		for (Setting row : rows) {
-			if (ios() && row != rows.getFirst()) separator(g, x + 8, y);
-			y += drawSetting(g, row, x + 8, y);
+			if (ios() && row != rows.getFirst()) separator(g, x, y, 220);
+			y += drawSetting(g, row, x, y);
 		}
-		wrap(g, note, x + 8, y + 10);
+		wrap(g, note, x, y + 10);
 	}
 
-	private void separator(GuiGraphics g, float x, float y) {
-		rect(g, x, y - 1, 216, 1, 0, 0x14ffffff);
+	private void separator(GuiGraphics g, float x, float y, float width) {
+		rect(g, x, y - 1, width, 1, 0, 0x14ffffff);
 	}
 
 	private void drawPopover(GuiGraphics g) {
@@ -1428,7 +1429,7 @@ public class ClickGui extends Screen {
 			if (y + h > 78 && y < 447) {
 				float edge = Math.min(scroll > 0 ? (y + h - 78) / 26 : 1, scroll < popRange ? (447 - y) / 26 : 1);
 				opacity = alpha * in * Mth.clamp(in * 1.6F - i * 0.05F, 0, 1) * Mth.clamp(edge, 0, 1);
-				if (ios() && i > 1) separator(g, x, y);
+				if (ios() && i > 1) separator(g, x, y, 216);
 				drawSetting(g, row, x, y);
 			}
 			y += h;
