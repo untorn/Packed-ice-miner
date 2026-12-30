@@ -39,4 +39,10 @@ abstract class LocalPlayerMixin {
 	private void packedIceMiner$menuClosed(CallbackInfo info) {
 		OrderDrop.menuClosed();
 	}
+
+	/** A menu the server closes is not the window for choosing an order. */
+	@Inject(method = "clientSideCloseContainer", at = @At("HEAD"), cancellable = true)
+	private void packedIceMiner$keepOrders(CallbackInfo info) {
+		if (OrderDrop.choosing()) info.cancel();
+	}
 }
