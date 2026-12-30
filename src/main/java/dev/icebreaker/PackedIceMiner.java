@@ -7,6 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -51,6 +52,9 @@ public class PackedIceMiner implements ClientModInitializer {
 	static final KeyMapping CORNERS_KEY = new KeyMapping(
 		"key.packed-ice-miner.corners", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 
+	static final KeyMapping DROP_KEY = new KeyMapping(
+		"key.packed-ice-miner.drop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
 	/** One press per physical press: holding a key makes the OS repeat it, and vanilla counts every repeat as a click. */
@@ -77,6 +81,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		KeyBindingHelper.registerKeyBinding(FREELOOK_KEY);
 		KeyBindingHelper.registerKeyBinding(SPECTATE_KEY);
 		KeyBindingHelper.registerKeyBinding(FARM_KEY);
+		KeyBindingHelper.registerKeyBinding(DROP_KEY);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			Freecam.tick(mc);
 			FreeLook.tick(mc);
@@ -98,6 +103,7 @@ public class PackedIceMiner implements ClientModInitializer {
 			}
 			BuildOutline.tick(mc);
 			Farm.tick(mc);
+			OrderDrop.tick(mc);
 			Updater.tick(mc);
 			Survey.refresh(mc);
 			Support.tick(mc);
@@ -115,6 +121,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		HudElementRegistry.replaceElement(VanillaHudElements.BOSS_BAR, vanilla -> (g, delta) -> {
 			if (!Visuals.hides(Config.instance.hideBossBar)) vanilla.render(g, delta);
 		});
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> OrderDrop.chat(message, overlay));
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (player instanceof LocalPlayer local) {
 				Visuals.attack(local, entity);

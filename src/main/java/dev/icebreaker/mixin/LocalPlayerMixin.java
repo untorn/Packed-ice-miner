@@ -2,9 +2,12 @@ package dev.icebreaker.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.icebreaker.IceMiner;
+import dev.icebreaker.OrderDrop;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LocalPlayer.class)
 abstract class LocalPlayerMixin {
@@ -21,5 +24,10 @@ abstract class LocalPlayerMixin {
 	@ModifyExpressionValue(method = {"isHorizontalCollisionMinor", "updateAutoJump"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getYRot()F"))
 	private float packedIceMiner$moveYaw(float original) {
 		return IceMiner.moveYaw(this, original);
+	}
+
+	@Inject(method = "closeContainer", at = @At("HEAD"))
+	private void packedIceMiner$menuClosed(CallbackInfo info) {
+		OrderDrop.menuClosed();
 	}
 }
