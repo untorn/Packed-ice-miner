@@ -512,8 +512,8 @@ public final class OrderDrop {
 			if (line.startsWith("click to deliver")) {
 				return null;
 			} else if (delivered.matches()) {
-				have = delivered.group(1).toUpperCase(Locale.ROOT);
-				wanted = delivered.group(2).toUpperCase(Locale.ROOT);
+				have = delivered.group(1);
+				wanted = delivered.group(2);
 			} else if (each.matches()) {
 				price = "$" + each.group(2).toUpperCase(Locale.ROOT);
 				cost = number(each.group(2));
@@ -523,7 +523,12 @@ public final class OrderDrop {
 				time = until.group(1);
 			}
 		}
-		return have == null ? null : new Order(slot, stack.copy(), letters(stack.getHoverName()), have, wanted, number(have), number(wanted), price, cost, time, done || number(have) >= number(wanted));
+		return have == null ? null : new Order(slot, stack.copy(), letters(stack.getHoverName()), brief(have), brief(wanted), number(have), number(wanted), price, cost, time, done || number(have) >= number(wanted));
+	}
+
+	/** Shortens a plain number; one the server already shortened stays as it is. */
+	private static String brief(String number) {
+		return Character.isLetter(number.charAt(number.length() - 1)) ? number.toUpperCase(Locale.ROOT) : amount(number(number));
 	}
 
 	/** Items that wait behind the Collect button: it lists a few stacks and then "and 3493 more". -1 when it lists none. */
