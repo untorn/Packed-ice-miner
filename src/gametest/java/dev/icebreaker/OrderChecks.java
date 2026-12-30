@@ -258,7 +258,9 @@ public final class OrderChecks {
 						check(log.contains(part), "the log has \"" + part + "\"");
 					var page = ClickGui.class.getDeclaredField("page");
 					page.setAccessible(true);
-					page.setInt(null, 31);
+					var module = ClickGui.class.getDeclaredField("DROPS");
+					module.setAccessible(true);
+					page.setInt(null, module.getInt(null));
 				} catch (java.io.IOException | ReflectiveOperationException e) {
 					throw new AssertionError(e);
 				}
