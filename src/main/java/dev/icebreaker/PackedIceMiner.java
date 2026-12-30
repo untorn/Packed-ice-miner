@@ -136,6 +136,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("packed-ice-miner", "tags"), Esp::draw);
 		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("packed-ice-miner", "flights"), Effects::draw);
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("packed-ice-miner", "hud"), Hud::render);
+		HudEditor.register();
 		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> Survey.changed(chunk.getPos()));
 		ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> Survey.changed(chunk.getPos()));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {

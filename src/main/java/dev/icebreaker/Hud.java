@@ -50,10 +50,6 @@ final class Hud {
 		return (float) Config.instance.hudScale / Minecraft.getInstance().getWindow().getGuiScale();
 	}
 
-	static int width() {
-		return (int) Math.ceil(WIDTH * scale());
-	}
-
 	enum Part {
 		MAIN, SURVEY, WALK, STATS, TOOL, DIAGNOSTICS, HISTORY, ORDERS;
 
@@ -70,37 +66,82 @@ final class Hud {
 		}
 	}
 
+	/** Added to places that are kept from the middle of the screen. */
+	static final int CENTER = 20000;
+
+	/** A place as it is saved: the distance to the nearest side or to the middle, so that a new window size keeps it. Never -1, which means automatic. */
+	static int pin(int at, int size, int room) {
+		int after = room - at - size, middle = at + size / 2 - room / 2;
+		if (Math.abs(middle) < Math.min(at, after)) return CENTER + middle;
+		return at <= after ? at : -2 - after;
+	}
+
+	private static int place(int pin, int size, int room) {
+		return pin > CENTER / 2 ? room / 2 + pin - CENTER - size / 2 : pin >= 0 ? pin : room - size + 2 + pin;
+	}
+
 	static final class Box {
 		final Part part;
+		/** The saved place, -1 for automatic. */
+		final int pinX, pinY;
 		int x, y;
+		double size;
 
-		Box(Part part, int x, int y) {
+		Box(Part part, int pinX, int pinY, double size) {
 			this.part = part;
-			this.x = x;
-			this.y = y;
+			this.pinX = pinX;
+			this.pinY = pinY;
+			this.size = size;
 		}
 
-		void save() {
+		void store(int x, int y) {
 			Config c = Config.instance;
 			switch (part) {
-				case MAIN -> { c.hudX = x; c.hudY = y; }
-				case SURVEY -> { c.hudSurveyX = x; c.hudSurveyY = y; }
-				case WALK -> { c.hudWalkX = x; c.hudWalkY = y; }
-				case STATS -> { c.hudStatsX = x; c.hudStatsY = y; }
-				case TOOL -> { c.hudToolX = x; c.hudToolY = y; }
-				case DIAGNOSTICS -> { c.hudDiagX = x; c.hudDiagY = y; }
-				case HISTORY -> { c.hudHistoryX = x; c.hudHistoryY = y; }
-				case ORDERS -> { c.dropHudX = x; c.dropHudY = y; }
+				case MAIN -> { c.hudX = x; c.hudY = y; c.hudSize = size; }
+				case SURVEY -> { c.hudSurveyX = x; c.hudSurveyY = y; c.hudSurveySize = size; }
+				case WALK -> { c.hudWalkX = x; c.hudWalkY = y; c.hudWalkSize = size; }
+				case STATS -> { c.hudStatsX = x; c.hudStatsY = y; c.hudStatsSize = size; }
+				case TOOL -> { c.hudToolX = x; c.hudToolY = y; c.hudToolSize = size; }
+				case DIAGNOSTICS -> { c.hudDiagX = x; c.hudDiagY = y; c.hudDiagSize = size; }
+				case HISTORY -> { c.hudHistoryX = x; c.hudHistoryY = y; c.hudHistorySize = size; }
+				case ORDERS -> { c.dropHudX = x; c.dropHudY = y; c.dropHudSize = size; }
 			}
+		}
+
+		void reset() {
+			size = 1;
+			store(-1, -1);
+		}
+
+		boolean changed() {
+			return size != 1 || pinX != -1 || pinY != -1;
+		}
+
+		/** Puts it at its saved place, or at the given one if there is none. */
+		Box place(int autoX, int autoY, int w, int h) {
+			x = Math.clamp(pinX == -1 ? autoX : Hud.place(pinX, width(), w), 0, Math.max(0, w - width()));
+			y = Math.clamp(pinY == -1 ? autoY : Hud.place(pinY, height(), h), 0, Math.max(0, h - height()));
+			return this;
+		}
+
+		int at(int axis) {
+			return axis == 0 ? x : y;
+		}
+
+		int length(int axis) {
+			return axis == 0 ? width() : height();
+		}
+
+		float scale() {
+			return (float) size * Hud.scale();
+		}
+
+		int width() {
+			return (int) Math.ceil(WIDTH * scale());
 		}
 
 		int height() {
 			return (int) Math.ceil(detailHeight(part) * scale());
-		}
-
-		void clamp(int w, int h) {
-			x = Math.clamp(x, 0, Math.max(0, w - width()));
-			y = Math.clamp(y, 0, Math.max(0, h - height()));
 		}
 
 		boolean contains(double mx, double my) {
@@ -122,42 +163,51 @@ final class Hud {
 
 	private static List<Box> positions() {
 		Config c = Config.instance;
-		return List.of(new Box(Part.MAIN, c.hudX, c.hudY), new Box(Part.SURVEY, c.hudSurveyX, c.hudSurveyY),
-			new Box(Part.WALK, c.hudWalkX, c.hudWalkY), new Box(Part.STATS, c.hudStatsX, c.hudStatsY),
-			new Box(Part.TOOL, c.hudToolX, c.hudToolY), new Box(Part.DIAGNOSTICS, c.hudDiagX, c.hudDiagY),
-			new Box(Part.HISTORY, c.hudHistoryX, c.hudHistoryY), new Box(Part.ORDERS, c.dropHudX, c.dropHudY));
+		return List.of(new Box(Part.MAIN, c.hudX, c.hudY, c.hudSize), new Box(Part.SURVEY, c.hudSurveyX, c.hudSurveyY, c.hudSurveySize),
+			new Box(Part.WALK, c.hudWalkX, c.hudWalkY, c.hudWalkSize), new Box(Part.STATS, c.hudStatsX, c.hudStatsY, c.hudStatsSize),
+			new Box(Part.TOOL, c.hudToolX, c.hudToolY, c.hudToolSize), new Box(Part.DIAGNOSTICS, c.hudDiagX, c.hudDiagY, c.hudDiagSize),
+			new Box(Part.HISTORY, c.hudHistoryX, c.hudHistoryY, c.hudHistorySize), new Box(Part.ORDERS, c.dropHudX, c.dropHudY, c.dropHudSize));
 	}
 
-	static void resetPositions() {
-		for (Box box : positions()) {
-			box.x = box.y = -1;
-			box.save();
-		}
+	static void resetLayout() {
+		positions().forEach(Box::reset);
+	}
+
+	/** Where a panel goes on its own. */
+	static Box home(Part part, int w, int h) {
+		List<Box> boxes = positions().stream().map(box -> box.part == part ? new Box(part, -1, -1, box.size) : box).toList();
+		for (Box box : layout(boxes, w, h)) if (box.part == part) return box;
+		return null;
+	}
+
+	/** The panels that are on the screen now. */
+	static List<Box> shown(int w, int h) {
+		boolean all = Minecraft.getInstance().gui.screen() instanceof HudEditor;
+		return layout(w, h).stream().filter(box -> all || box.part == Part.ORDERS || visibility > 0).toList();
 	}
 
 	static List<Box> layout(int w, int h) {
+		return layout(positions(), w, h);
+	}
+
+	private static List<Box> layout(List<Box> boxes, int w, int h) {
 		Config c = Config.instance;
 		List<Box> result = new ArrayList<>();
-		int left = 8, bottom = h - 44;
-		for (Box box : positions()) {
+		int left = 8, bottom = h - 44, column = 0;
+		for (Box box : boxes) {
 			if (box.part == Part.ORDERS) {
-				if (!c.dropHud || OrderDrop.orders().isEmpty() && !(Minecraft.getInstance().gui.screen() instanceof ClickGui)) continue;
-				if (box.x < 0) box.x = 8;
-				if (box.y < 0) box.y = 8;
-				box.clamp(w, h);
-				result.add(box);
+				if (c.dropHud && (!OrderDrop.orders().isEmpty() || Minecraft.getInstance().gui.screen() instanceof HudEditor)) result.add(box.place(8, 8, w, h));
 				continue;
 			}
 			if (box.part != Part.MAIN && (!c.hudSplit || box.part.rows(c) == 0)) continue;
 			if (bottom - box.height() < 4 && !result.isEmpty()) {
-				left += width() + 4;
+				left += column + 4;
 				bottom = h - 44;
+				column = 0;
 			}
 			bottom -= box.height();
-			if (box.x < 0) box.x = left;
-			if (box.y < 0) box.y = bottom;
-			box.clamp(w, h);
-			result.add(box);
+			column = Math.max(column, box.width());
+			result.add(box.place(left, bottom, w, h));
 			bottom -= 4;
 		}
 		return result;
@@ -175,26 +225,28 @@ final class Hud {
 			transitionStart = now;
 		}
 		visibility = Mth.lerp(transition((now - transitionStart) / 220F), from, enabled ? 1F : 0F);
-		if (Minecraft.getInstance().gui.screen() instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty() && OrderDrop.orders().isEmpty()) {
+		if (Minecraft.getInstance().gui.screen() instanceof ClickGui || Minecraft.getInstance().gui.screen() instanceof HudEditor || visibility == 0 && NOTIFICATIONS.isEmpty() && OrderDrop.orders().isEmpty()) {
 			return;
 		}
-		List<Box> boxes = layout(g.guiWidth(), g.guiHeight()).stream().filter(box -> box.part == Part.ORDERS || visibility > 0).toList();
+		List<Box> boxes = shown(g.guiWidth(), g.guiHeight());
 		for (Box box : boxes) {
 			drawHud(g, box, box.part == Part.ORDERS ? 1 : visibility, enabled ? (now - transitionStart) / 1000F : 1);
 		}
+		boolean editing = HudEditor.open();
+		if (editing) HudEditor.draw(g, boxes);
 		float unit = 1F / Minecraft.getInstance().getWindow().getGuiScale();
 		if (!ios()) {
 			drawClassicNotices(g, boxes, unit, now);
 			return;
 		}
-		float top = 6;
+		float top = editing && !boxes.isEmpty() ? 12 + 34 * unit : 6;
 		for (Notification n : NOTIFICATIONS.reversed()) {
 			long age = now - n.start;
 			float shown = transition(age / 320F) * (1 - transition((age - SHOW_MS + 260) / 260F));
 			float w = Math.min((g.guiWidth() - 16) / unit, BOLD.width(n.text, 14) + 96);
 			float left = (g.guiWidth() - w * unit) / 2;
 			for (Box box : boxes) {
-				if (left < box.x + width() && left + w * unit > box.x && top < box.y + box.height() && top + 46 * unit > box.y) top = box.y + box.height() + 6;
+				if (left < box.x + box.width() && left + w * unit > box.x && top < box.y + box.height() && top + 46 * unit > box.y) top = box.y + box.height() + 6;
 			}
 			drawNotice(g, n, top, w, unit, shown, age);
 			top += 52 * unit * shown;
@@ -210,7 +262,7 @@ final class Hud {
 			float left = g.guiWidth() - 8 - w * unit;
 			for (Box box : boxes) {
 				int x = box.x, y = box.y;
-				if (left >= x + width() + 5 || left + w * unit <= x || bottom <= y || bottom - 46 * unit >= y + box.height()) continue;
+				if (left >= x + box.width() + 5 || left + w * unit <= x || bottom <= y || bottom - 46 * unit >= y + box.height()) continue;
 				if (y >= 52 * unit) {
 					bottom = y - 6 * unit;
 				} else {
@@ -270,24 +322,13 @@ final class Hud {
 		g.pose().popMatrix();
 	}
 
-	static void moveHint(GuiGraphicsExtractor g, int hudY) {
-		String hint = "Drag HUD    /    Enter to save    /    Esc to cancel";
-		float w = MEDIUM.width(hint, 14) + 32;
-		float unit = Math.min((g.guiWidth() - 16) / w, 1F / Minecraft.getInstance().getWindow().getGuiScale());
-		g.pose().pushMatrix();
-		g.pose().translate((g.guiWidth() - w * unit) / 2, hudY < 12 + 40 * unit ? g.guiHeight() - 8 - 40 * unit : 8);
-		g.pose().scale(unit);
-		panel(g, 0, 0, w, 40, background(), 587202559, 1);
-		MEDIUM.draw(g, hint, 16, 12, 14, -1);
-		g.pose().popMatrix();
-	}
-
-	static void preview(GuiGraphicsExtractor g, List<Box> boxes) {
+	/** Every panel that is switched on, also the ones that only show while mining. */
+	static void preview(GuiGraphicsExtractor g) {
+		List<Box> boxes = shown(g.guiWidth(), g.guiHeight());
 		for (Box box : boxes) {
-			box.clamp(g.guiWidth(), g.guiHeight());
 			drawHud(g, box, 1, 1);
 		}
-		moveHint(g, boxes.stream().mapToInt(box -> box.y).min().orElse(0));
+		HudEditor.draw(g, boxes);
 	}
 
 	private static String eta() {
@@ -314,8 +355,9 @@ final class Hud {
 		float pulse = 1 - transition((now - changed) / 220F);
 		float pop = 0.94F + 0.06F * alpha;
 		g.pose().pushMatrix();
-		g.pose().translate(box.x + width() * (1 - pop) / 2, box.y + (1 - alpha) * 10 * scale());
-		g.pose().scale(scale() * pop);
+		float[] at = HudEditor.at(box);
+		g.pose().translate(at[0] + WIDTH * at[2] * (1 - pop) / 2, at[1] + (1 - alpha) * 10 * at[2]);
+		g.pose().scale(at[2] * pop);
 		panel(g, 0, 0, WIDTH, detailHeight(part), background() & (ios() ? 0xd9ffffff : 0xefffffff), ios() ? 0x30ffffff : 587202559, alpha);
 		if (part == Part.ORDERS) {
 			drawOrders(g);
