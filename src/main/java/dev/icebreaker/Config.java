@@ -28,12 +28,13 @@ public class Config {
 	static final String MODULE_FORMAT = "icebreaker-module-config-1";
 	static final String[] MODULES = {"ice_miner", "freecam", "free_look", "auto_walk", "render", "block_lists", "hud",
 		"block_outline", "jump_circle", "trails", "particles", "hand_view", "no_render", "crosshair", "ambience", "china_hat", "spectate", "farm_mode", "ios_look", "privacy", "build_outline",
-		"name_tags", "esp", "storage_esp", "target_effect", "flight_paths", "kill_effect", "fireflies", "wings", "item_physics", "fast_place", "menu"};
+		"name_tags", "esp", "storage_esp", "target_effect", "flight_paths", "kill_effect", "fireflies", "wings", "item_physics", "fast_place", "order_drop", "menu"};
 	static final String[] MODES = {"Packed ice", "Packed + ice", "Every extra", "Whitelist only", "Ice only"};
 	static final String[] STYLES = {"Relaxed", "Direct", "Careful"};
 	static final String[] REDSTONE = {"Show", "No Dust", "Hide All", "Hide Farm"};
 	static final String[] VIEWS = {"First", "Third", "Front"};
 	static final String[] MOVES = {"Right Click", "Follow Aim"};
+	static final String[] ORDERS = {"One", "All"};
 	static final String[] BACKGROUNDS = {"Clear", "Blur", "Triangles"};
 	static final String[] OUTLINES = {"Lines", "Corners", "Glow"};
 	static final String[] OUTLINE_COLORS = {"Theme", "Custom", "Gradient", "Rainbow"};
@@ -359,6 +360,11 @@ public class Config {
 	public int fastDelay = 1;
 	public boolean fastBlocks = true;
 	public boolean fastBottles = true;
+	public int dropWhich;
+	public int dropOrder = 1;
+	public boolean dropUntilEmpty;
+	public int dropPages = 1;
+	public double dropDelay = 0.5;
 	public boolean chinaHat;
 	public boolean hatTheme = true;
 	public int hatColor = 0xC8A9FF;
@@ -473,6 +479,7 @@ public class Config {
 		{"enabled=wings", "everyone=wingsEveryone", "size=wingSize", "fill=wingFill", "theme=wingTheme", "color=wingColor"},
 		{"enabled=itemPhysics"},
 		{"enabled=fastPlace", "delay=fastDelay", "blocks=fastBlocks", "bottles=fastBottles"},
+		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "key=@drop"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -489,6 +496,7 @@ public class Config {
 			case "@corners" -> PackedIceMiner.CORNERS_KEY;
 			case "@menu" -> PackedIceMiner.GUI_KEY;
 			case "@toggle" -> PackedIceMiner.TOGGLE_KEY;
+			case "@drop" -> PackedIceMiner.DROP_KEY;
 			case "@farm" -> PackedIceMiner.FARM_KEY;
 			case "@spectate" -> PackedIceMiner.SPECTATE_KEY;
 			case "@freecam" -> PackedIceMiner.FREECAM_KEY;
@@ -504,6 +512,7 @@ public class Config {
 			case "spectateView" -> VIEWS;
 			case "menuBackground" -> BACKGROUNDS;
 			case "buildMove" -> MOVES;
+			case "dropWhich" -> ORDERS;
 			case "outlineStyle" -> OUTLINES;
 			case "outlineColors" -> OUTLINE_COLORS;
 			case "jumpStyle" -> JUMPS;
@@ -716,6 +725,10 @@ public class Config {
 		wingSize = range(wingSize, 0.4, 1.6, 1);
 		wingFill = range(wingFill, 0, 0.8, 0.3);
 		fastDelay = Math.clamp(fastDelay, 1, 4);
+		dropWhich = Math.clamp(dropWhich, 0, 1);
+		dropOrder = Math.clamp(dropOrder, 1, 45);
+		dropPages = Math.clamp(dropPages, 1, 100);
+		dropDelay = range(dropDelay, 0.25, 5, 0.5);
 		crosshairStyle = Math.clamp(crosshairStyle, 0, 2);
 		ambienceTime = Math.clamp(ambienceTime, 0, 4);
 		ambienceWeather = Math.clamp(ambienceWeather, 0, 3);
