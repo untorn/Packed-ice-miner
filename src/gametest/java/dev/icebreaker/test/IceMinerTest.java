@@ -110,6 +110,7 @@ public class IceMinerTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		if (Boolean.getBoolean("orders")) { dev.icebreaker.OrderChecks.run(context); return; }
 		if (Boolean.getBoolean("hud")) { dev.icebreaker.HudChecks.run(context); return; }
+		if (Boolean.getBoolean("updates")) { dev.icebreaker.UpdateChecks.chat(context); return; }
 		if (Boolean.getBoolean("live_update")) {
 			context.runOnClient(mc -> {
 				dev.icebreaker.UpdateChecks.live();
@@ -146,7 +147,7 @@ public class IceMinerTest implements FabricClientGameTest {
 				&& Config.exportModule(0).contains("\"aim_speed\":\"10\"") && Config.exportModule(0).contains("\"mode\":\"Ice only\""),
 				"module paste uses names and keeps values in range");
 			int fields = (int) java.util.Arrays.stream(Config.class.getFields())
-				.filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !java.util.List.of("version", "autoUpdate", "lastVersion").contains(f.getName())).count();
+				.filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !java.util.List.of("version", "autoUpdate", "updateMessages", "lastVersion").contains(f.getName())).count();
 			int exported = com.google.gson.JsonParser.parseString(Config.export()).getAsJsonObject().getAsJsonObject("modules")
 				.entrySet().stream().mapToInt(e -> e.getValue().getAsJsonObject().size()).sum();
 			check(exported == fields + 10, "full config covers every setting and key: " + exported + " of " + (fields + 10));

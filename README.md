@@ -65,9 +65,13 @@ For servers with `/orders`: it opens your orders, clicks Collect and drops the d
 
 Every menu, click and answer is written to `logs/order-drop.log`. Add that file to a bug report if something goes wrong. It also holds the chat lines that came in during the run, so look through it before you share it.
 
-### Auto Update
+### Updates
 
-Off by default. Turn it on in the Settings tab and the mod checks this repo for a newer release each time the game starts. It checks the download against its SHA-256 checksum and swaps the jar after you quit. With it off, the mod never goes online for updates.
+When a new release comes out while you play, a message in your chat tells you. Only you see it, and it links to the download page.
+
+Turn on **Auto Update** in the Settings tab (off by default) and the mod gets the new version itself: it checks the download against its SHA-256 checksum and swaps the jar after you close the game.
+
+For this the mod asks GitHub for the latest release when the game starts and every 15 minutes after that. Turn off both **Auto Update** and **Update Messages** and it never goes online for updates.
 
 ### Home Screen
 

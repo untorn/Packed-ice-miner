@@ -1,5 +1,6 @@
 package dev.icebreaker;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.sun.net.httpserver.HttpServer;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -9,10 +10,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
@@ -42,10 +48,30 @@ public final class UpdateChecks {
 		digest = "sha256:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar));
 	}
 
+	private static Updater.Update update(String latest, String downloads, Path jar, String current) throws Exception {
+		Updater.Release release = Updater.newer(latest, current);
+		return release == null ? null : Updater.download(release, downloads, jar);
+	}
+
+	/** Answers like GitHub, with one release that has the given jar. */
+	private static HttpServer github() throws IOException {
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/", exchange -> {
+			byte[] body = exchange.getRequestURI().getPath().equals("/latest")
+				? ("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"packed-ice-miner-" + tag.replaceFirst(".*?(?=\\d+\\.\\d+\\.\\d+$)", "") + "-mc26.1.jar\",\"digest\":\"" + digest
+					+ "\",\"browser_download_url\":\"" + address + "\"}]}").getBytes(StandardCharsets.UTF_8) : served;
+			exchange.sendResponseHeaders(200, body.length);
+			exchange.getResponseBody().write(body);
+			exchange.close();
+		});
+		server.start();
+		return server;
+	}
+
 	private static void refused(String base, Path jar, String message) throws IOException {
 		boolean refused = false;
 		try {
-			Updater.download(base + "latest", base + "files/", jar, "1.0.5");
+			update(base + "latest", base + "files/", jar, "1.0.5");
 		} catch (Exception e) {
 			refused = true;
 		}
@@ -85,7 +111,7 @@ public final class UpdateChecks {
 	public static void live() {
 		try {
 			Path jar = Files.write(Files.createTempDirectory("ice-miner-live").resolve("packed-ice-miner-1.0.0.jar"), new byte[] {0});
-			Updater.Update update = Updater.download(Updater.LATEST, Updater.DOWNLOADS, jar, "1.0.0");
+			Updater.Update update = update(Updater.LATEST, Updater.DOWNLOADS, jar, "1.0.0");
 			check(update != null, "the latest release " + (update == null ? "" : update.version()) + " has a jar for this Minecraft that passes its checks");
 			UpdateSwap.swap(jar, update.staged(), update.target());
 			check(!Files.exists(jar) && Files.size(update.target()) > 100000, "it replaces the old jar as " + update.target().getFileName());
@@ -124,23 +150,14 @@ public final class UpdateChecks {
 			try (var files = Files.list(config.getParent())) {
 				check(files.noneMatch(f -> f.toString().endsWith(".tmp")), "saving leaves no temporary files");
 			}
-			HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+			HttpServer server = github();
 			String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
-			server.createContext("/", exchange -> {
-				byte[] body = exchange.getRequestURI().getPath().equals("/latest")
-					? ("{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"packed-ice-miner-1.0.10-mc26.1.jar\",\"digest\":\"" + digest
-						+ "\",\"browser_download_url\":\"" + address + "\"}]}").getBytes(StandardCharsets.UTF_8) : served;
-				exchange.sendResponseHeaders(200, body.length);
-				exchange.getResponseBody().write(body);
-				exchange.close();
-			});
-			server.start();
 			Path jar = Files.write(Files.createTempDirectory("update-check").resolve("my-ice-miner.jar"), jar("packed-ice-miner", "1.0.5", "*"));
 			tag = "v1.0.10";
 			address = base + "files/new.jar";
 			serve(jar("packed-ice-miner", "1.0.10", "26.1.2"));
-			check(Updater.download(base + "latest", base + "files/", jar, "1.0.10") == null, "the same version is not an update");
-			check(Updater.download(base + "latest", base + "files/", jar, "1.0.11") == null, "an older release is not an update");
+			check(update(base + "latest", base + "files/", jar, "1.0.10") == null, "the same version is not an update");
+			check(update(base + "latest", base + "files/", jar, "1.0.11") == null, "an older release is not an update");
 			address = base + "elsewhere/new.jar";
 			refused(base, jar, "a download from another address is refused");
 			address = base + "files/new.jar";
@@ -155,7 +172,7 @@ public final class UpdateChecks {
 			refused(base, jar, "another mod is refused");
 
 			serve(jar("packed-ice-miner", "1.0.10", "26.1.2"));
-			Updater.Update update = Updater.download(base + "latest", base + "files/", jar, "1.0.5");
+			Updater.Update update = update(base + "latest", base + "files/", jar, "1.0.5");
 			server.stop(0);
 			check(update != null && Files.exists(jar) && Files.exists(update.staged()) && !Files.exists(update.target()), "a newer release waits next to the current jar");
 			ZipFile lock = new ZipFile(jar.toFile());
@@ -176,6 +193,112 @@ public final class UpdateChecks {
 			Files.delete(jar.getParent());
 		} catch (Exception e) {
 			throw new AssertionError(e);
+		}
+	}
+
+	/** What the chat says last, without the time and names other mods may add. */
+	private static String said(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			var lines = new java.util.ArrayList<String>();
+			try {
+				for (var field : mc.gui.getChat().getClass().getDeclaredFields()) {
+					if (!List.class.isAssignableFrom(field.getType())) continue;
+					field.setAccessible(true);
+					for (Object line : (List<?>) field.get(mc.gui.getChat())) if (line instanceof GuiMessage message) lines.add(message.content().getString());
+				}
+			} catch (IllegalAccessException e) {
+				throw new AssertionError(e);
+			}
+			return String.join("|", lines.stream().filter(line -> line.startsWith("Ice Miner")).toList());
+		});
+	}
+
+	/** A release that comes out while playing; runs alone with -Dupdates=true and asks a server of its own. */
+	public static void chat(ClientGameTestContext context) {
+		Config.instance = new Config();
+		check(Config.instance.updateMessages, "messages about updates are on by default");
+		context.getInput().resizeWindow(1920, 1080);
+		context.runOnClient(mc -> {
+			mc.options.renderDistance().set(3);
+			mc.options.guiScale().set(2);
+			mc.resizeGui();
+			Config.instance.menuTheme = 10;
+			Config.instance.menuScale = 1.2;
+		});
+		try (var world = context.worldBuilder().create()) {
+			world.getClientLevel().waitForChunksRender(false, 1200);
+			context.waitTicks(110);
+			check(said(context).isEmpty(), "nothing is said without a new release");
+			HttpServer server = github();
+			String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+			Path jar = Files.write(Files.createTempDirectory("update-chat").resolve("packed-ice-miner-1.0.5.jar"), new byte[] {0});
+			tag = "v9.0.1";
+			address = base + "files/new.jar";
+			serve(jar("packed-ice-miner", "9.0.1", "*"));
+
+			Updater.look(base + "latest", base + "files/", jar);
+			context.waitTicks(5);
+			String link = "Ice Miner has a new version: 9.0.1. Click here to get it.";
+			check(said(context).equals(link), "without Auto Update the chat has a link: " + said(context));
+			try (var files = Files.list(jar.getParent())) {
+				check(files.count() == 1, "and nothing is downloaded");
+			}
+			Updater.look(base + "latest", base + "files/", jar);
+			context.waitTicks(5);
+			check(said(context).equals(link), "the same release is only announced once");
+			context.runOnClient(mc -> mc.setScreen(new ChatScreen("", false)));
+			double[] at = context.computeOnClient(mc -> new double[] {4 + mc.font.width("Ice Miner has a new version: 9.0.1. Click"), mc.getWindow().getGuiScaledHeight() - 40 - 5});
+			context.getInput().setCursorPos(at[0] * 2, at[1] * 2);
+			context.waitTicks(5);
+			context.takeScreenshot("update-link");
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(5);
+			check(context.computeOnClient(mc -> mc.screen instanceof ConfirmLinkScreen), "a click on it asks to open the page");
+			context.takeScreenshot("update-page");
+			context.runOnClient(mc -> mc.setScreen(null));
+
+			context.runOnClient(mc -> Updater.toggle());
+			tag = "v9.0.2";
+			digest = "sha256:00";
+			Updater.look(base + "latest", base + "files/", jar);
+			context.waitTicks(5);
+			check(said(context).startsWith("Ice Miner has a new version: 9.0.2. Click here"), "a download that fails leaves the link: " + said(context));
+			tag = "v9.0.3";
+			serve(jar("packed-ice-miner", "9.0.3", "*"));
+			Updater.look(base + "latest", base + "files/", jar);
+			context.waitTicks(5);
+			check(said(context).startsWith("Ice Miner has a new version: 9.0.3. It installs when you quit.|"), "with Auto Update it says when it installs: " + said(context));
+			check(Files.exists(jar.resolveSibling("packed-ice-miner-9.0.3-mc26.1.jar.update")), "and waits next to the current jar");
+			context.runOnClient(mc -> mc.setScreen(new ChatScreen("", false)));
+			context.waitTicks(5);
+			context.takeScreenshot("update-installs");
+			context.runOnClient(mc -> mc.setScreen(null));
+
+			tag = "v9.0.4";
+			serve(jar("packed-ice-miner", "9.0.4", "*"));
+			Config.instance.updateMessages = false;
+			Updater.look(base + "latest", base + "files/", jar);
+			context.waitTicks(5);
+			check(!said(context).contains("9.0.4") && Updater.ready.version().equals("9.0.4"), "a later release replaces the waiting one, and without messages the chat stays quiet");
+			server.stop(0);
+			// The game must not swap the stand-in jar when this test closes it.
+			Updater.ready = null;
+			context.runOnClient(mc -> mc.setScreen(new ClickGui()));
+			context.waitTicks(10);
+			context.runOnClient(mc -> {
+				try {
+					var category = ClickGui.class.getDeclaredMethod("category", int.class);
+					category.setAccessible(true);
+					category.invoke(mc.screen, 6);
+				} catch (ReflectiveOperationException e) {
+					throw new AssertionError(e);
+				}
+			});
+			context.waitTicks(30);
+			context.takeScreenshot("update-settings");
+			context.runOnClient(mc -> mc.setScreen(null));
+		} catch (Exception e) {
+			throw new AssertionError("the announcement failed", e);
 		}
 	}
 }
