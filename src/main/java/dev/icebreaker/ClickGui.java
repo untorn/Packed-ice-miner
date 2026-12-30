@@ -223,6 +223,7 @@ public class ClickGui extends Screen {
 			new Toggle("Notifications", () -> config.notifications, () -> config.notifications = !config.notifications),
 			new Action("HUD Layout", () -> "Edit", this::moveHud),
 			new Toggle("Auto Update", () -> config.autoUpdate, Updater::toggle),
+			new Toggle("Update Messages", () -> config.updateMessages, () -> config.updateMessages = !config.updateMessages),
 			new Action("Reset All Settings", () -> frame < resetUntil ? "Confirm" : "Reset", () -> {
 				if (frame >= resetUntil) {
 					resetUntil = frame + 3000000000L;

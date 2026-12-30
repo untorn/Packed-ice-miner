@@ -257,6 +257,8 @@ public class Config {
 	public int fogEnd = 160;
 	/** Left out of LAYOUT on purpose: a pasted config must not turn on downloads. */
 	public boolean autoUpdate;
+	/** Left out of LAYOUT like Auto Update, as it goes online too. */
+	public boolean updateMessages = true;
 	/** The mod version that last started, to tell when it changed. */
 	public String lastVersion = "";
 	public boolean iosLook = true;
