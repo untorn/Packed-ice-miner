@@ -84,16 +84,22 @@ public class Config {
 	public boolean hudWalk = true;
 	public int hudSurveyX = -1;
 	public int hudSurveyY = -1;
+	public double hudSurveySize = 1;
 	public int hudStatsX = -1;
 	public int hudStatsY = -1;
+	public double hudStatsSize = 1;
 	public int hudHistoryX = -1;
 	public int hudHistoryY = -1;
+	public double hudHistorySize = 1;
 	public int hudDiagX = -1;
 	public int hudDiagY = -1;
+	public double hudDiagSize = 1;
 	public int hudWalkX = -1;
 	public int hudWalkY = -1;
+	public double hudWalkSize = 1;
 	public int hudToolX = -1;
 	public int hudToolY = -1;
+	public double hudToolSize = 1;
 	public boolean silentAim;
 	public boolean moveFix;
 	public int mode;
@@ -126,6 +132,8 @@ public class Config {
 	public int hudX = -1;
 	public int hudY = -1;
 	public double hudScale = 1;
+	public double hudSize = 1;
+	public boolean hudEditor = true;
 	public int aimSpeed = 6;
 	public int durabilityReserve = 5;
 	public double flySpeed = 1;
@@ -365,6 +373,7 @@ public class Config {
 	public boolean dropHud = true;
 	public int dropHudX = -1;
 	public int dropHudY = -1;
+	public double dropHudSize = 1;
 	public boolean dropUntilEmpty;
 	public int dropPages = 1;
 	public double dropDelay = 0.1;
@@ -453,8 +462,8 @@ public class Config {
 			"fullbright=fullbright", "zoom_toggle=zoomToggle", "smooth_zoom=smoothZoom", "zoom_factor=zoomFactor", "brightness=brightness", "zoom_key=@zoom", "coords_key=@coords"},
 		{"use_whitelist=useWhitelist", "whitelist=whitelist", "blacklist=blacklist", "included_blocks=included"},
 		{"enabled=hud", "schematic=hudSchematic", "history=hudHistory", "rate=hudRate", "durability=hudDurability", "notifications=notifications",
-			"scale=hudScale", "x=hudX", "y=hudY",
-			"hud_split=hudSplit", "hud_diagnostics=hudDiagnostics", "hud_eta=hudEta", "hud_walk=hudWalk", "hud_survey_x=hudSurveyX", "hud_survey_y=hudSurveyY", "hud_stats_x=hudStatsX", "hud_stats_y=hudStatsY", "hud_history_x=hudHistoryX", "hud_history_y=hudHistoryY", "hud_diag_x=hudDiagX", "hud_diag_y=hudDiagY", "hud_walk_x=hudWalkX", "hud_walk_y=hudWalkY", "hud_tool_x=hudToolX", "hud_tool_y=hudToolY"},
+			"scale=hudScale", "x=hudX", "y=hudY", "size=hudSize", "edit_in_chat=hudEditor",
+			"hud_split=hudSplit", "hud_diagnostics=hudDiagnostics", "hud_eta=hudEta", "hud_walk=hudWalk", "hud_survey_x=hudSurveyX", "hud_survey_y=hudSurveyY", "hud_survey_size=hudSurveySize", "hud_stats_x=hudStatsX", "hud_stats_y=hudStatsY", "hud_stats_size=hudStatsSize", "hud_history_x=hudHistoryX", "hud_history_y=hudHistoryY", "hud_history_size=hudHistorySize", "hud_diag_x=hudDiagX", "hud_diag_y=hudDiagY", "hud_diag_size=hudDiagSize", "hud_walk_x=hudWalkX", "hud_walk_y=hudWalkY", "hud_walk_size=hudWalkSize", "hud_tool_x=hudToolX", "hud_tool_y=hudToolY", "hud_tool_size=hudToolSize"},
 		{"enabled=blockOutline", "style=outlineStyle", "colors=outlineColors", "color=outlineColor", "second_color=outlineSecondColor", "opacity=outlineOpacity", "width=outlineWidth", "fill=outlineFill", "corner_length=outlineCorner", "glide=outlineGlide", "pulse=outlinePulse", "through_blocks=outlineThrough"},
 		{"enabled=jumpCircle", "style=jumpStyle", "trigger=jumpTrigger", "radius=jumpRadius", "time=jumpTime", "fill=jumpFill", "bigger_falls=jumpPower", "theme=jumpTheme", "color=jumpColor"},
 		{"enabled=trails", "time=trailTime", "height=trailHeight", "opacity=trailOpacity", "first_person=trailFirstPerson", "theme=trailTheme", "color=trailColor", "end_color=trailEndColor"},
@@ -482,7 +491,7 @@ public class Config {
 		{"enabled=wings", "everyone=wingsEveryone", "size=wingSize", "fill=wingFill", "theme=wingTheme", "color=wingColor"},
 		{"enabled=itemPhysics"},
 		{"enabled=fastPlace", "delay=fastDelay", "blocks=fastBlocks", "bottles=fastBottles"},
-		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "show_orders=dropHud", "x=dropHudX", "y=dropHudY", "key=@drop", "select_key=@select_order"},
+		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "show_orders=dropHud", "x=dropHudX", "y=dropHudY", "size=dropHudSize", "key=@drop", "select_key=@select_order"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -692,6 +701,14 @@ public class Config {
 		menuTheme = Math.clamp(menuTheme, 0, IceUi.THEMES.length - 1);
 		highlightRange = Math.clamp(highlightRange, 4, 48);
 		hudScale = range(hudScale, 0.7, 1.5, 1);
+		hudSize = range(hudSize, HudEditor.MIN, HudEditor.MAX, 1);
+		hudSurveySize = range(hudSurveySize, HudEditor.MIN, HudEditor.MAX, 1);
+		hudStatsSize = range(hudStatsSize, HudEditor.MIN, HudEditor.MAX, 1);
+		hudHistorySize = range(hudHistorySize, HudEditor.MIN, HudEditor.MAX, 1);
+		hudDiagSize = range(hudDiagSize, HudEditor.MIN, HudEditor.MAX, 1);
+		hudWalkSize = range(hudWalkSize, HudEditor.MIN, HudEditor.MAX, 1);
+		hudToolSize = range(hudToolSize, HudEditor.MIN, HudEditor.MAX, 1);
+		dropHudSize = range(dropHudSize, HudEditor.MIN, HudEditor.MAX, 1);
 		flySpeed = range(flySpeed, 0.1, 50, 1);
 		verticalSpeed = range(verticalSpeed, 0.2, 5, 1);
 		flySensitivity = range(flySensitivity, 0.1, 2, 1);
