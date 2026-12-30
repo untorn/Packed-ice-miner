@@ -482,7 +482,7 @@ public class Config {
 		{"enabled=wings", "everyone=wingsEveryone", "size=wingSize", "fill=wingFill", "theme=wingTheme", "color=wingColor"},
 		{"enabled=itemPhysics"},
 		{"enabled=fastPlace", "delay=fastDelay", "blocks=fastBlocks", "bottles=fastBottles"},
-		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "show_orders=dropHud", "x=dropHudX", "y=dropHudY", "key=@drop", "check_key=@check_orders"},
+		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "show_orders=dropHud", "x=dropHudX", "y=dropHudY", "key=@drop", "select_key=@select_order"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -500,7 +500,7 @@ public class Config {
 			case "@menu" -> PackedIceMiner.GUI_KEY;
 			case "@toggle" -> PackedIceMiner.TOGGLE_KEY;
 			case "@drop" -> PackedIceMiner.DROP_KEY;
-			case "@check_orders" -> PackedIceMiner.CHECK_KEY;
+			case "@select_order" -> PackedIceMiner.SELECT_KEY;
 			case "@farm" -> PackedIceMiner.FARM_KEY;
 			case "@spectate" -> PackedIceMiner.SPECTATE_KEY;
 			case "@freecam" -> PackedIceMiner.FREECAM_KEY;

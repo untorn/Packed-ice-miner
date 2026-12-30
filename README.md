@@ -57,7 +57,7 @@ Shows where a build of any size will fit. Type its size, such as `83 26 81` (X Y
 
 For servers with `/orders`: it opens your orders, clicks Collect and drops the delivered items page by page, then turns itself off. Choose one order by its number or all of them, and up to 1000 pages or **Until Empty**. It clicks as soon as the server has answered, so a low **Delay** makes it fast without lag making it click the wrong thing. Closing the menu with **Esc**, taking damage or changing worlds stops it.
 
-**Check Orders** only reads your orders and closes the menu again. They stay on screen with their item, amount, price and time. Switch that off with **Show Orders**, move it with **Move Orders**.
+**Select Order** reads your orders, closes the server's menu and shows them in a window of its own. Point at an order for its amounts, price and time, and click it to make it the one Order Drop takes. Your orders also stay on screen; switch that off with **Show Orders**, move them with **HUD Layout** in the settings.
 
 Every menu, click and answer is written to `logs/order-drop.log`. Add that file to a bug report if something goes wrong. It also holds the chat lines that came in during the run, so look through it before you share it.
 
