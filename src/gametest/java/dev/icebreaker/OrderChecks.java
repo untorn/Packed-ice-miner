@@ -16,6 +16,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -50,10 +51,24 @@ public final class OrderChecks {
 	/** Like a plugin's menu: the server cancels every click and sends the whole menu back once it has answered. */
 	private static final class Menu extends ChestMenu {
 		private final IntConsumer click;
+		/** The page before this one, which the server opens when this one is closed. */
+		private final Runnable back;
 
-		Menu(int id, Inventory inventory, SimpleContainer slots, IntConsumer click) {
+		Menu(int id, Inventory inventory, SimpleContainer slots, IntConsumer click, Runnable back) {
 			super(MenuType.GENERIC_9x6, id, inventory, slots, 6);
 			this.click = click;
+			this.back = back;
+		}
+
+		@Override
+		public void removed(Player player) {
+			super.removed(player);
+			if (back == null) return;
+			late(() -> {
+				if (player.containerMenu != player.inventoryMenu) return;
+				((ServerPlayer) player).connection.send(new ClientboundContainerClosePacket(containerId));
+				back.run();
+			});
 		}
 
 		@Override
@@ -88,9 +103,9 @@ public final class OrderChecks {
 		return stack;
 	}
 
-	private static SimpleContainer open(ServerPlayer player, String title, IntConsumer click) {
+	private static SimpleContainer open(ServerPlayer player, String title, Runnable back, IntConsumer click) {
 		SimpleContainer slots = new SimpleContainer(54);
-		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new Menu(id, inventory, slots, click), Component.literal(title)));
+		player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new Menu(id, inventory, slots, click, back), Component.literal(title)));
 		return slots;
 	}
 
@@ -100,7 +115,7 @@ public final class OrderChecks {
 
 	private static void everyone(ServerPlayer player) {
 		opened++;
-		SimpleContainer slots = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 (\u1d18\u1d00\u0262\u1d07 1)", slot -> {
+		SimpleContainer slots = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 (\u1d18\u1d00\u0262\u1d07 1)", null, slot -> {
 			if (slot == 51) yours(player);
 			else wrong++;
 		});
@@ -111,7 +126,7 @@ public final class OrderChecks {
 
 	private static void yours(ServerPlayer player) {
 		List<List<ItemStack>> shown = List.copyOf(ORDERS);
-		SimpleContainer slots = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 \u279c \u028f\u1d0f\u1d1c\u0280 \u1d0f\u0280\u1d05\u1d07\u0280\u0455", slot -> {
+		SimpleContainer slots = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 \u279c \u028f\u1d0f\u1d1c\u0280 \u1d0f\u0280\u1d05\u1d07\u0280\u0455", () -> everyone(player), slot -> {
 			if (slot < shown.size()) order(player, shown.get(slot));
 			else wrong++;
 		});
@@ -127,7 +142,7 @@ public final class OrderChecks {
 	}
 
 	private static void order(ServerPlayer player, List<ItemStack> stacks) {
-		SimpleContainer slots = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 \u279c \u1d07\u1d05\u026a\u1d1b", slot -> {
+		SimpleContainer slots = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 \u279c \u1d07\u1d05\u026a\u1d1b", () -> yours(player), slot -> {
 			if (slot == 15) collect(player, stacks, 0);
 			else wrong++;
 		});
@@ -142,7 +157,7 @@ public final class OrderChecks {
 
 	private static void collect(ServerPlayer player, List<ItemStack> stacks, int page) {
 		SimpleContainer[] menu = new SimpleContainer[1];
-		menu[0] = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 \u279c \u1d04\u1d0f\u029f\u029f\u1d07\u1d04\u1d1b", slot -> {
+		menu[0] = open(player, "\u1d0f\u0280\u1d05\u1d07\u0280\u0455 \u279c \u1d04\u1d0f\u029f\u029f\u1d07\u1d04\u1d1b", null, slot -> {
 			if (slot == 53) {
 				collect(player, stacks, page + 1);
 				return;
@@ -228,10 +243,13 @@ public final class OrderChecks {
 		context.getInput().setCursorPos(at[0], at[1]);
 	}
 
-	private static void picker(ClientGameTestContext context) {
+	private static void picker(ClientGameTestContext context, TestServerContext world) {
 		int ticks = context.waitFor(mc -> !OrderDrop.running(), 600);
 		System.out.println("[OrderChecks] order window after " + ticks + " ticks");
 		context.runOnClient(mc -> check(mc.gui.screen() instanceof OrderScreen && mc.player.containerMenu == mc.player.inventoryMenu, "the server's menu is closed and the order window open"));
+		context.waitTicks(40);
+		context.runOnClient(mc -> check(mc.gui.screen() instanceof OrderScreen, "the pages the server opens again don't cover it"));
+		world.runOnServer(server -> server.getPlayerList().getPlayers().forEach(player -> check(player.containerMenu == player.inventoryMenu, "and none of them stays open")));
 	}
 
 	private static List<Long> left() {
@@ -344,7 +362,7 @@ public final class OrderChecks {
 			});
 			context.waitTicks(20);
 			context.runOnClient(OrderDrop::select);
-			picker(context);
+			picker(context, server);
 			check(drops == 0 && wrong == 0, "selecting drops nothing");
 			context.runOnClient(mc -> {
 				OrderDrop.Order first = OrderDrop.orders().get(0), third = OrderDrop.orders().get(2);
@@ -368,14 +386,14 @@ public final class OrderChecks {
 			context.waitTicks(70);
 			context.takeScreenshot("orders-hud");
 			context.runOnClient(OrderDrop::select);
-			picker(context);
+			picker(context, server);
 			context.waitTicks(20);
 			context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
 			context.waitTicks(20);
 			context.runOnClient(mc -> check(mc.gui.screen() == null && Config.instance.dropOrder == 2, "Esc goes back to the game and keeps the order"));
 			orders(context, server, 1);
 			context.runOnClient(OrderDrop::select);
-			picker(context);
+			picker(context, server);
 			context.waitTicks(20);
 			context.takeScreenshot("orders-none");
 			context.runOnClient(mc -> mc.gui.setScreen(null));
