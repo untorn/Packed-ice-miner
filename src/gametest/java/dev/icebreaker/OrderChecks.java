@@ -223,7 +223,7 @@ public final class OrderChecks {
 		double[] at = context.computeOnClient(mc -> {
 			float unit = field("unit").getFloat(mc.screen);
 			int scale = mc.getWindow().getGuiScale();
-			return new double[] {(field("ox").getFloat(mc.screen) + (48 + 54 * column) * unit) * scale, (field("oy").getFloat(mc.screen) + (83 + 54 * row) * unit) * scale};
+			return new double[] {(field("ox").getFloat(mc.screen) + (50 + 58 * column) * unit) * scale, (field("oy").getFloat(mc.screen) + (85 + 58 * row) * unit) * scale};
 		});
 		context.getInput().setCursorPos(at[0], at[1]);
 	}
