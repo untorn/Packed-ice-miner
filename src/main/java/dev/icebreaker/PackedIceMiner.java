@@ -54,8 +54,8 @@ public class PackedIceMiner implements ClientModInitializer {
 
 	static final KeyMapping DROP_KEY = new KeyMapping(
 		"key.packed-ice-miner.drop", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
-	static final KeyMapping CHECK_KEY = new KeyMapping(
-		"key.packed-ice-miner.check_orders", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
+	static final KeyMapping SELECT_KEY = new KeyMapping(
+		"key.packed-ice-miner.select_order", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
@@ -84,7 +84,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(SPECTATE_KEY);
 		KeyMappingHelper.registerKeyMapping(FARM_KEY);
 		KeyMappingHelper.registerKeyMapping(DROP_KEY);
-		KeyMappingHelper.registerKeyMapping(CHECK_KEY);
+		KeyMappingHelper.registerKeyMapping(SELECT_KEY);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			Freecam.tick(mc);
 			FreeLook.tick(mc);

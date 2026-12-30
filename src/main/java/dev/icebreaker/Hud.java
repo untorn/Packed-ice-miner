@@ -412,9 +412,9 @@ final class Hud {
 			float right = WIDTH - 14 - MEDIUM.width(amount, 13), part = (float) Math.clamp((left < 0 ? order.have() : left) / Math.max(1, order.wanted()), 0, 1);
 			MEDIUM.draw(g, fit(i + 1 + "  " + order.name(), 13, right - 62), 54, y, 13, -1);
 			MEDIUM.draw(g, amount, right, y, 13, -1);
-			MEDIUM.draw(g, order.price(), 54, y + 16, 11, 0xffb6b5c1);
-			int tint = order.have() >= order.wanted() ? 0xff6de4a8 : accent();
-			MEDIUM.draw(g, order.state(), WIDTH - 14 - MEDIUM.width(order.state(), 11), y + 16, 11, order.have() >= order.wanted() ? tint : 0xffb6b5c1);
+			MEDIUM.draw(g, order.price().isEmpty() ? "" : order.price() + " each", 54, y + 16, 11, 0xffb6b5c1);
+			int tint = order.done() ? 0xff6de4a8 : accent();
+			MEDIUM.draw(g, order.state(), WIDTH - 14 - MEDIUM.width(order.state(), 11), y + 16, 11, order.done() ? tint : 0xffb6b5c1);
 			shape(g, 54, y + 31, WIDTH - 68, 3, 1.5F, false, 0x25ffffff);
 			shape(g, 54, y + 31, (WIDTH - 68) * part, 3, 1.5F, false, tint);
 		}
