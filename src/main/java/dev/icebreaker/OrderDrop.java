@@ -10,10 +10,12 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -32,17 +34,21 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 
-/** Order Drop: opens your orders and drops what was delivered, page by page. Every step goes into logs/order-drop.log. */
+/** Order Drop: reads your orders and drops what was delivered, page by page. Every step goes into logs/order-drop.log. */
 public final class OrderDrop {
 	/** What the next tick waits for or does. */
-	private enum Step { OPEN, ORDERS, YOURS, ORDER, COLLECT, PAGE, NEXT, DROPPED }
+	private enum Step { OPEN, ORDERS, YOURS, ORDER, COLLECT, PAGE, DROPPED }
+
+	/** One of your orders as the menu lists it. */
+	record Order(int slot, ItemStack item, String name, String delivered, String requested, double have, double wanted, String price, String state) {
+	}
 
 	/** The first 45 slots hold orders or items, the buttons come after them. */
 	private static final int ITEMS = 45, YOURS_BUTTON = 51, COLLECT_BUTTON = 13, NEXT_BUTTON = 53;
-	/** Ticks without news from the server until a menu counts as complete, and until an empty one counts as empty. */
-	private static final int SETTLED = 3, EMPTY = 20;
+	/** Ticks without news from the server until an unfamiliar menu counts as complete, and until an empty page counts as empty. */
+	private static final int SETTLED = 3, EMPTY = 10;
 	private static final int OPEN_LIMIT = 200, LIMIT = 100, PAGE_LIMIT = 80, PAUSE = 40;
-	private static final int MAX_FLIPS = 2, MAX_TRIES = 3;
+	private static final int MAX_TRIES = 3;
 	private static final int GROUND = 8;
 	private static final long LOG_LIMIT = 4 << 20;
 	private static final Path LOG = FabricLoader.getInstance().getGameDir().resolve("logs/order-drop.log");
@@ -51,14 +57,25 @@ public final class OrderDrop {
 	private static final String SMALL = "\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274\u1d0f\u1d18\u01eb\u0280\u0455\ua731\u1d1b\u1d1c\u1d20\u1d21\u028f\u1d22",
 		PLAIN = "abcdefghijklmnopqrsstuvwyz";
 
-	private static boolean running, closing, advance, fell, waiting;
+	private static final String NUMBER = "([\\d,]+(?:\\.\\d+)?[kmbt]?)";
+	private static final Pattern DELIVERED = Pattern.compile(NUMBER + " ?/ ?" + NUMBER + " delivered.*"), PRICE = Pattern.compile("(\\$) ?" + NUMBER + " each.*"),
+		UNTIL = Pattern.compile("(.+?) until .*"), STACK = Pattern.compile(".* x([\\d,]+)"), MORE = Pattern.compile("and ([\\d,]+) more.*");
+
+	private static List<Order> orders = List.of();
+	private static long checked;
+	/** The account and server the orders belong to. */
+	private static String place = "";
+	/** Items that still wait in the chosen order, or -1 when unknown. */
+	private static int left = -1;
+
+	private static boolean running, checking, closing, advance, fell, waiting, cleared;
 	private static Step step;
 	private static ClientLevel level;
 	/** The open menu and the server's count of its updates. A click of ours changes the items on screen at once, but never this. */
-	private static long seen, clicked;
+	private static long seen, clicked, noted;
 	private static long started, sent;
 	private static int since, quiet, rest;
-	private static int order, listed, pages, flips, tries, unsure;
+	private static int order, listed, pages, fresh, tries, unsure;
 	private static int taken, onGround, dropped, items;
 	private static Set<Item> kinds = Set.of();
 	private static List<String> before = List.of();
@@ -71,22 +88,46 @@ public final class OrderDrop {
 		return running;
 	}
 
+	static List<Order> orders() {
+		return orders;
+	}
+
+	/** Items that still wait in this order of the list, or -1 when only the server knows. */
+	static int left(int index) {
+		return index == order - 1 ? left : -1;
+	}
+
+	static String age() {
+		long seconds = (Util.getMillis() - checked) / 1000;
+		return orders.isEmpty() ? "" : seconds < 5 ? "now" : seconds < 60 ? seconds + "s ago" : seconds < 3600 ? seconds / 60 + "m ago" : seconds / 3600 + "h ago";
+	}
+
 	static void toggle(Minecraft mc) {
 		if (running) {
 			stop(mc, "stopped", Hud.OFF);
-			return;
+		} else {
+			start(mc, false);
 		}
+	}
+
+	/** Reads your orders and closes the menu again. */
+	static void check(Minecraft mc) {
+		if (!running) start(mc, true);
+	}
+
+	private static void start(Minecraft mc, boolean check) {
 		if (mc.player == null) {
 			return;
 		}
 		Config config = Config.instance;
 		running = true;
-		advance = waiting = false;
+		checking = check;
+		advance = waiting = cleared = false;
 		level = mc.level;
 		started = Util.getMillis();
-		seen = -1;
-		quiet = rest = listed = pages = flips = tries = unsure = dropped = items = 0;
-		order = config.dropWhich == 1 ? 1 : config.dropOrder;
+		seen = noted = left = -1;
+		quiet = rest = listed = pages = fresh = tries = unsure = dropped = items = 0;
+		order = config.dropWhich == 1 && !check ? 1 : config.dropOrder;
 		step = Step.OPEN;
 		since = 0;
 		try {
@@ -96,15 +137,21 @@ public final class OrderDrop {
 		} catch (IOException e) {
 			LogUtils.getLogger().warn("Could not move {}", LOG, e);
 		}
-		log("START mod " + FabricLoader.getInstance().getModContainer("packed-ice-miner").orElseThrow().getMetadata().getVersion()
+		log((check ? "CHECK" : "START") + " mod " + FabricLoader.getInstance().getModContainer("packed-ice-miner").orElseThrow().getMetadata().getVersion()
 			+ " minecraft " + FabricLoader.getInstance().getRawGameVersion() + " orders=" + Config.ORDERS[config.dropWhich] + " order=" + config.dropOrder
 			+ " untilEmpty=" + config.dropUntilEmpty + " pages=" + config.dropPages + " delay=" + config.dropDelay);
-		Hud.notify("Order Drop: started", Hud.ON);
+		if (!check) Hud.notify("Order Drop: started", Hud.ON);
 	}
 
 	static void tick(Minecraft mc) {
 		if (PackedIceMiner.pressed(PackedIceMiner.DROP_KEY) && mc.gui.screen() == null) {
 			toggle(mc);
+		}
+		if (PackedIceMiner.pressed(PackedIceMiner.CHECK_KEY) && mc.gui.screen() == null) {
+			check(mc);
+		}
+		if (mc.player != null && !orders.isEmpty() && !place(mc).equals(place)) {
+			orders = List.of();
 		}
 		if (!running) {
 			return;
@@ -140,16 +187,17 @@ public final class OrderDrop {
 		List<ItemStack> slots = open ? top(menu) : List.of();
 		String title = open ? plain(mc.gui.screen().getTitle()) : "";
 		if (quiet == SETTLED) {
-			log(open ? "menu " + menu.containerId + " \"" + mc.gui.screen().getTitle().getString() + "\" (" + title + ") update " + menu.getStateId() + contents(slots) : "no menu is open");
+			note(mc, slots, title);
 		}
-		boolean ready = open && now != clicked && (quiet >= SETTLED || since > LIMIT / 2);
+		boolean answered = open && now != clicked, settled = answered && (quiet >= SETTLED || since > LIMIT / 2);
 		switch (step) {
 			case OPEN -> {
 				if (menu != mc.player.inventoryMenu) {
 					close(mc);
 				} else if (mc.gui.screen() != null) {
 					mc.gui.screen().onClose();
-				} else if (rest <= 0 && quiet >= SETTLED) {
+				}
+				if (rest <= 0) {
 					log("command /orders");
 					mc.player.connection.sendCommand("orders");
 					sent(-1);
@@ -158,12 +206,12 @@ public final class OrderDrop {
 			}
 			case ORDERS -> {
 				int button = find(slots, ITEMS, "your order");
-				if (button < 0 && title.contains("orders") && !title.contains("auction") && usable(slots, YOURS_BUTTON)) {
+				if (button < 0 && settled && title.contains("orders") && !title.contains("auction") && usable(slots, YOURS_BUTTON)) {
 					button = YOURS_BUTTON;
 				}
-				if (ready && yours(title, slots)) {
-					pick(mc, slots);
-				} else if (ready && button >= 0) {
+				if (answered && yours(title, slots)) {
+					pick(mc, slots, title, settled);
+				} else if (answered && button >= 0) {
 					click(mc, slots, title, button, Step.YOURS);
 				} else if (since > OPEN_LIMIT) {
 					retry(mc, "/orders did not open", PAUSE);
@@ -171,8 +219,8 @@ public final class OrderDrop {
 			}
 			case YOURS -> {
 				// Your own orders under a title we don't know. The same title is still everyone's orders: never click those.
-				if (ready && (yours(title, slots) || since > LIMIT / 2 && !title.equals(titleBefore))) {
-					pick(mc, slots);
+				if (answered && (yours(title, slots) || since > LIMIT / 2 && !title.equals(titleBefore))) {
+					pick(mc, slots, title, settled);
 				} else if (since > LIMIT) {
 					retry(mc, "your orders did not open", PAUSE);
 				}
@@ -182,39 +230,53 @@ public final class OrderDrop {
 				if (button < 0 && quiet >= EMPTY && usable(slots, COLLECT_BUTTON)) {
 					button = COLLECT_BUTTON;
 				}
-				if (ready && !yours(title, slots) && button >= 0) {
-					click(mc, slots, title, button, Step.COLLECT);
+				if (answered && !yours(title, slots) && button >= 0) {
+					int count = waiting(slots.get(button));
+					boolean emptied = count < 0 && left >= 0 && pages > 0;
+					left = emptied ? 0 : count;
+					log(left < 0 ? "the order doesn't say what is left" : left + " items left");
+					if (checking) {
+						note(mc, slots, title);
+						checkDone(mc);
+					} else if (emptied) {
+						orderDone(mc);
+					} else {
+						click(mc, slots, title, button, Step.COLLECT);
+					}
 				} else if (since > LIMIT) {
-					retry(mc, "the order did not open", PAUSE);
+					if (checking) checkDone(mc);
+					else if (pages > 0) orderDone(mc);
+					else retry(mc, "the order did not open", PAUSE);
 				}
 			}
 			case COLLECT -> {
-				if (ready && dropButton(slots) >= 0) {
+				if (answered && dropButton(slots) >= 0) {
+					fresh = 0;
+					cleared = false;
 					go(Step.PAGE);
+					page(mc, slots, title, open, answered);
 				} else if (since > LIMIT) {
-					if (Config.instance.dropWhich == 1) {
-						log("order " + order + " has no collect menu, skipping it");
+					if (Config.instance.dropWhich == 1 || pages > 0) {
+						log("order " + order + " has nothing to collect");
 						orderDone(mc);
 					} else {
 						retry(mc, "nothing to collect", PAUSE);
 					}
 				}
 			}
-			case PAGE -> page(mc, slots, title, open, ready);
-			case NEXT -> {
-				if (ready || since > PAGE_LIMIT) {
-					go(Step.PAGE);
-				}
-			}
+			case PAGE -> page(mc, slots, title, open, answered);
 			case DROPPED -> {
 				fell |= ground(mc) > onGround;
-				boolean changed = ready && (now >> 32 != clicked >> 32 || !goods(slots).equals(before));
-				if (changed || fell && (ready || !open)) {
+				cleared = answered && count(slots) == 0;
+				boolean changed = cleared || answered && now >> 32 != clicked >> 32 || settled && !goods(slots).equals(before);
+				if (changed || fell && (settled || !open)) {
 					dropped++;
 					items += taken;
-					unsure = tries = flips = 0;
-					log("dropped page " + pages + ": " + taken + " items, on the ground " + fell + ", menu changed " + changed + ", total " + items);
+					if (left > 0) left = Math.max(0, left - taken);
+					unsure = tries = 0;
+					log("dropped page " + pages + ": " + taken + " items, on the ground " + fell + ", menu changed " + changed + ", total " + items + ", left " + left);
 					pageDone(mc);
+					if (running && step == Step.PAGE) page(mc, slots, title, open, answered);
 				} else if (since > PAGE_LIMIT) {
 					log("no sign that page " + pages + " was dropped, menu open " + open + ", answered " + (now != clicked));
 					if (++unsure == MAX_TRIES) {
@@ -227,40 +289,38 @@ public final class OrderDrop {
 		}
 	}
 
-	private static void page(Minecraft mc, List<ItemStack> slots, String title, boolean open, boolean ready) {
-		if (!open && quiet >= SETTLED) {
-			retry(mc, "the server closed the menu", 0);
+	private static void page(Minecraft mc, List<ItemStack> slots, String title, boolean open, boolean answered) {
+		if (!open) {
+			if (quiet >= SETTLED) retry(mc, "the server closed the menu", 0);
 			return;
 		}
-		if (rest > 0) {
-			since = 0;
-			return;
-		}
-		if (!ready) {
+		if (!answered) {
 			if (since > PAGE_LIMIT) retry(mc, "the collect menu stopped answering", PAUSE);
 			return;
 		}
-		int count = 0;
-		Set<Item> found = new HashSet<>();
-		for (int i = 0; i < Math.min(ITEMS, slots.size()); i++) {
-			if (filler(slots.get(i))) continue;
-			count += slots.get(i).getCount();
-			found.add(slots.get(i).getItem());
-		}
-		int drop = dropButton(slots), next = nextButton(slots);
+		int count = count(slots), drop = dropButton(slots), next = nextButton(slots);
 		if (count > 0 && drop >= 0) {
+			if (rest > 0) {
+				since = 0;
+				return;
+			}
 			taken = count;
-			kinds = found;
+			kinds = slots.stream().limit(ITEMS).filter(stack -> !filler(stack)).map(ItemStack::getItem).collect(Collectors.toSet());
 			onGround = ground(mc);
 			fell = false;
 			pages++;
+			fresh++;
 			click(mc, slots, title, drop, Step.DROPPED);
 		} else if (count > 0) {
 			if (since > PAGE_LIMIT) retry(mc, "no Drop button in the menu", PAUSE);
+		} else if (cleared && next >= 0) {
+			cleared = false;
+			click(mc, slots, title, next, Step.PAGE);
 		} else if (quiet >= EMPTY || since > PAGE_LIMIT) {
-			if (next >= 0 && flips < MAX_FLIPS) {
-				flips++;
-				click(mc, slots, title, next, Step.NEXT);
+			if (fresh > 0) {
+				// Dropping can move later items to earlier pages, so only an order that opens empty is empty.
+				log("no more pages, opening the order again");
+				go(Step.OPEN);
 			} else {
 				log("order " + order + " is empty");
 				orderDone(mc);
@@ -268,38 +328,66 @@ public final class OrderDrop {
 		}
 	}
 
-	private static void pick(Minecraft mc, List<ItemStack> slots) {
-		List<Integer> orders = new ArrayList<>();
+	private static void pick(Minecraft mc, List<ItemStack> slots, String title, boolean settled) {
+		boolean full = slots.size() >= ITEMS && slots.stream().limit(ITEMS).noneMatch(ItemStack::isEmpty);
+		if (!full && !settled) {
+			return;
+		}
+		List<Order> found = new ArrayList<>();
 		for (int i = 0; i < Math.min(ITEMS, slots.size()); i++) {
-			if (!filler(slots.get(i)) && !plain(slots.get(i).getHoverName()).contains("new order")) orders.add(i);
+			Order next = order(i, slots.get(i));
+			if (next != null) found.add(next);
 		}
-		// An emptied order can leave the list, and the next one moves into its place. That one is not yours to drop unless you chose all.
-		if (!advance && orders.size() < listed) {
-			log("order " + order + " left the list");
-			if (Config.instance.dropWhich == 0) {
-				finish(mc);
-				return;
-			}
-			pages = flips = 0;
+		if (found.isEmpty() && !full && quiet < EMPTY && since <= LIMIT) {
+			return;
 		}
-		int target = advance && orders.size() >= listed ? order + 1 : order;
-		if (target > orders.size()) {
-			if (quiet < EMPTY && since <= LIMIT) {
-				return;
-			}
-			log(orders.size() + " orders, wanted number " + target);
-			if (Config.instance.dropWhich == 1) {
-				finish(mc);
+		orders = List.copyOf(found);
+		checked = Util.getMillis();
+		place = place(mc);
+		log(orders.size() + " orders after " + (checked - started) + " ms");
+		if (checking) {
+			if (order <= orders.size() && orders.get(order - 1).have > 0) {
+				click(mc, slots, title, orders.get(order - 1).slot, Step.ORDER);
 			} else {
-				stop(mc, "you have no order " + target, Hud.WARN);
+				note(mc, slots, title);
+				checkDone(mc);
 			}
 			return;
 		}
-		order = target;
+		boolean all = Config.instance.dropWhich == 1;
+		// An emptied order can leave the list, and the next one moves into its place. That one is not yours to drop unless you chose all.
+		if (!advance && orders.size() < listed) {
+			log("order " + order + " left the list");
+			left = -1;
+			if (!all) {
+				finish(mc);
+				return;
+			}
+			pages = 0;
+		}
+		if (advance && orders.size() >= listed) order++;
+		while (all && order <= orders.size() && orders.get(order - 1).have == 0) {
+			log("order " + order + " has nothing delivered, skipping it");
+			order++;
+		}
+		if (order > orders.size()) {
+			log("wanted order " + order);
+			if (all) finish(mc);
+			else stop(mc, "you have no order " + order, Hud.WARN);
+			return;
+		}
+		if (orders.get(order - 1).have == 0) {
+			stop(mc, "order " + order + " has nothing delivered", Hud.WARN);
+			return;
+		}
 		listed = orders.size();
 		advance = false;
 		log("order " + order + " of " + listed);
-		click(mc, slots, plain(mc.gui.screen().getTitle()), orders.get(order - 1), Step.ORDER);
+		click(mc, slots, title, orders.get(order - 1).slot, Step.ORDER);
+	}
+
+	private static void checkDone(Minecraft mc) {
+		stop(mc, orders.isEmpty() ? "you have no orders" : "you have " + orders.size() + (orders.size() == 1 ? " order" : " orders"), orders.isEmpty() ? Hud.OFF : Hud.ON);
 	}
 
 	private static void pageDone(Minecraft mc) {
@@ -317,13 +405,14 @@ public final class OrderDrop {
 			return;
 		}
 		advance = true;
-		pages = flips = tries = 0;
+		pages = tries = 0;
+		left = -1;
 		rest = (int) Math.round(Config.instance.dropDelay * 20);
 		go(Step.OPEN);
 	}
 
 	private static void finish(Minecraft mc) {
-		stop(mc, dropped == 0 ? "nothing to drop" : "dropped " + dropped + (dropped == 1 ? " page, " : " pages, ") + items + " items", dropped == 0 ? Hud.WARN : Hud.ON);
+		stop(mc, dropped == 0 ? "nothing to drop" : "dropped " + dropped + (dropped == 1 ? " page, " : " pages, ") + items + " items" + (left > 0 && Config.instance.dropWhich == 0 ? ", " + amount(left) + " left" : ""), dropped == 0 ? Hud.WARN : Hud.ON);
 	}
 
 	private static void retry(Minecraft mc, String problem, int pause) {
@@ -348,6 +437,7 @@ public final class OrderDrop {
 	}
 
 	private static void click(Minecraft mc, List<ItemStack> slots, String title, int slot, Step next) {
+		note(mc, slots, title);
 		log("click slot " + slot + ": " + describe(slots.get(slot)));
 		before = goods(slots);
 		titleBefore = title;
@@ -356,13 +446,22 @@ public final class OrderDrop {
 		go(next);
 	}
 
+	/** Writes what the open menu holds, once per update. */
+	private static void note(Minecraft mc, List<ItemStack> slots, String title) {
+		if (noted == seen) {
+			return;
+		}
+		noted = seen;
+		log(seen < 0 ? "no menu is open" : "menu " + (seen >> 32) + " \"" + mc.gui.screen().getTitle().getString() + "\" (" + title + ") update " + (int) seen + contents(slots));
+	}
+
 	private static void stop(Minecraft mc, String text, int type) {
 		end(text, type);
 		close(mc);
 	}
 
 	private static void end(String text, int type) {
-		log("END " + text + ", dropped " + dropped + " pages with " + items + " items in " + (Util.getMillis() - started) / 1000 + " s");
+		log("END " + text + ", dropped " + dropped + " pages with " + items + " items in " + (Util.getMillis() - started) + " ms");
 		running = false;
 		Hud.notify("Order Drop: " + text, type);
 	}
@@ -399,6 +498,57 @@ public final class OrderDrop {
 		}
 		Util.getPlatform().openPath(LOG);
 		return true;
+	}
+
+	private static String place(Minecraft mc) {
+		return mc.player.getUUID() + " " + (mc.getCurrentServer() == null ? "" : mc.getCurrentServer().ip);
+	}
+
+	/** Reads an order from its lines, or returns null for the panes that fill the rest of the list. */
+	private static Order order(int slot, ItemStack stack) {
+		String have = null, wanted = null, price = "", state = "";
+		for (String line : lore(stack)) {
+			Matcher delivered = DELIVERED.matcher(line), each = PRICE.matcher(line), until = UNTIL.matcher(line);
+			if (line.startsWith("click to deliver")) {
+				return null;
+			} else if (delivered.matches()) {
+				have = delivered.group(1).toUpperCase(Locale.ROOT);
+				wanted = delivered.group(2).toUpperCase(Locale.ROOT);
+			} else if (each.matches()) {
+				price = "$" + each.group(2).toUpperCase(Locale.ROOT) + " each";
+			} else if (line.contains("completed")) {
+				state = "Completed";
+			} else if (until.matches() && state.isEmpty()) {
+				state = "Ends in " + until.group(1);
+			}
+		}
+		return have == null ? null : new Order(slot, stack.copy(), letters(stack.getHoverName()), have, wanted, number(have), number(wanted), price, state);
+	}
+
+	/** Items that wait behind the Collect button: it lists a few stacks and then "and 3493 more". -1 when it lists none. */
+	private static int waiting(ItemStack button) {
+		int count = -1, stack = 0;
+		for (String line : lore(button)) {
+			Matcher listed = STACK.matcher(line), more = MORE.matcher(line);
+			if (listed.matches()) {
+				stack = Math.max(stack, (int) number(listed.group(1)));
+				count = Math.max(0, count) + (int) number(listed.group(1));
+			} else if (more.matches()) {
+				count = Math.max(0, count) + stack * (int) number(more.group(1));
+			}
+		}
+		return count;
+	}
+
+	private static double number(String text) {
+		int unit = "kmbt".indexOf(Character.toLowerCase(text.charAt(text.length() - 1)));
+		return Double.parseDouble((unit < 0 ? text : text.substring(0, text.length() - 1)).replace(",", "")) * Math.pow(1000, unit + 1);
+	}
+
+	/** Short like the server writes it: 195.1K. */
+	static String amount(int count) {
+		if (count < 1000) return Integer.toString(count);
+		return String.format(Locale.ROOT, "%.1f", count < 1000000 ? count / 1000.0 : count / 1000000.0).replace(".0", "") + (count < 1000000 ? "K" : "M");
 	}
 
 	private static List<ItemStack> top(AbstractContainerMenu menu) {
@@ -444,6 +594,10 @@ public final class OrderDrop {
 		return stack.isEmpty() || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("glass_pane") && plain(stack.getHoverName()).matches("[^a-z0-9]*");
 	}
 
+	private static int count(List<ItemStack> slots) {
+		return slots.stream().limit(ITEMS).filter(stack -> !filler(stack)).mapToInt(ItemStack::getCount).sum();
+	}
+
 	/** How many of the page's items lie around you. */
 	private static int ground(Minecraft mc) {
 		int count = 0;
@@ -453,13 +607,23 @@ public final class OrderDrop {
 		return count;
 	}
 
+	private static List<String> lore(ItemStack stack) {
+		ItemLore lore = stack.get(DataComponents.LORE);
+		return lore == null ? List.of() : lore.lines().stream().map(OrderDrop::plain).toList();
+	}
+
 	private static String plain(Component text) {
+		return letters(text).toLowerCase(Locale.ROOT);
+	}
+
+	/** The text without colors and in letters every font has. */
+	private static String letters(Component text) {
 		StringBuilder plain = new StringBuilder();
 		for (char c : text.getString().replaceAll("\u00a7.", "").toCharArray()) {
 			int small = SMALL.indexOf(c);
 			plain.append(small < 0 ? c : PLAIN.charAt(small));
 		}
-		return plain.toString().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
+		return plain.toString().replaceAll("\\s+", " ").strip();
 	}
 
 	private static List<String> goods(List<ItemStack> slots) {

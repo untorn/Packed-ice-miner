@@ -17,6 +17,7 @@ final class Hud {
 	private static final int SHOW_MS = 2600;
 	private static final int MAX_NOTIFICATIONS = 4;
 	private static final int WIDTH = 248;
+	private static final int ORDER_ROWS = 5;
 	private static long transitionStart;
 	private static float from, visibility;
 	private static boolean visible;
@@ -54,11 +55,11 @@ final class Hud {
 	}
 
 	enum Part {
-		MAIN, SURVEY, WALK, STATS, TOOL, DIAGNOSTICS, HISTORY;
+		MAIN, SURVEY, WALK, STATS, TOOL, DIAGNOSTICS, HISTORY, ORDERS;
 
 		int rows(Config c) {
 			return switch (this) {
-				case MAIN -> 0;
+				case MAIN, ORDERS -> 0;
 				case SURVEY -> c.hudSchematic ? 2 : 0;
 				case WALK -> c.hudWalk && c.autoWalk ? 1 : 0;
 				case STATS -> (c.hudRate ? 1 : 0) + (c.hudEta ? 1 : 0);
@@ -89,6 +90,7 @@ final class Hud {
 				case TOOL -> { c.hudToolX = x; c.hudToolY = y; }
 				case DIAGNOSTICS -> { c.hudDiagX = x; c.hudDiagY = y; }
 				case HISTORY -> { c.hudHistoryX = x; c.hudHistoryY = y; }
+				case ORDERS -> { c.dropHudX = x; c.dropHudY = y; }
 			}
 		}
 
@@ -108,6 +110,10 @@ final class Hud {
 
 	private static int detailHeight(Part part) {
 		Config c = Config.instance;
+		if (part == Part.ORDERS) {
+			int orders = OrderDrop.orders().size();
+			return orders == 0 ? 70 : 44 + 44 * Math.min(orders, ORDER_ROWS) + (orders > ORDER_ROWS ? 22 : 0);
+		}
 		if (c.hudSplit) return part == Part.MAIN ? 48 : 14 + part.rows(c) * 21;
 		int rows = Part.SURVEY.rows(c) + Part.WALK.rows(c) + Part.STATS.rows(c) + Part.TOOL.rows(c) + Part.DIAGNOSTICS.rows(c);
 		int history = Part.HISTORY.rows(c);
@@ -119,7 +125,7 @@ final class Hud {
 		return List.of(new Box(Part.MAIN, c.hudX, c.hudY), new Box(Part.SURVEY, c.hudSurveyX, c.hudSurveyY),
 			new Box(Part.WALK, c.hudWalkX, c.hudWalkY), new Box(Part.STATS, c.hudStatsX, c.hudStatsY),
 			new Box(Part.TOOL, c.hudToolX, c.hudToolY), new Box(Part.DIAGNOSTICS, c.hudDiagX, c.hudDiagY),
-			new Box(Part.HISTORY, c.hudHistoryX, c.hudHistoryY));
+			new Box(Part.HISTORY, c.hudHistoryX, c.hudHistoryY), new Box(Part.ORDERS, c.dropHudX, c.dropHudY));
 	}
 
 	static void resetPositions() {
@@ -134,6 +140,14 @@ final class Hud {
 		List<Box> result = new ArrayList<>();
 		int left = 8, bottom = h - 44;
 		for (Box box : positions()) {
+			if (box.part == Part.ORDERS) {
+				if (!c.dropHud || OrderDrop.orders().isEmpty() && !(Minecraft.getInstance().gui.screen() instanceof ClickGui)) continue;
+				if (box.x < 0) box.x = 8;
+				if (box.y < 0) box.y = 8;
+				box.clamp(w, h);
+				result.add(box);
+				continue;
+			}
 			if (box.part != Part.MAIN && (!c.hudSplit || box.part.rows(c) == 0)) continue;
 			if (bottom - box.height() < 4 && !result.isEmpty()) {
 				left += width() + 4;
@@ -161,12 +175,12 @@ final class Hud {
 			transitionStart = now;
 		}
 		visibility = Mth.lerp(transition((now - transitionStart) / 220F), from, enabled ? 1F : 0F);
-		if (Minecraft.getInstance().gui.screen() instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty()) {
+		if (Minecraft.getInstance().gui.screen() instanceof ClickGui || visibility == 0 && NOTIFICATIONS.isEmpty() && OrderDrop.orders().isEmpty()) {
 			return;
 		}
-		List<Box> boxes = visibility > 0 ? layout(g.guiWidth(), g.guiHeight()) : List.of();
+		List<Box> boxes = layout(g.guiWidth(), g.guiHeight()).stream().filter(box -> box.part == Part.ORDERS || visibility > 0).toList();
 		for (Box box : boxes) {
-			drawHud(g, box, visibility, enabled ? (now - transitionStart) / 1000F : 1);
+			drawHud(g, box, box.part == Part.ORDERS ? 1 : visibility, enabled ? (now - transitionStart) / 1000F : 1);
 		}
 		float unit = 1F / Minecraft.getInstance().getWindow().getGuiScale();
 		if (!ios()) {
@@ -303,6 +317,11 @@ final class Hud {
 		g.pose().translate(box.x + width() * (1 - pop) / 2, box.y + (1 - alpha) * 10 * scale());
 		g.pose().scale(scale() * pop);
 		panel(g, 0, 0, WIDTH, detailHeight(part), background() & (ios() ? 0xd9ffffff : 0xefffffff), ios() ? 0x30ffffff : 587202559, alpha);
+		if (part == Part.ORDERS) {
+			drawOrders(g);
+			g.pose().popMatrix();
+			return;
+		}
 		if (part == Part.MAIN) {
 			logo(g, 10, 8, 30, alpha);
 			BOLD.draw(g, c.mode == 2 || c.mode == 3 ? "Cleanup" : "Ice Miner", 47, 14, 16, fade(-1, alpha));
@@ -373,13 +392,46 @@ final class Hud {
 		g.pose().popMatrix();
 	}
 
+	private static void drawOrders(GuiGraphicsExtractor g) {
+		List<OrderDrop.Order> orders = OrderDrop.orders();
+		String age = OrderDrop.age();
+		BOLD.draw(g, "Your Orders", 14, 11, 15, -1);
+		MEDIUM.draw(g, age, WIDTH - 14 - MEDIUM.width(age, 11), 14, 11, 0xffb6b5c1);
+		shape(g, 14, 36, WIDTH - 28, 1, 0, false, 0x22ffffff);
+		if (orders.isEmpty()) MEDIUM.draw(g, "Not checked yet", 14, 46, 13, 0xffb6b5c1);
+		for (int i = 0; i < Math.min(orders.size(), ORDER_ROWS); i++) {
+			OrderDrop.Order order = orders.get(i);
+			int y = 44 + 44 * i, left = OrderDrop.left(i);
+			shape(g, 14, y + 2, 32, 32, ios() ? 9 : 6, false, 0x1cffffff);
+			g.pose().pushMatrix();
+			g.pose().translate(18, y + 6);
+			g.pose().scale(1.5F);
+			g.item(order.item(), 0, 0);
+			g.pose().popMatrix();
+			String amount = left < 0 ? order.delivered() + " / " + order.requested() : OrderDrop.amount(left) + " left";
+			float right = WIDTH - 14 - MEDIUM.width(amount, 13), part = (float) Math.clamp((left < 0 ? order.have() : left) / Math.max(1, order.wanted()), 0, 1);
+			MEDIUM.draw(g, fit(i + 1 + "  " + order.name(), 13, right - 62), 54, y, 13, -1);
+			MEDIUM.draw(g, amount, right, y, 13, -1);
+			MEDIUM.draw(g, order.price(), 54, y + 16, 11, 0xffb6b5c1);
+			int tint = order.have() >= order.wanted() ? 0xff6de4a8 : accent();
+			MEDIUM.draw(g, order.state(), WIDTH - 14 - MEDIUM.width(order.state(), 11), y + 16, 11, order.have() >= order.wanted() ? tint : 0xffb6b5c1);
+			shape(g, 54, y + 31, WIDTH - 68, 3, 1.5F, false, 0x25ffffff);
+			shape(g, 54, y + 31, (WIDTH - 68) * part, 3, 1.5F, false, tint);
+		}
+		if (orders.size() > ORDER_ROWS) MEDIUM.draw(g, "and " + (orders.size() - ORDER_ROWS) + " more", 14, 46 + 44 * ORDER_ROWS, 12, 0xffb6b5c1);
+	}
+
+	/** Shortens a text to a width. */
+	static String fit(String text, float size, float width) {
+		int end = text.length();
+		while (end > 0 && MEDIUM.width(text.substring(0, end), size) > width - (end < text.length() ? 12 : 0)) end--;
+		return end < text.length() ? text.substring(0, end) + "..." : text;
+	}
+
 	private static void detail(GuiGraphicsExtractor g, String label, String value, int line, int color, float alpha) {
 		float size = Math.min(13, 126 / Math.max(1, MEDIUM.width(value, 1)));
 		float w = MEDIUM.width(value, size);
-		float available = WIDTH - 28 - (w == 0 ? 0 : w + 10);
-		int end = label.length();
-		while (end > 0 && MEDIUM.width(label.substring(0, end), 13) > available - (end < label.length() ? 12 : 0)) end--;
-		if (end < label.length()) label = label.substring(0, end) + "...";
+		label = fit(label, 13, WIDTH - 28 - (w == 0 ? 0 : w + 10));
 		float y = line + 6 * (1 - alpha);
 		MEDIUM.draw(g, label, 14, y, 13, fade(value.isEmpty() ? color : 0xffb6b5c1, alpha));
 		MEDIUM.draw(g, value, WIDTH - 14 - w, y, size, fade(color, alpha));
