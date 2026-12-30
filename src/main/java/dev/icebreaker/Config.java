@@ -363,9 +363,12 @@ public class Config {
 	public boolean fastBottles = true;
 	public int dropWhich;
 	public int dropOrder = 1;
+	public boolean dropHud = true;
+	public int dropHudX = -1;
+	public int dropHudY = -1;
 	public boolean dropUntilEmpty;
 	public int dropPages = 1;
-	public double dropDelay = 0.5;
+	public double dropDelay = 0.1;
 	public boolean chinaHat;
 	public boolean hatTheme = true;
 	public int hatColor = 0xC8A9FF;
@@ -480,7 +483,7 @@ public class Config {
 		{"enabled=wings", "everyone=wingsEveryone", "size=wingSize", "fill=wingFill", "theme=wingTheme", "color=wingColor"},
 		{"enabled=itemPhysics"},
 		{"enabled=fastPlace", "delay=fastDelay", "blocks=fastBlocks", "bottles=fastBottles"},
-		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "key=@drop"},
+		{"orders=dropWhich", "order=dropOrder", "until_empty=dropUntilEmpty", "pages=dropPages", "delay=dropDelay", "show_orders=dropHud", "x=dropHudX", "y=dropHudY", "key=@drop", "check_key=@check_orders"},
 		{"theme=menuTheme", "sounds=menuSounds", "volume=menuVolume", "snow=menuSnow", "scale=menuScale", "blur=menuBlur", "opacity=menuOpacity",
 			"bend=menuBend", "theme_cards=menuCards", "gradient=menuGradient", "gradient_color=menuGradientColor",
 			"gradient_strength=menuGradientStrength", "gradient_speed=menuGradientSpeed", "background=menuBackground",
@@ -498,6 +501,7 @@ public class Config {
 			case "@menu" -> PackedIceMiner.GUI_KEY;
 			case "@toggle" -> PackedIceMiner.TOGGLE_KEY;
 			case "@drop" -> PackedIceMiner.DROP_KEY;
+			case "@check_orders" -> PackedIceMiner.CHECK_KEY;
 			case "@farm" -> PackedIceMiner.FARM_KEY;
 			case "@spectate" -> PackedIceMiner.SPECTATE_KEY;
 			case "@freecam" -> PackedIceMiner.FREECAM_KEY;
@@ -728,8 +732,8 @@ public class Config {
 		fastDelay = Mth.clamp(fastDelay, 1, 4);
 		dropWhich = Mth.clamp(dropWhich, 0, 1);
 		dropOrder = Mth.clamp(dropOrder, 1, 45);
-		dropPages = Mth.clamp(dropPages, 1, 100);
-		dropDelay = range(dropDelay, 0.25, 5, 0.5);
+		dropPages = Mth.clamp(dropPages, 1, 1000);
+		dropDelay = range(dropDelay, 0, 5, 0.1);
 		crosshairStyle = Mth.clamp(crosshairStyle, 0, 2);
 		ambienceTime = Mth.clamp(ambienceTime, 0, 4);
 		ambienceWeather = Mth.clamp(ambienceWeather, 0, 3);

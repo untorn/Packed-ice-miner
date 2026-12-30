@@ -69,7 +69,7 @@ public class ClickGui extends Screen {
 		"Shows in third person, FreeLook and Freecam. Hidden while you wear an elytra.",
 		"Dropped items lie flat on the ground and tumble while they fall.",
 		"Hold right click. 1 tick places 20 a second, 4 is the normal speed. Some servers don't allow it.",
-		"Opens /orders and clicks Collect and Drop for you. Esc stops it. The log shows every step."
+		"Check Orders reads your orders and shows them on screen. Order Drop empties them, Esc stops it."
 	};
 	private static final int[] COLORS = {0xC8A9FF, 0xFFB993, 0xFF7272, 0xFF9975, 0xA7DCFF, 0xF9DB64, 0x6DE4A8, 0x72CCFF, 0xFF91DA, 0xFFF8F0};
 
@@ -240,7 +240,7 @@ public class ClickGui extends Screen {
 			new Keybind("Open Menu", PackedIceMiner.GUI_KEY), new Keybind("Ice Miner", PackedIceMiner.TOGGLE_KEY),
 			new Keybind("Freecam", PackedIceMiner.FREECAM_KEY), new Keybind("FreeLook", PackedIceMiner.FREELOOK_KEY),
 			new Keybind("Spectate", PackedIceMiner.SPECTATE_KEY),
-			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY), new Keybind("Order Drop", PackedIceMiner.DROP_KEY),
+			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY), new Keybind("Order Drop", PackedIceMiner.DROP_KEY), new Keybind("Check Orders", PackedIceMiner.CHECK_KEY),
 			new Keybind("Zoom", PackedIceMiner.ZOOM_KEY), new Keybind("Corner A", PackedIceMiner.FIRST_KEY),
 			new Keybind("Corner B", PackedIceMiner.SECOND_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY),
 			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY), new Keybind("Copy Outline Corners", PackedIceMiner.CORNERS_KEY)));
@@ -725,14 +725,24 @@ public class ClickGui extends Screen {
 		} else if (page == DROPS) {
 			rows.add(new Toggle("Order Drop", OrderDrop::running, () -> OrderDrop.toggle(minecraft)));
 			rows.add(new Choice("Orders", Config.ORDERS, () -> config.dropWhich, value -> config.dropWhich = value));
-			rows.add(new Slider("Order Number", 1, 45, 1, config.dropOrder, value -> config.dropOrder = (int) value));
+			rows.add(new Slider("Order Number", 1, 45, 1, config.dropOrder, value -> config.dropOrder = (int) value) {
+				@Override
+				String text() {
+					int index = config.dropOrder - 1;
+					return index < OrderDrop.orders().size() ? Hud.fit(super.text() + "  " + OrderDrop.orders().get(index).name(), 12.5F, 118) : super.text();
+				}
+			});
 			rows.add(new Toggle("Until Empty", () -> config.dropUntilEmpty, () -> config.dropUntilEmpty = !config.dropUntilEmpty));
-			rows.add(new Slider("Pages", 1, 100, 1, config.dropPages, value -> config.dropPages = (int) value));
-			rows.add(new Slider("Delay (seconds)", 0.25, 5, 0.25, config.dropDelay, value -> config.dropDelay = value));
+			rows.add(new Slider("Pages", 1, 1000, 1, config.dropPages, value -> config.dropPages = (int) value));
+			rows.add(new Slider("Delay (seconds)", 0, 5, 0.05, config.dropDelay, value -> config.dropDelay = value));
+			rows.add(new Action("Check Orders", () -> "Check", () -> OrderDrop.check(minecraft)));
+			rows.add(new Toggle("Show Orders", () -> config.dropHud, () -> config.dropHud = !config.dropHud));
+			rows.add(new Action("Move Orders", () -> "Edit", this::moveHud));
 			rows.add(new Action("Log", () -> "Open", () -> {
 				if (!OrderDrop.openLog()) showNote("No log yet, run Order Drop first");
 			}));
 			rows.add(new Keybind("Order Drop Key", PackedIceMiner.DROP_KEY));
+			rows.add(new Keybind("Check Orders Key", PackedIceMiner.CHECK_KEY));
 		} else if (page == 16) {
 			rows.add(new Toggle("Spectate", Spectate::enabled, () -> Spectate.setEnabled(minecraft, !Spectate.enabled())));
 			rows.add(new TextField("Player", () -> config.spectateName, value -> config.spectateName = value));
@@ -896,7 +906,7 @@ public class ClickGui extends Screen {
 		float r = h > 480 ? windowRadius() : Math.min(cardRadius(), h / 2);
 		shadow(g, x, y, w, h, r, 10, fade(0x26000000));
 		surface(g, x, y, w, h, r, color);
-		if (Holiday.active() && w < 800 && color >>> 24 == 255) Holiday.card(g, x, y, w, h, opacity);
+		if (Holiday.active() && w < 800 && color >>> 24 == 255) Holiday.card(g, x, y, w, h, r, opacity);
 		shape(g, x, y, w, h, r, true, fade(edge));
 	}
 
@@ -1127,8 +1137,9 @@ public class ClickGui extends Screen {
 		if (page >= 0) drawPopover(g);
 		opacity = alpha;
 		if (Holiday.active()) {
-			Holiday.decorations(g, page >= 0 && ease("pop:in", 1, 11) > 0.9F ? paneX + 240 : 800, alpha);
+			// The snow lies on top of the outline.
 			if (page >= 0) Holiday.border(g, paneX, 240, alpha * ease("pop:in", 1, 11));
+			Holiday.decorations(g, page >= 0 && ease("pop:in", 1, 11) > 0.9F ? paneX + 240 : 800, alpha);
 		}
 		if (picker != null) drawPicker(g);
 		else if (options) drawOptions(g);
@@ -1535,7 +1546,7 @@ public class ClickGui extends Screen {
 
 	private void drawSlider(GuiGraphics g, Slider s, float x, float y, float width) {
 		text(g, s.label, x, y + 2, 12.5F, -1645840);
-		String value = s.step == 1 ? Integer.toString((int)s.amount()) : Double.toString(s.amount());
+		String value = s.text();
 		if (slider == s) words.put("text:"+page+s.label, new String[] {value, null});
 		swap(g, MEDIUM, "text:"+page+s.label, value, x + width, y + 2, 12.5F, -6514514, 1);
 		float ratio = ease("fill:"+page + s.label, (float)s.value, 22);
@@ -1974,6 +1985,10 @@ public class ClickGui extends Screen {
 		private double amount() {
 			double raw = min > 0 && max / min >= 100 ? min * Math.pow(max / min, value) : min + value * (max - min);
 			return Math.round((min + Math.round((raw - min) / step) * step) * 100) / 100.0;
+		}
+
+		String text() {
+			return step == 1 ? Integer.toString((int) amount()) : Double.toString(amount());
 		}
 
 		private void nudge(int direction) {

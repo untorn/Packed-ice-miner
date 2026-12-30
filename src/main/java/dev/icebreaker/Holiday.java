@@ -137,8 +137,7 @@ final class Holiday {
 		b.part(x, y, w, h, 0, 0, W, H, IceUi.windowRadius(), 0, topLeft, topRight, bottomRight, bottomLeft);
 	}
 
-	static void card(GuiGraphics g, float x, float y, float w, float h, float a) {
-		float R = Math.min(IceUi.cardRadius(), h / 2);
+	static void card(GuiGraphics g, float x, float y, float w, float h, float R, float a) {
 		int[] p = palette();
 		int top = fade(mix(mix(p[0], p[1], Mth.clamp(y / H, 0, 1)), -1, 0.07F), 0.72F * a);
 		int bottom = fade(mix(mix(p[0], p[1], Mth.clamp((y + h) / H, 0, 1)), 0xff000000, 0.1F), 0.75F * a);
@@ -147,16 +146,16 @@ final class Holiday {
 		Batch b = new Batch(g);
 		b.rect(x + R, y, w - 2 * R, 1, fade(-1, 0.12F * a), 0);
 		if (h > 120) {
-			frostSmall(b, x, y, 1, x, y, w, h, a);
-			frostSmall(b, x + w, y, -1, x, y, w, h, a);
+			frostSmall(b, x, y, 1, x, y, w, h, R, a);
+			frostSmall(b, x + w, y, -1, x, y, w, h, R, a);
 		}
 		b.rect(x, y, w, h, fade(-1, 0.04F * a), R);
 		b.draw(g);
 	}
 
-	private static void frostSmall(Batch b, float cx, float cy, int dx, float x, float y, float w, float h, float a) {
+	private static void frostSmall(Batch b, float cx, float cy, int dx, float x, float y, float w, float h, float R, float a) {
 		int strong = fade(-1510145, 0.24F * a), none = strong & 0xffffff;
-		b.part(dx > 0 ? cx : cx - 30, cy, 30, 30, x, y, w, h, IceUi.cardRadius(), 0, dx > 0 ? strong : none, dx > 0 ? none : strong, none, none);
+		b.part(dx > 0 ? cx : cx - 30, cy, 30, 30, x, y, w, h, R, 0, dx > 0 ? strong : none, dx > 0 ? none : strong, none, none);
 		for (int i = 0; i < 4; i++) dot(b, cx + dx * (3 + i * 4.5F), cy + 2 + i % 2 * 2.5F, (0.9F + i % 3 * 0.4F) / 2, fade(-1, 0.55F * a));
 		snowflake(b, cx + dx * 9, cy + 9, 3.2F, 0, 0.35F * a);
 	}

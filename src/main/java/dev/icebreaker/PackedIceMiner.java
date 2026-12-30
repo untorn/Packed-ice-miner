@@ -54,6 +54,8 @@ public class PackedIceMiner implements ClientModInitializer {
 
 	static final KeyMapping DROP_KEY = new KeyMapping(
 		"key.packed-ice-miner.drop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	static final KeyMapping CHECK_KEY = new KeyMapping(
+		"key.packed-ice-miner.check_orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
@@ -82,6 +84,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		KeyBindingHelper.registerKeyBinding(SPECTATE_KEY);
 		KeyBindingHelper.registerKeyBinding(FARM_KEY);
 		KeyBindingHelper.registerKeyBinding(DROP_KEY);
+		KeyBindingHelper.registerKeyBinding(CHECK_KEY);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			Freecam.tick(mc);
 			FreeLook.tick(mc);
