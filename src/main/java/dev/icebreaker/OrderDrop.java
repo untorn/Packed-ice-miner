@@ -23,6 +23,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -53,6 +54,7 @@ public final class OrderDrop {
 	private static final int OPEN_LIMIT = 200, LIMIT = 100, PAGE_LIMIT = 80, PAUSE = 40;
 	private static final int MAX_TRIES = 3;
 	private static final int GROUND = 8;
+	private static final int BACK_TIME = 1000, BACK_LIMIT = 5;
 	private static final long LOG_LIMIT = 4 << 20;
 	private static final Path LOG = FabricLoader.getInstance().getGameDir().resolve("logs/order-drop.log");
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
@@ -76,10 +78,10 @@ public final class OrderDrop {
 	private static ClientLevel level;
 	/** The open menu and the server's count of its updates. A click of ours changes the items on screen at once, but never this. */
 	private static long seen, clicked, noted;
-	private static long started, sent;
+	private static long started, sent, closed;
 	private static int since, quiet, rest;
 	private static int order, listed, pages, fresh, tries, unsure;
-	private static int taken, onGround, dropped, items;
+	private static int taken, onGround, dropped, items, reopened;
 	private static Set<Item> kinds = Set.of();
 	private static List<String> before = List.of();
 	private static String titleBefore = "", bar = "";
@@ -477,6 +479,8 @@ public final class OrderDrop {
 		if (mc.player == null || mc.player.containerMenu == mc.player.inventoryMenu) {
 			return;
 		}
+		closed = Util.getMillis();
+		reopened = 0;
 		closing = true;
 		mc.player.closeContainer();
 		closing = false;
@@ -487,6 +491,22 @@ public final class OrderDrop {
 		if (running && !closing) {
 			end("you closed the menu", Hud.OFF);
 		}
+	}
+
+	public static boolean choosing() {
+		return Minecraft.getInstance().screen instanceof OrderScreen;
+	}
+
+	/** Closing a page makes some servers open the one before it. Once we are done, those are closed again before they show. */
+	public static boolean reopened(Minecraft mc, int id, Component title) {
+		if (running || !choosing() && Util.getMillis() - closed > BACK_TIME || reopened >= BACK_LIMIT || !plain(title).contains("order")) {
+			return false;
+		}
+		reopened++;
+		closed = Util.getMillis();
+		log("the server opened menu " + id + " \"" + title.getString() + "\" by itself, closed it");
+		mc.player.connection.send(new ServerboundContainerClosePacket(id));
+		return true;
 	}
 
 	/** Servers explain in chat or above the hotbar why a menu doesn't open. The second repeats all the time. */
