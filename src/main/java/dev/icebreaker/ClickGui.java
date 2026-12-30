@@ -243,9 +243,7 @@ public class ClickGui extends Screen {
 			new Keybind("Freecam", PackedIceMiner.FREECAM_KEY), new Keybind("FreeLook", PackedIceMiner.FREELOOK_KEY),
 			new Keybind("Spectate", PackedIceMiner.SPECTATE_KEY),
 			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY), new Keybind("Order Drop", PackedIceMiner.DROP_KEY), new Keybind("Select Order", PackedIceMiner.SELECT_KEY),
-			new Keybind("Zoom", PackedIceMiner.ZOOM_KEY), new Keybind("Corner A", PackedIceMiner.FIRST_KEY),
-			new Keybind("Corner B", PackedIceMiner.SECOND_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY),
-			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY), new Keybind("Copy Outline Corners", PackedIceMiner.CORNERS_KEY)));
+			new Keybind("Zoom", PackedIceMiner.ZOOM_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY)));
 		List<Setting> profiles = new ArrayList<>();
 		profiles.add(new Action("Profile", Profiles::label, () -> {
 			Profiles.cycle();
@@ -282,6 +280,9 @@ public class ClickGui extends Screen {
 			new Toggle("Holiday Effects", () -> config.menuSnow, () -> config.menuSnow = !config.menuSnow),
 			new Toggle("Home Screen", () -> config.homeScreen, () -> config.homeScreen = !config.homeScreen),
 			new Toggle("Restyle Menus", () -> config.menuRestyle, () -> config.menuRestyle = !config.menuRestyle)));
+		general.add(List.of(
+			new Keybind("Corner A", PackedIceMiner.FIRST_KEY), new Keybind("Corner B", PackedIceMiner.SECOND_KEY),
+			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY), new Keybind("Copy Outline Corners", PackedIceMiner.CORNERS_KEY)));
 		theme = theme();
 	}
 
@@ -1379,7 +1380,8 @@ public class ClickGui extends Screen {
 	private void drawSettings(GuiGraphicsExtractor g) {
 		String[] titles = {"Menu", "Keybinds", "Profiles"};
 		String[] notes = {Updater.status(), "Click a key, then press the new one. Escape clears it.", "Profiles keep every setting. Rename uses the name on your clipboard."};
-		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 70, 396, titles[i], general.get(i), notes[i]);
+		for (int i = 0; i < 3; i++) drawColumn(g, 86 + 234 * i, 70, i == 2 ? 200 : 396, titles[i], general.get(i), notes[i]);
+		drawColumn(g, 554, 280, 186, "Corners & Coords", general.get(6), "");
 		text(g, "Scroll over a slider for fine adjustments.", 86, 478, 11.5F, muted);
 	}
 
