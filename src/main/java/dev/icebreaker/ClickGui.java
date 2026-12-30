@@ -161,10 +161,7 @@ public class ClickGui extends Screen {
 	private static int category, moduleRow, page = -1;
 	private int theme, faint = -9276551;
 	int accent, background, muted = MUTED;
-	private boolean closing, movingHud, dragging, searching, selectAll;
-	private List<Hud.Box> hudBoxes;
-	private Hud.Box selectedBox;
-	private double grabX, grabY;
+	private boolean closing, searching, selectAll;
 	private Slider slider, hovered;
 	private String query = "";
 	private KeyMapping listening;
@@ -500,12 +497,13 @@ public class ClickGui extends Screen {
 			}));
 			rows.add(new Slider("Scale", 0.7, 1.5, 0.05, config.hudScale, value -> config.hudScale = value));
 			rows.add(new Action("Move HUD", () -> "Edit", this::moveHud));
-			rows.add(new Action("Reset Position", () -> "Auto", Hud::resetPositions));
+			rows.add(new Action("Reset Layout", () -> "Auto", Hud::resetLayout));
 			rows.add(new Toggle("Tool Durability", () -> config.hudDurability, () -> config.hudDurability = !config.hudDurability));
 			rows.add(new Toggle("Split Panels", () -> config.hudSplit, () -> config.hudSplit = !config.hudSplit));
 			rows.add(new Toggle("Diagnostics", () -> config.hudDiagnostics, () -> config.hudDiagnostics = !config.hudDiagnostics));
 			rows.add(new Toggle("Cleanup ETA", () -> config.hudEta, () -> config.hudEta = !config.hudEta));
 			rows.add(new Toggle("Walk Status", () -> config.hudWalk, () -> config.hudWalk = !config.hudWalk));
+			rows.add(new Toggle("Edit in Chat", () -> config.hudEditor, () -> config.hudEditor = !config.hudEditor));
 		} else if (page == 7) {
 			rows.add(new Toggle("Block Outline", () -> config.blockOutline, () -> config.blockOutline = !config.blockOutline));
 			rows.add(new Choice("Style", Config.OUTLINES, () -> config.outlineStyle, value -> config.outlineStyle = value));
@@ -796,8 +794,7 @@ public class ClickGui extends Screen {
 	}
 
 	private void moveHud() {
-		movingHud = true;
-		hudBoxes = Hud.layout(width, height);
+		minecraft.gui.setScreen(new HudEditor(this));
 	}
 
 	private void choose(Choice choice, int index) {
@@ -1043,7 +1040,7 @@ public class ClickGui extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		if (!movingHud && minecraft.level != null) {
+		if (minecraft.level != null) {
 			g.nextStratum();
 			if (config.menuBackground == 1) g.blurBeforeThisStratum();
 		}
@@ -1056,10 +1053,6 @@ public class ClickGui extends Screen {
 		frame = now;
 		regions.clear();
 		hovered = null;
-		if (movingHud) {
-			Hud.preview(g, hudBoxes);
-			return;
-		}
 		float phase = Math.min(1, (now - transitionStarted) / 2.2E8F);
 		alpha = Mth.lerp(transition(phase), transitionFrom, closing ? 0F : 1F);
 		if (closing && phase == 1) {
@@ -1740,19 +1733,6 @@ public class ClickGui extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (closing || unit == 0) return true;
-		if (movingHud) {
-			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-				for (Hud.Box box : hudBoxes.reversed()) {
-					if (!box.contains(event.x(), event.y())) continue;
-					selectedBox = box;
-					dragging = true;
-					grabX = event.x() - box.x;
-					grabY = event.y() - box.y;
-					break;
-				}
-			}
-			return true;
-		}
 		if (listening != null) {
 			if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) bind(InputConstants.Type.MOUSE.getOrCreate(event.button()));
 			listening = null;
@@ -1775,11 +1755,7 @@ public class ClickGui extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (movingHud && dragging) {
-			selectedBox.x = (int)(event.x() - grabX);
-			selectedBox.y = (int)(event.y() - grabY);
-			selectedBox.clamp(width, height);
-		} else if (picker != null && pickDrag != 0) {
+		if (picker != null && pickDrag != 0) {
 			mx = (float)(event.x() - ox) / unit;
 			my = (float)(event.y() - oy) / unit;
 			updateColor();
@@ -1792,7 +1768,6 @@ public class ClickGui extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		dragging = false;
 		pickDrag = 0;
 		slider = null;
 		return true;
@@ -1834,7 +1809,7 @@ public class ClickGui extends Screen {
 			if (event.isAllowedChatCharacter()) type(typing.value.get() + event.codepointAsString());
 			return true;
 		}
-		if (listening == null && !movingHud && (editor != null || searching) && event.isAllowedChatCharacter()) {
+		if (listening == null && (editor != null || searching) && event.isAllowedChatCharacter()) {
 			sound("type_click", 1);
 			search((selectAll ? "" : editor != null ? editor.query : query) + event.codepointAsString());
 			return true;
@@ -1845,15 +1820,6 @@ public class ClickGui extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		boolean enter = event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER;
-		if (movingHud) {
-			if (enter || event.isEscape()) {
-				if (enter) {
-					hudBoxes.forEach(Hud.Box::save);
-				}
-				movingHud = dragging = false;
-			}
-			return true;
-		}
 		if (listening != null) {
 			bind(event.isEscape() ? listening == PackedIceMiner.GUI_KEY ? listening.getDefaultKey() : InputConstants.UNKNOWN : InputConstants.getKey(event));
 			listening = null;

@@ -108,6 +108,7 @@ public class IceMinerTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (Boolean.getBoolean("orders")) { dev.icebreaker.OrderChecks.run(context); return; }
+		if (Boolean.getBoolean("hud")) { dev.icebreaker.HudChecks.run(context); return; }
 		if (Boolean.getBoolean("live_update")) {
 			context.runOnClient(mc -> {
 				dev.icebreaker.UpdateChecks.live();
@@ -276,18 +277,9 @@ public class IceMinerTest implements FabricClientGameTest {
 			clickSetting(context, "Move HUD", 0.5);
 			context.waitTicks(4);
 			context.takeScreenshot("hud-editor");
-			context.runOnClient(mc -> {
-				MouseButtonInfo button = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
-				MouseButtonEvent start = new MouseButtonEvent(24, mc.gui.screen().height - 60, button);
-				MouseButtonEvent end = new MouseButtonEvent(60, mc.gui.screen().height - 90, button);
-				mc.gui.screen().mouseClicked(start, false);
-				mc.gui.screen().mouseDragged(end, 36, -30);
-				mc.gui.screen().mouseReleased(end);
-			});
-			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(3);
-			check(Config.instance.hudX > 8 && Config.instance.hudY >= 0, "HUD drag");
-			clickSetting(context, "Reset Position", 0.5);
+			clickSetting(context, "Reset Layout", 0.5);
 			clickMenu(context, 32, 307, 0);
 			context.waitTicks(5);
 			context.takeScreenshot("themes");
@@ -406,7 +398,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			case "Aim Speed" -> 204;
 			case "Toggle Key" -> 293;
 			case "Move HUD" -> 293;
-			case "Menu Key", "Reset Position" -> 323;
+			case "Menu Key", "Reset Layout" -> 323;
 			case "Freecam Key" -> 253;
 			case "FreeLook Key" -> 243;
 			case "Whitelist" -> 133;

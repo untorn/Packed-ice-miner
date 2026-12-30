@@ -41,6 +41,10 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 
 There are also 12 menu themes and profiles that save every setting. You can copy one module's settings, or all of them, to the clipboard and paste them back in to share a setup.
 
+### HUD
+
+Open the chat to arrange the HUD right where it is: drag a panel to move it, scroll over it or pull its corner to resize it, and right-click to reset it. Panels line up with the screen and with each other, and they keep their side when the window changes size. **HUD Layout** in the settings also shows the panels that only appear while mining. To leave the HUD alone while you chat, turn off **Edit in Chat** in the HUD module.
+
 ### Silent Aim and Move Fix
 
 **Silent Aim** mines without turning your camera. It lets go while you move, unless **Move Fix** is on too: then it keeps mining as you walk, sprint or jump, and you still go where you look. Both are off by default.
@@ -110,7 +114,7 @@ Some servers don't allow automatic mining or walking. Check the rules before you
 Parts of this mod come from other projects:
 
 - **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Name Tags, ESP, Fast Place, Privacy, and some of the sounds, icons and holiday art.
-- **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module.
+- **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module, and arranging the HUD works like its editor.
 - **Krispy Client** by Krispy: Order Drop is modeled on its Order Dropper.
 - **[Inter](https://rsms.me/inter/)** by Rasmus Andersson: the menu font, under the SIL Open Font License.
 
