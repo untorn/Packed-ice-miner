@@ -108,6 +108,7 @@ public class IceMinerTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (Boolean.getBoolean("orders")) { dev.icebreaker.OrderChecks.run(context); return; }
 		if (Boolean.getBoolean("live_update")) {
 			context.runOnClient(mc -> {
 				dev.icebreaker.UpdateChecks.live();
