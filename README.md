@@ -32,7 +32,7 @@ A client-side Fabric mod for Minecraft 1.21.11 and 26.1 to 26.4. It mines leftov
 
 | Tab | Modules |
 |---|---|
-| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD, Build Outline, Fast Place |
+| Ice Miner | Ice Miner, Block Rules, Auto Walk, Render, HUD, Build Outline, Fast Place, Order Drop |
 | Movement | Freecam, FreeLook, Spectate |
 | Render | Name Tags, ESP, Storage ESP, Farm Mode, No Render, Privacy |
 | Visuals | Block Outline, Jump Circle, Trails, Particles, Hand View, Crosshair, Ambience, China Hat, Target Effect, Flight Paths, Kill Effect, Fireflies, Wings, Item Physics, iOS Look |
@@ -52,6 +52,12 @@ There are also 12 menu themes and profiles that save every setting. You can copy
 ### Build Outline
 
 Shows where a build of any size will fit. Type its size, such as `83 26 81` (X Y Z), and hold a wooden pickaxe or any item you choose. **Right Click** puts the outline against the block you look at; **Follow Aim** makes it follow your aim until you click. Scrolling moves it one block at a time. Two opposite corners show their coordinates, which you can copy. One button makes it the mining area, and another moves your Litematica schematic there. Only you see the outline.
+
+### Order Drop
+
+For servers with `/orders`: it opens your orders, clicks Collect and drops the delivered items page by page, then turns itself off. Choose one order by its number or all of them, and a number of pages or **Until Empty**. It waits for the server's answer after every click, so lag doesn't make it click the wrong thing. Closing the menu with **Esc**, taking damage or changing worlds stops it.
+
+Every menu, click and answer is written to `logs/order-drop.log`. Add that file to a bug report if something goes wrong. It also holds the chat lines that came in during the run, so look through it before you share it.
 
 ### Auto Update
 
@@ -103,9 +109,10 @@ Parts of this mod come from other projects:
 
 - **Goobaa Client** by goobaa: the menu design and effects, the visual modules, Name Tags, ESP, Fast Place, Privacy, and some of the sounds, icons and holiday art.
 - **CorzClient** by Corz: Farm Mode builds on its No Farm Lag module.
+- **Krispy Client** by Krispy: Order Drop is modeled on its Order Dropper.
 - **[Inter](https://rsms.me/inter/)** by Rasmus Andersson: the menu font, under the SIL Open Font License.
 
-Goobaa Client and CorzClient are marked All Rights Reserved. Those parts belong to their authors.
+Goobaa Client, CorzClient and Krispy Client are marked All Rights Reserved. Those parts belong to their authors.
 
 ## License
 
