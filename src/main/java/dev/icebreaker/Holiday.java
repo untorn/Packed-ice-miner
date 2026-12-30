@@ -227,32 +227,20 @@ final class Holiday {
 			b.outline(x, 0, w, h, fade(borderColor(), 0.55F * a), IceUi.windowRadius());
 			return;
 		}
-		int R = IceUi.windowRadius();
-		float left = x + 4, right = x + w - 4, bottom = h - 4, gap = 1.9F;
-		int bottomDots = (int) ((right - left - 2 * R) / gap), sideDots = (int) ((bottom - 4 - 2 * R) / gap), cornerDots = IceUi.ios() ? 21 : 11;
-		int total = bottomDots + 2 * sideDots + 2 * cornerDots;
+		// One line from under the snow on the left, around the bottom, to under the snow on the right.
+		float r = IceUi.windowRadius() - 4, bottom = h - 4, half = w / 2 - 4 - r, arc = r * Mth.HALF_PI, side = bottom - 2 - 2 * r;
+		float length = 2 * (half + side + 2 * arc), candy = length / Math.round(length / 44);
 		for (int pass = 0; pass < 2; pass++) {
-			for (int i = 0; i < total; i += pass == 0 ? 1 : 23) {
-				float wave = sin(i * 1.3F) * 1.3F, px, py;
-				if (i < bottomDots) {
-					px = left + R + i * gap;
-					py = bottom - wave;
-				} else if (i < bottomDots + 2 * sideDots) {
-					int k = i - bottomDots;
-					px = k < sideDots ? right - wave : left + wave;
-					py = 4 + R + k % sideDots * gap;
-				} else {
-					int k = i - bottomDots - 2 * sideDots;
-					double angle = Math.PI / 2 * (1 + (k < cornerDots ? 1 : -1) * (k % cornerDots / (cornerDots - 1.0)));
-					px = (k < cornerDots ? left + R : right - R) + cos(angle) * R;
-					py = bottom - R + sin(angle) * R;
-				}
+			for (float at = pass == 0 ? 0 : candy / 2; at < length; at += pass == 0 ? 1.9F : candy) {
+				float away = Math.abs(at - length / 2), flat = Math.min(away, half), rise = Mth.clamp(away - half - arc, 0, side);
+				float turn = (away - flat - rise) / r, reach = r + sin(at * 0.68F) * 1.3F;
+				float px = x + w / 2 + Math.signum(at - length / 2) * (flat + sin(turn) * reach), py = bottom - r - rise + cos(turn) * reach;
 				if (pass == 0) {
 					dot(b, px + 0.4F, py + 0.6F, 1.25F, fade(-7706032, 0.5F * a));
 					dot(b, px, py, 1.25F, fade(-264724, 0.95F * a));
 				} else {
 					dot(b, px, py + 0.8F, 2.3F, fade(-12968434, 0.4F * a));
-					dot(b, px, py, 2.3F, fade(DROPS[i / 23 % 3], a));
+					dot(b, px, py, 2.3F, fade(DROPS[(int) (at / candy) % 3], a));
 					b.rect(px - 1.27F, py - 1.38F, 1.38F, 1.04F, fade(-1, 0.6F * a), 0.5F);
 				}
 			}
