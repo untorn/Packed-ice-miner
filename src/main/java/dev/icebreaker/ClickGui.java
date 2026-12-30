@@ -69,7 +69,7 @@ public class ClickGui extends Screen {
 		"Shows in third person, FreeLook and Freecam. Hidden while you wear an elytra.",
 		"Dropped items lie flat on the ground and tumble while they fall.",
 		"Hold right click. 1 tick places 20 a second, 4 is the normal speed. Some servers don't allow it.",
-		"Check Orders reads your orders and shows them on screen. Order Drop empties them, Esc stops it."
+		"Select Order reads your orders and lets you pick one. Order Drop empties it, Esc stops it."
 	};
 	private static final int[] COLORS = {0xC8A9FF, 0xFFB993, 0xFF7272, 0xFF9975, 0xA7DCFF, 0xF9DB64, 0x6DE4A8, 0x72CCFF, 0xFF91DA, 0xFFF8F0};
 
@@ -151,15 +151,17 @@ public class ClickGui extends Screen {
 	private ColorButton picker;
 	private final float[] hsb = new float[3];
 	private final List<List<Setting>> modules = new ArrayList<>();
-	private Config config = Config.instance;
+	Config config = Config.instance;
 	private final List<List<Setting>> general = new ArrayList<>();
 	private long lastTickSound;
 	private long frame, transitionStarted, entranceStarted, resetUntil, pasteUntil, noteUntil;
 	private String note = "";
-	private float unit, ox, oy, mx, my, dt, alpha, opacity, transitionFrom, paneX, dragTrack, popHeight;
+	private float unit, ox, oy, mx, my, dt, opacity, transitionFrom, dragTrack, popHeight;
+	float alpha, paneX;
 	/** Where the menu was closed; it opens there again. */
 	private static int category, moduleRow, page = -1;
-	private int theme, accent, background, muted = MUTED, faint = -9276551;
+	private int theme, faint = -9276551;
+	int accent, background, muted = MUTED;
 	private boolean closing, movingHud, dragging, searching, selectAll;
 	private List<Hud.Box> hudBoxes;
 	private Hud.Box selectedBox;
@@ -168,7 +170,7 @@ public class ClickGui extends Screen {
 	private String query = "";
 	private KeyMapping listening;
 	private TextField typing;
-	private BlockEditor editor;
+	BlockEditor editor;
 	/** Current text and the one it replaced, per place on screen. */
 	private final Map<String, String[]> words = new HashMap<>();
 	private float clipTop = -1000, clipBottom = 1000, gradientAngle;
@@ -180,7 +182,7 @@ public class ClickGui extends Screen {
 	private long wipeStarted;
 	private Hud.Notification previousNotice = Hud.latest();
 
-	private void sound(String name, float pitch) {
+	void sound(String name, float pitch) {
 		if (config.menuSounds) {
 			SoundEvent event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("packed-ice-miner", "menu." + name));
 			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, (float)config.menuVolume * 0.65F));
@@ -240,7 +242,7 @@ public class ClickGui extends Screen {
 			new Keybind("Open Menu", PackedIceMiner.GUI_KEY), new Keybind("Ice Miner", PackedIceMiner.TOGGLE_KEY),
 			new Keybind("Freecam", PackedIceMiner.FREECAM_KEY), new Keybind("FreeLook", PackedIceMiner.FREELOOK_KEY),
 			new Keybind("Spectate", PackedIceMiner.SPECTATE_KEY),
-			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY), new Keybind("Order Drop", PackedIceMiner.DROP_KEY), new Keybind("Check Orders", PackedIceMiner.CHECK_KEY),
+			new Keybind("Farm Mode", PackedIceMiner.FARM_KEY), new Keybind("Order Drop", PackedIceMiner.DROP_KEY), new Keybind("Select Order", PackedIceMiner.SELECT_KEY),
 			new Keybind("Zoom", PackedIceMiner.ZOOM_KEY), new Keybind("Corner A", PackedIceMiner.FIRST_KEY),
 			new Keybind("Corner B", PackedIceMiner.SECOND_KEY), new Keybind("Next Profile", PackedIceMiner.PROFILE_KEY),
 			new Keybind("Copy Block Coords", PackedIceMiner.COORDS_KEY), new Keybind("Copy Outline Corners", PackedIceMiner.CORNERS_KEY)));
@@ -732,17 +734,13 @@ public class ClickGui extends Screen {
 					return index < OrderDrop.orders().size() ? Hud.fit(super.text() + "  " + OrderDrop.orders().get(index).name(), 12.5F, 118) : super.text();
 				}
 			});
+			rows.add(new Action("Select Order", () -> "Select", () -> OrderDrop.select(minecraft)));
 			rows.add(new Toggle("Until Empty", () -> config.dropUntilEmpty, () -> config.dropUntilEmpty = !config.dropUntilEmpty));
 			rows.add(new Slider("Pages", 1, 1000, 1, config.dropPages, value -> config.dropPages = (int) value));
 			rows.add(new Slider("Delay (seconds)", 0, 5, 0.05, config.dropDelay, value -> config.dropDelay = value));
-			rows.add(new Action("Check Orders", () -> "Check", () -> OrderDrop.check(minecraft)));
 			rows.add(new Toggle("Show Orders", () -> config.dropHud, () -> config.dropHud = !config.dropHud));
-			rows.add(new Action("Move Orders", () -> "Edit", this::moveHud));
-			rows.add(new Action("Log", () -> "Open", () -> {
-				if (!OrderDrop.openLog()) showNote("No log yet, run Order Drop first");
-			}));
 			rows.add(new Keybind("Order Drop Key", PackedIceMiner.DROP_KEY));
-			rows.add(new Keybind("Check Orders Key", PackedIceMiner.CHECK_KEY));
+			rows.add(new Keybind("Select Order Key", PackedIceMiner.SELECT_KEY));
 		} else if (page == 16) {
 			rows.add(new Toggle("Spectate", Spectate::enabled, () -> Spectate.setEnabled(minecraft, !Spectate.enabled())));
 			rows.add(new TextField("Player", () -> config.spectateName, value -> config.spectateName = value));
@@ -868,7 +866,7 @@ public class ClickGui extends Screen {
 		entranceStarted = System.nanoTime();
 	}
 
-	private float ease(String key, float target, float speed) {
+	float ease(String key, float target, float speed) {
 		float v = eases.getOrDefault(key, target);
 		v += (target - v) * (1 - (float) Math.exp(-dt * speed));
 		if (Math.abs(target - v) < 0.0008F) v = target;
@@ -893,17 +891,17 @@ public class ClickGui extends Screen {
 		return v;
 	}
 
-	private int fade(int color) {
+	int fade(int color) {
 		return IceUi.fade(color, opacity);
 	}
 
-	private void rect(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
+	void rect(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
 		shape(g, x, y, w, h, r, false, fade(color));
 	}
 
 	/** Frosted panel in the theme color; colors with their own alpha keep it as their tint. */
-	private void panel(GuiGraphics g, float x, float y, float w, float h, int color, int edge) {
-		float r = h > 480 ? windowRadius() : Math.min(cardRadius(), h / 2);
+	void panel(GuiGraphics g, float x, float y, float w, float h, int color, int edge) {
+		float r = h > 360 ? windowRadius() : Math.min(cardRadius(), h / 2);
 		shadow(g, x, y, w, h, r, 10, fade(0x26000000));
 		surface(g, x, y, w, h, r, color);
 		if (Holiday.active() && w < 800 && color >>> 24 == 255) Holiday.card(g, x, y, w, h, r, opacity);
@@ -978,15 +976,15 @@ public class ClickGui extends Screen {
 		face.draw(g, value, x - face.width(value, size) * align, y + (1 - in) * 6, size, fade(color, opacity * in));
 	}
 
-	private void text(GuiGraphics g, String value, float x, float y, float size, int color) {
+	void text(GuiGraphics g, String value, float x, float y, float size, int color) {
 		MEDIUM.draw(g, value, x, y, size, fade(color));
 	}
 
-	private boolean over(float x, float y, float w, float h) {
+	boolean over(float x, float y, float w, float h) {
 		return !closing && my >= clipTop && my < clipBottom && mx >= x && mx < x + w && my >= y && my < y + h;
 	}
 
-	private void click(float x, float y, float w, float h, Runnable action) {
+	void click(float x, float y, float w, float h, Runnable action) {
 		click(x, y, w, h, 0, action);
 	}
 
@@ -1029,6 +1027,20 @@ public class ClickGui extends Screen {
 		if (Holiday.active() && on > 0.05F) Holiday.hat(g, x + 5 + 10 * on, y + 3, on, opacity);
 	}
 
+	/** Size of the window with everything beside it. */
+	float wide() {
+		return 800 + 246 * ease("layout:side", page >= 0 ? 1 : 0, 10);
+	}
+
+	float tall() {
+		return 504;
+	}
+
+	/** Runs once the menu has faded out. */
+	void closed() {
+		super.onClose();
+	}
+
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
 		if (!movingHud && minecraft.level != null) {
@@ -1051,18 +1063,17 @@ public class ClickGui extends Screen {
 		float phase = Math.min(1, (now - transitionStarted) / 2.2E8F);
 		alpha = Mth.lerp(transition(phase), transitionFrom, closing ? 0F : 1F);
 		if (closing && phase == 1) {
-			super.onClose();
+			closed();
 			return;
 		}
 		opacity = alpha;
-		float side = ease("layout:side", page >= 0 ? 1 : 0, 10);
 		float size = ease("size", (float)config.menuScale, 10);
-		float w = 800 + 246 * side;
+		float w = wide(), h = tall();
 		float guiScale = minecraft.getWindow().getGuiScale();
 		float inset = 32 / guiScale;
-		unit = Math.max(0.05F, Math.min(size / guiScale, Math.min((width - inset) / w, (height - inset) / 504F))) * (closing || !ios() ? 0.94F + 0.06F * alpha : 0.86F + 0.14F * spring("open", 1));
+		unit = Math.max(0.05F, Math.min(size / guiScale, Math.min((width - inset) / w, (height - inset) / h))) * (closing || !ios() ? 0.94F + 0.06F * alpha : 0.86F + 0.14F * spring("open", 1));
 		ox = (width - w * unit) / 2;
-		oy = (height - 504 * unit) / 2;
+		oy = (height - h * unit) / 2;
 		mx = (mouseX - ox) / unit;
 		my = (mouseY - oy) / unit;
 		gradientAngle = (gradientAngle + dt * (float) (config.menuGradientSpeed * Math.PI / 4)) % Mth.TWO_PI;
@@ -1102,7 +1113,7 @@ public class ClickGui extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private void drawMenu(GuiGraphics g, long now) {
+	void colors() {
 		accent = accent();
 		background = background();
 		rail = rail();
@@ -1110,6 +1121,10 @@ public class ClickGui extends Screen {
 		muted = Holiday.active() ? 0xffc9c5cf : ios() ? 0xacebebf5 : MUTED;
 		faint = Holiday.active() ? 0xffaaa6b2 : ios() ? 0x8cebebf5 : -9276551;
 		opacity = alpha;
+	}
+
+	void drawMenu(GuiGraphics g, long now) {
+		colors();
 		panel(g, 0, 0, 800, 504, background, 587202559);
 		if (Holiday.active()) Holiday.wash(g, alpha);
 		drawRail(g);
@@ -1138,7 +1153,7 @@ public class ClickGui extends Screen {
 		opacity = alpha;
 		if (Holiday.active()) {
 			// The snow lies on top of the outline.
-			if (page >= 0) Holiday.border(g, paneX, 240, alpha * ease("pop:in", 1, 11));
+			if (page >= 0) Holiday.border(g, paneX, 240, 504, alpha * ease("pop:in", 1, 11));
 			Holiday.decorations(g, page >= 0 && ease("pop:in", 1, 11) > 0.9F ? paneX + 240 : 800, alpha);
 		}
 		if (picker != null) drawPicker(g);
@@ -1451,7 +1466,7 @@ public class ClickGui extends Screen {
 	}
 
 	/** Text that slides back and forth when it is wider than its space. */
-	private void marquee(GuiGraphics g, String value, float x, float y, float w, float size, int color) {
+	void marquee(GuiGraphics g, String value, float x, float y, float w, float size, int color) {
 		float extra = MEDIUM.width(value, size) - w;
 		if (extra <= 0) {
 			text(g, value, x, y, size, color);
@@ -1895,7 +1910,7 @@ public class ClickGui extends Screen {
 		return false;
 	}
 
-	private class BlockEditor {
+	class BlockEditor {
 		private final String name;
 		private final List<String> selected;
 		private final Map<String, String> names = new HashMap<>();

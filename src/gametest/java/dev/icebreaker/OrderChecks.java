@@ -1,5 +1,6 @@
 package dev.icebreaker;
 
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -211,6 +212,28 @@ public final class OrderChecks {
 		});
 	}
 
+	private static Field field(String name) throws ReflectiveOperationException {
+		Field field = ClickGui.class.getDeclaredField(name);
+		field.setAccessible(true);
+		return field;
+	}
+
+	/** Moves the mouse onto a slot of the order window. */
+	private static void point(ClientGameTestContext context, int column, int row) throws ReflectiveOperationException {
+		double[] at = context.computeOnClient(mc -> {
+			float unit = field("unit").getFloat(mc.screen);
+			int scale = mc.getWindow().getGuiScale();
+			return new double[] {(field("ox").getFloat(mc.screen) + (48 + 54 * column) * unit) * scale, (field("oy").getFloat(mc.screen) + (83 + 54 * row) * unit) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+	}
+
+	private static void picker(ClientGameTestContext context) {
+		int ticks = context.waitFor(mc -> !OrderDrop.running(), 600);
+		System.out.println("[OrderChecks] order window after " + ticks + " ticks");
+		context.runOnClient(mc -> check(mc.screen instanceof OrderScreen && mc.player.containerMenu == mc.player.inventoryMenu, "the server's menu is closed and the order window open"));
+	}
+
 	private static List<Long> left() {
 		return ORDERS.stream().map(list -> list.stream().filter(stack -> !stack.isEmpty()).count()).toList();
 	}
@@ -226,6 +249,14 @@ public final class OrderChecks {
 	}
 
 	public static void run(ClientGameTestContext context) {
+		try {
+			checks(context);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	private static void checks(ClientGameTestContext context) throws ReflectiveOperationException {
 		Config.instance = new Config();
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("orders").executes(command -> {
 			ServerPlayer player = command.getSource().getPlayerOrException();
@@ -303,20 +334,51 @@ public final class OrderChecks {
 			check(end(context).equals("Order Drop: order 1 has nothing delivered") && drops == 0, "an order without deliveries is not opened");
 
 			orders(context, server, 1, 0, 180, 3499, 5, 12, 45, 200);
+			context.getInput().resizeWindow(1280, 720);
 			context.runOnClient(mc -> {
+				Config.instance.dropWhich = 1;
 				Config.instance.dropOrder = 3;
-				OrderDrop.check(mc);
+				Config.instance.menuTheme = 10;
+				field("page").setInt(null, field("DROPS").getInt(null));
+				mc.setScreen(new ClickGui());
 			});
-			check(end(context).equals("Order Drop: you have 7 orders") && drops == 0, "checking drops nothing");
+			context.waitTicks(20);
+			context.runOnClient(OrderDrop::select);
+			picker(context);
+			check(drops == 0 && wrong == 0, "selecting drops nothing");
 			context.runOnClient(mc -> {
 				OrderDrop.Order first = OrderDrop.orders().get(0), third = OrderDrop.orders().get(2);
-				check(first.name().equals("Glass Pane") && first.delivered().equals("0") && first.requested().equals("12K") && first.wanted() == 12000 && first.price().equals("$1.5K each") && first.state().equals("Ends in 6d 3h"), "an open order is read");
+				check(first.name().equals("Glass Pane") && first.delivered().equals("0") && first.requested().equals("12K") && first.wanted() == 12000 && first.price().equals("$1.5K") && first.each() == 1500 && first.state().equals("Ends in 6d 3h"), "an open order is read");
 				check(third.name().equals("Bone Block") && third.have() == 223936 && third.state().equals("Completed"), "a finished order is read");
 				check(OrderDrop.left(2) == 223936 && OrderDrop.left(1) == -1, "the chosen order knows what is left");
 			});
-			context.getInput().resizeWindow(1280, 720);
+			point(context, 8, 4);
+			context.waitTicks(40);
+			context.takeScreenshot("orders-select");
+			point(context, 0, 0);
+			context.waitTicks(20);
+			context.takeScreenshot("orders-hover");
+			point(context, 1, 0);
+			context.waitTicks(2);
+			context.getInput().pressMouse(0);
+			context.waitTicks(30);
+			context.runOnClient(mc -> check(mc.screen.getClass() == ClickGui.class && Config.instance.dropOrder == 2 && Config.instance.dropWhich == 0, "a click selects the order and goes back to its settings"));
+			context.takeScreenshot("orders-back");
+			context.runOnClient(mc -> mc.setScreen(null));
 			context.waitTicks(70);
 			context.takeScreenshot("orders-hud");
+			context.runOnClient(OrderDrop::select);
+			picker(context);
+			context.waitTicks(20);
+			context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+			context.waitTicks(20);
+			context.runOnClient(mc -> check(mc.screen == null && Config.instance.dropOrder == 2, "Esc goes back to the game and keeps the order"));
+			orders(context, server, 1);
+			context.runOnClient(OrderDrop::select);
+			picker(context);
+			context.waitTicks(20);
+			context.takeScreenshot("orders-none");
+			context.runOnClient(mc -> mc.setScreen(null));
 
 			ignores = true;
 			start(context, server, 0, 1, true, 1, 2, 50);
@@ -345,22 +407,10 @@ public final class OrderChecks {
 					String log = Files.readString(FabricLoader.getInstance().getGameDir().resolve("logs/order-drop.log"));
 					for (String part : List.of("START mod ", "command /orders", "click slot 51", "the server answered after ", "dropped page 2: 2880 items", "PROBLEM", "END ", "CHECK "))
 						check(log.contains(part), "the log has \"" + part + "\"");
-					var page = ClickGui.class.getDeclaredField("page");
-					page.setAccessible(true);
-					var module = ClickGui.class.getDeclaredField("DROPS");
-					module.setAccessible(true);
-					page.setInt(null, module.getInt(null));
-				} catch (java.io.IOException | ReflectiveOperationException e) {
+				} catch (java.io.IOException e) {
 					throw new AssertionError(e);
 				}
-				Config.instance.dropWhich = 0;
-				Config.instance.dropOrder = 3;
-				Config.instance.menuTheme = 10;
-				mc.setScreen(new ClickGui());
 			});
-			context.waitTicks(40);
-			context.takeScreenshot("orders-menu");
-			context.runOnClient(mc -> mc.setScreen(null));
 		}
 	}
 }

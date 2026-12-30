@@ -177,7 +177,7 @@ final class Holiday {
 			dot(b, f[0] * W + sin(t * f[4] + f[3] * 20) * 6, (t * f[1] * 0.7F + f[3]) % 1 * H, (0.9F + f[2] * 0.5F) / 2, fade(-1, 0.32F * a));
 		}
 		lights(b, t, a);
-		border(b, 0, W, a);
+		border(b, 0, W, H, a);
 		ledge(b, ledge, t, a);
 		b.draw(g);
 		MenuDraw.image(g, "canes", W - 50.7F, -36.8F, 46, 46, fade(-1, a));
@@ -203,9 +203,15 @@ final class Holiday {
 		MenuDraw.image(g, "canes", ledge - 22, H - 44, 56, 56, fade(-1, a));
 	}
 
-	static void border(GuiGraphics g, float x, float w, float a) {
+	static void border(GuiGraphics g, float x, float w, float h, float a) {
 		Batch b = new Batch(g);
-		border(b, x, w, a);
+		border(b, x, w, h, a);
+		b.draw(g);
+	}
+
+	static void ledge(GuiGraphics g, float w, float a) {
+		Batch b = new Batch(g);
+		ledge(b, w, time(), a);
 		b.draw(g);
 	}
 
@@ -216,13 +222,13 @@ final class Holiday {
 	}
 
 	/** Gingerbread gets piped icing with candy, the others a line that changes color. */
-	private static void border(Batch b, float x, float w, float a) {
+	private static void border(Batch b, float x, float w, float h, float a) {
 		if (!gingerbread()) {
-			b.outline(x, 0, w, H, fade(borderColor(), 0.55F * a), IceUi.windowRadius());
+			b.outline(x, 0, w, h, fade(borderColor(), 0.55F * a), IceUi.windowRadius());
 			return;
 		}
 		int R = IceUi.windowRadius();
-		float left = x + 4, right = x + w - 4, bottom = H - 4, gap = 1.9F;
+		float left = x + 4, right = x + w - 4, bottom = h - 4, gap = 1.9F;
 		int bottomDots = (int) ((right - left - 2 * R) / gap), sideDots = (int) ((bottom - 4 - 2 * R) / gap), cornerDots = IceUi.ios() ? 21 : 11;
 		int total = bottomDots + 2 * sideDots + 2 * cornerDots;
 		for (int pass = 0; pass < 2; pass++) {

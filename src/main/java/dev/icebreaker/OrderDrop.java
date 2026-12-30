@@ -40,7 +40,10 @@ public final class OrderDrop {
 	private enum Step { OPEN, ORDERS, YOURS, ORDER, COLLECT, PAGE, DROPPED }
 
 	/** One of your orders as the menu lists it. */
-	record Order(int slot, ItemStack item, String name, String delivered, String requested, double have, double wanted, String price, String state) {
+	record Order(int slot, ItemStack item, String name, String delivered, String requested, double have, double wanted, String price, double each, String time, boolean done) {
+		String state() {
+			return done ? "Completed" : time.isEmpty() ? "" : "Ends in " + time;
+		}
 	}
 
 	/** The first 45 slots hold orders or items, the buttons come after them. */
@@ -68,7 +71,7 @@ public final class OrderDrop {
 	/** Items that still wait in the chosen order, or -1 when unknown. */
 	private static int left = -1;
 
-	private static boolean running, checking, closing, advance, fell, waiting, cleared;
+	private static boolean running, checking, fromMenu, closing, advance, fell, waiting, cleared;
 	private static Step step;
 	private static ClientLevel level;
 	/** The open menu and the server's count of its updates. A click of ours changes the items on screen at once, but never this. */
@@ -110,8 +113,8 @@ public final class OrderDrop {
 		}
 	}
 
-	/** Reads your orders and closes the menu again. */
-	static void check(Minecraft mc) {
+	/** Reads your orders, closes the server's menu and lets you choose one. */
+	static void select(Minecraft mc) {
 		if (!running) start(mc, true);
 	}
 
@@ -122,6 +125,7 @@ public final class OrderDrop {
 		Config config = Config.instance;
 		running = true;
 		checking = check;
+		fromMenu = mc.screen instanceof ClickGui;
 		advance = waiting = cleared = false;
 		level = mc.level;
 		started = Util.getMillis();
@@ -147,8 +151,8 @@ public final class OrderDrop {
 		if (PackedIceMiner.pressed(PackedIceMiner.DROP_KEY) && mc.screen == null) {
 			toggle(mc);
 		}
-		if (PackedIceMiner.pressed(PackedIceMiner.CHECK_KEY) && mc.screen == null) {
-			check(mc);
+		if (PackedIceMiner.pressed(PackedIceMiner.SELECT_KEY) && mc.screen == null) {
+			select(mc);
 		}
 		if (mc.player != null && !orders.isEmpty() && !place(mc).equals(place)) {
 			orders = List.of();
@@ -387,7 +391,10 @@ public final class OrderDrop {
 	}
 
 	private static void checkDone(Minecraft mc) {
-		stop(mc, orders.isEmpty() ? "you have no orders" : "you have " + orders.size() + (orders.size() == 1 ? " order" : " orders"), orders.isEmpty() ? Hud.OFF : Hud.ON);
+		log("END checked in " + (Util.getMillis() - started) + " ms");
+		running = false;
+		close(mc);
+		mc.setScreen(new OrderScreen(fromMenu));
 	}
 
 	private static void pageDone(Minecraft mc) {
@@ -491,22 +498,15 @@ public final class OrderDrop {
 		if (overlay) bar = text;
 	}
 
-	/** Opens the log, or returns false when there is none yet. */
-	static boolean openLog() {
-		if (!Files.exists(LOG)) {
-			return false;
-		}
-		Util.getPlatform().openPath(LOG);
-		return true;
-	}
-
 	private static String place(Minecraft mc) {
 		return mc.player.getUUID() + " " + (mc.getCurrentServer() == null ? "" : mc.getCurrentServer().ip);
 	}
 
 	/** Reads an order from its lines, or returns null for the panes that fill the rest of the list. */
 	private static Order order(int slot, ItemStack stack) {
-		String have = null, wanted = null, price = "", state = "";
+		String have = null, wanted = null, price = "", time = "";
+		double cost = 0;
+		boolean done = false;
 		for (String line : lore(stack)) {
 			Matcher delivered = DELIVERED.matcher(line), each = PRICE.matcher(line), until = UNTIL.matcher(line);
 			if (line.startsWith("click to deliver")) {
@@ -515,14 +515,15 @@ public final class OrderDrop {
 				have = delivered.group(1).toUpperCase(Locale.ROOT);
 				wanted = delivered.group(2).toUpperCase(Locale.ROOT);
 			} else if (each.matches()) {
-				price = "$" + each.group(2).toUpperCase(Locale.ROOT) + " each";
+				price = "$" + each.group(2).toUpperCase(Locale.ROOT);
+				cost = number(each.group(2));
 			} else if (line.contains("completed")) {
-				state = "Completed";
-			} else if (until.matches() && state.isEmpty()) {
-				state = "Ends in " + until.group(1);
+				done = true;
+			} else if (until.matches()) {
+				time = until.group(1);
 			}
 		}
-		return have == null ? null : new Order(slot, stack.copy(), letters(stack.getHoverName()), have, wanted, number(have), number(wanted), price, state);
+		return have == null ? null : new Order(slot, stack.copy(), letters(stack.getHoverName()), have, wanted, number(have), number(wanted), price, cost, time, done || number(have) >= number(wanted));
 	}
 
 	/** Items that wait behind the Collect button: it lists a few stacks and then "and 3493 more". -1 when it lists none. */
@@ -546,9 +547,10 @@ public final class OrderDrop {
 	}
 
 	/** Short like the server writes it: 195.1K. */
-	static String amount(int count) {
-		if (count < 1000) return Integer.toString(count);
-		return String.format(Locale.ROOT, "%.1f", count < 1000000 ? count / 1000.0 : count / 1000000.0).replace(".0", "") + (count < 1000000 ? "K" : "M");
+	static String amount(double count) {
+		int unit = 0;
+		for (; count >= 1000 && unit < 4; unit++) count /= 1000;
+		return String.format(Locale.ROOT, "%.1f", count).replace(".0", "") + " KMBT".substring(unit, unit + 1).strip();
 	}
 
 	private static List<ItemStack> top(AbstractContainerMenu menu) {
