@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -65,6 +66,7 @@ public final class IceMiner {
 	private static final LinkedHashMap<Block, Integer> HISTORY = new LinkedHashMap<>();
 	private static final Map<BlockPos, Block> UNCONFIRMED = new HashMap<>();
 	private static LocalPlayer owner;
+	private static int lastHurt;
 	private static BlockPos target;
 	private static Vec3 aimPoint;
 	private static Aim aim = new Aim(0, 0, 0, 0);
@@ -89,10 +91,24 @@ public final class IceMiner {
 		return requiresList() && config.whitelist.isEmpty();
 	}
 
-	private static void stopForEmptyWhitelist() {
+	private static void stop(String reason) {
 		enabled = false;
 		AutoWalk.stop();
-		Hud.notify("Miner off: add a block to Allow in Block Rules", Hud.WARN);
+		Hud.notify("Miner off: " + reason, Hud.WARN);
+	}
+
+	private static void stopForEmptyWhitelist() {
+		stop("add a block to Allow in Block Rules");
+	}
+
+	/** Why it is not safe to keep mining, or null. */
+	private static String danger(LocalPlayer player) {
+		Config config = Config.instance;
+		DamageSource source = player.hurtTime > lastHurt ? player.getLastDamageSource() : null;
+		// Falls and fire have no attacker; your own pearls and explosions name you.
+		if (config.stopAttacked && source != null && source.getEntity() != null && source.getEntity() != player) return "you were attacked";
+		if (config.stopLowHealth && player.getHealth() <= config.stopHearts * 2) return "low health";
+		return config.stopFull && player.getInventory().getFreeSlot() < 0 ? "inventory full" : null;
 	}
 
 	public static void setEnabled(Minecraft mc, boolean value) {
@@ -208,6 +224,11 @@ public final class IceMiner {
 		if (enabled && mc.screen == null && emptyWhitelist()) {
 			stopForEmptyWhitelist();
 		}
+		String danger = enabled ? danger(player) : null;
+		if (danger != null) {
+			stop(danger);
+		}
+		lastHurt = player.hurtTime;
 		if (isWorking(mc)) {
 			activeTicks++;
 		}

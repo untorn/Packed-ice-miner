@@ -69,6 +69,8 @@ public class Config {
 	public boolean autoMend;
 	public int hungerThreshold = 14;
 	public int mendAt = 100;
+	public boolean stopAttacked = true, stopLowHealth = true, stopFull;
+	public double stopHearts = 4;
 	public boolean smoothPath = true;
 	public int sectionSize = 8;
 	public int routeRetries = 3;
@@ -450,7 +452,7 @@ public class Config {
 	private static final String[][] LAYOUT = {
 		{"silent_aim=silentAim", "move_fix=moveFix", "mode=mode", "aim_speed=aimSpeed", "durability_reserve=durabilityReserve", "break_effects=breakEffects", "range_circle=rangeCircle", "range_theme=rangeTheme", "range_color=rangeColor", "range_width=rangeWidth",
 			"toggle_key=@toggle", "menu_key=@menu",
-			"area_miner=areaMiner", "show_area=showArea", "layer_mining=layerMining", "bottom_up=bottomUp", "smart_cleanup=smartCleanup", "fluid_guard=fluidGuard", "ice_last=iceLast", "auto_eat=autoEat", "auto_mend=autoMend", "hunger_threshold=hungerThreshold", "mend_at=mendAt", "first_key=@first", "second_key=@second", "profile_key=@profile"},
+			"area_miner=areaMiner", "show_area=showArea", "layer_mining=layerMining", "bottom_up=bottomUp", "smart_cleanup=smartCleanup", "fluid_guard=fluidGuard", "ice_last=iceLast", "auto_eat=autoEat", "auto_mend=autoMend", "hunger_threshold=hungerThreshold", "mend_at=mendAt", "stop_attacked=stopAttacked", "stop_low_health=stopLowHealth", "low_health=stopHearts", "stop_full=stopFull", "first_key=@first", "second_key=@second", "profile_key=@profile"},
 		{"speed=flySpeed", "vertical_speed=verticalSpeed", "sensitivity=flySensitivity", "scroll_speed=scrollSpeed",
 			"smoothing=smoothing", "show_body=showBody", "show_hands=showHands", "keep_movement=keepInput", "key=@freecam"},
 		{"rotate_camera=lookCamera", "sensitivity=lookSensitivity", "arrow_control=arrowControl", "arrow_speed=arrowSpeed",
@@ -501,6 +503,12 @@ public class Config {
 			"home_screen=homeScreen", "restyle_menus=menuRestyle"},
 	};
 
+	private static List<String> layout(int index) {
+		List<String> entries = new ArrayList<>(List.of(LAYOUT[index]));
+		if (PackedIceMiner.MODULE_KEYS.containsKey(MODULES[index])) entries.add("key=@" + MODULES[index]);
+		return entries;
+	}
+
 	private static KeyMapping key(String target) {
 		return switch (target) {
 			case "@first" -> PackedIceMiner.FIRST_KEY;
@@ -516,7 +524,8 @@ public class Config {
 			case "@farm" -> PackedIceMiner.FARM_KEY;
 			case "@spectate" -> PackedIceMiner.SPECTATE_KEY;
 			case "@freecam" -> PackedIceMiner.FREECAM_KEY;
-			default -> PackedIceMiner.FREELOOK_KEY;
+			case "@freelook" -> PackedIceMiner.FREELOOK_KEY;
+			default -> PackedIceMiner.MODULE_KEYS.get(target.substring(1));
 		};
 	}
 
@@ -570,7 +579,7 @@ public class Config {
 
 	private static JsonObject settings(int index) {
 		JsonObject settings = new JsonObject();
-		for (String entry : LAYOUT[index]) {
+		for (String entry : layout(index)) {
 			String[] parts = entry.split("=");
 			settings.addProperty(parts[0], format(parts[1]));
 		}
@@ -666,7 +675,7 @@ public class Config {
 			if (index < 0) {
 				throw new JsonParseException("unknown module " + module.getKey());
 			}
-			for (String entry : LAYOUT[index]) {
+			for (String entry : layout(index)) {
 				String[] parts = entry.split("=");
 				if (module.getValue().has(parts[0])) {
 					parse(next, parts[1], module.getValue().get(parts[0]).getAsString(), binds);
@@ -695,6 +704,7 @@ public class Config {
 		retrySeconds = Mth.clamp(retrySeconds, 2, 60);
 		hungerThreshold = Mth.clamp(hungerThreshold, 1, 19);
 		mendAt = Mth.clamp(mendAt, 5, 500);
+		stopHearts = range(stopHearts, 0.5, 9.5, 4);
 		zoomFactor = range(zoomFactor, 1.5, 12, 4);
 		brightness = range(brightness, 0, 1, 1);
 		durabilityReserve = Mth.clamp(durabilityReserve, 5, 200);

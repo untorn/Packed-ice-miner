@@ -18,7 +18,7 @@ A client-side Fabric mod for Minecraft 1.21.11. It mines leftover packed ice wit
 - Press **Right Shift** to open the menu.
 - **Left click** a module to turn it on or off. **Right click** it for its settings. A setting with several choices goes forward with a left click and back with a right click.
 - Press **Ctrl + F** to search.
-- **Left Alt** is the FreeLook key: look around without turning your player. All other keys start unset; set them in the Settings tab.
+- **Left Alt** is the FreeLook key: look around without turning your player. All other keys start unset. Every module can have a key that turns it on and off: set it in the Settings tab or on the module's own page.
 - **Copy Block Coords** shows and copies the coordinates of the block you look at, up to 128 blocks away and in Freecam too.
 
 ## Modules
@@ -41,6 +41,14 @@ Open the chat to arrange the HUD right where it is: drag a panel to move it, scr
 ### Silent Aim and Move Fix
 
 **Silent Aim** mines without turning your camera. It lets go while you move, unless **Move Fix** is on too: then it keeps mining as you walk, sprint or jump, and you still go where you look. Both are off by default.
+
+### Safety Stop
+
+Ice Miner and Auto Walk stop and tell you why when something goes wrong. The switches are at the bottom of Ice Miner's settings:
+
+- **Stop When Attacked** (on): a mob or player hits you. Falls and fire don't count.
+- **Stop At Low Health** (on): you have 4 hearts or less. **Low Health (hearts)** changes the number.
+- **Stop When Inventory Full** (off): no slot is empty.
 
 ### Name Tags and ESP
 

@@ -2,6 +2,8 @@ package dev.icebreaker;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
@@ -57,6 +59,15 @@ public class PackedIceMiner implements ClientModInitializer {
 	static final KeyMapping SELECT_KEY = new KeyMapping(
 		"key.packed-ice-miner.select_order", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 
+	/** The on/off keys of the modules without one above, by their name in the config. */
+	static final Map<String, KeyMapping> MODULE_KEYS = new LinkedHashMap<>();
+	static {
+		Set<String> others = Set.of("ice_miner", "freecam", "free_look", "spectate", "farm_mode", "order_drop", "block_lists", "menu");
+		for (String module : Config.MODULES) {
+			if (!others.contains(module)) MODULE_KEYS.put(module, new KeyMapping("key.packed-ice-miner." + module, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+		}
+	}
+
 	private static final Set<KeyMapping> HELD = new HashSet<>();
 
 	/** One press per physical press: holding a key makes the OS repeat it, and vanilla counts every repeat as a click. */
@@ -85,6 +96,7 @@ public class PackedIceMiner implements ClientModInitializer {
 		KeyBindingHelper.registerKeyBinding(FARM_KEY);
 		KeyBindingHelper.registerKeyBinding(DROP_KEY);
 		KeyBindingHelper.registerKeyBinding(SELECT_KEY);
+		MODULE_KEYS.values().forEach(KeyBindingHelper::registerKeyBinding);
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 			Freecam.tick(mc);
 			FreeLook.tick(mc);
@@ -92,6 +104,9 @@ public class PackedIceMiner implements ClientModInitializer {
 			if (pressed(FARM_KEY)) {
 				if (mc.screen == null && mc.player != null) Farm.toggle();
 			}
+			MODULE_KEYS.forEach((module, key) -> {
+				if (pressed(key) && mc.screen == null && mc.player != null) ClickGui.toggleModule(module);
+			});
 			if (pressed(PROFILE_KEY)) {
 				if (mc.screen == null && mc.player != null) Profiles.next(mc);
 			}

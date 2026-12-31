@@ -15,6 +15,7 @@ import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.selection.AreaSelection;
 import fi.dy.masa.litematica.selection.Box;
 import fi.dy.masa.litematica.world.SchematicWorldHandler;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -111,6 +112,7 @@ public class IceMinerTest implements FabricClientGameTest {
 		if (Boolean.getBoolean("bench")) { dev.icebreaker.PerfBench.run(context); return; }
 		if (Boolean.getBoolean("orders")) { dev.icebreaker.OrderChecks.run(context); return; }
 		if (Boolean.getBoolean("hud")) { dev.icebreaker.HudChecks.run(context); return; }
+		if (Boolean.getBoolean("modules")) { dev.icebreaker.ModuleChecks.run(context); return; }
 		if (Boolean.getBoolean("updates")) { dev.icebreaker.UpdateChecks.chat(context); return; }
 		if (Boolean.getBoolean("live_update")) {
 			context.runOnClient(mc -> {
@@ -151,7 +153,7 @@ public class IceMinerTest implements FabricClientGameTest {
 				.filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !java.util.List.of("version", "autoUpdate", "updateMessages", "lastVersion").contains(f.getName())).count();
 			int exported = com.google.gson.JsonParser.parseString(Config.export()).getAsJsonObject().getAsJsonObject("modules")
 				.entrySet().stream().mapToInt(e -> e.getValue().getAsJsonObject().size()).sum();
-			check(exported == fields + 10, "full config covers every setting and key: " + exported + " of " + (fields + 10));
+			check(exported == fields + 10 + dev.icebreaker.ModuleChecks.keys(), "full config covers every setting and key: " + exported + " of " + (fields + 10 + dev.icebreaker.ModuleChecks.keys()));
 			int rejected = 0;
 			for (String bad : new String[] {"not a config",
 				"{\"format\":\"icebreaker-module-config-1\",\"module\":\"ice_miner\",\"settings\":{\"aim_speed\":\"5\",\"silent_aim\":\"maybe\"}}"}) {
@@ -254,7 +256,7 @@ public class IceMinerTest implements FabricClientGameTest {
 			check(Config.instance.autoWalk, "walk enabled");
 			clickSetting(context, "Auto Walk", 0.5);
 			selectTab(context, 4);
-			clickMenu(context, 1000, 403, 0);
+			clickSetting(context, "Extra Color", 0.97);
 			context.takeScreenshot("picker");
 			clickMenu(context, 830, 346, 0);
 			check(Config.instance.extraColor == 0xC8A9FF, "highlight color changed");
@@ -329,7 +331,9 @@ public class IceMinerTest implements FabricClientGameTest {
 			}
 			int ticks = waitForCleared(context, server);
 			System.out.println("[IceMinerTest] 15 blocks cleared in about " + ticks + " more ticks");
-			check(context.computeOnClient(mc -> mc.player.getYRot()) == yaw && context.computeOnClient(mc -> mc.player.getXRot()) == pitch, "camera unchanged");
+			// Silent aim may add whole circles, which look the same.
+			float turned = context.computeOnClient(mc -> mc.player.getYRot()) - yaw, tilted = context.computeOnClient(mc -> mc.player.getXRot()) - pitch;
+			check(turned % 360 == 0 && tilted == 0, "camera unchanged: turned " + turned + ", tilted " + tilted);
 			context.waitTicks(40);
 			check(isIce(server, WANTED), "schematic ice kept");
 			check(context.computeOnClient(mc -> BreakVisuals.activeAfterimages()) == 0, "afterimages removed");
@@ -394,48 +398,77 @@ public class IceMinerTest implements FabricClientGameTest {
 		context.waitTicks(12);
 	}
 
+	/** A private field, method or record part of the menu. */
+	private static Object menu(Object owner, String name) {
+		try {
+			for (var field : owner.getClass().getDeclaredFields()) {
+				if (!field.getName().equals(name)) continue;
+				field.setAccessible(true);
+				return field.get(owner);
+			}
+			var method = owner.getClass().getDeclaredMethod(name);
+			method.setAccessible(true);
+			return method.invoke(owner);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** How far below the first of these settings the middle of one is. */
+	private static float below(List<?> rows, String label) {
+		float top = 0;
+		for (Object row : rows) {
+			String type = row.getClass().getSimpleName();
+			int height = type.equals("Slider") ? 40 : type.equals("Choice") && (boolean) menu(row, "fits") ? 52 : 30;
+			if (label.equals(menu(row, "label"))) return top + (height == 40 ? 26 : height == 52 ? 36 : 15);
+			top += height;
+		}
+		throw new AssertionError("no setting " + label);
+	}
+
 	private static void clickSetting(ClientGameTestContext context, String label, double fraction) {
-		int y = switch (label) {
-			case "Auto Walk", "Show Extras" -> 29;
-			case "Mode" -> 103;
-			case "Aim Speed" -> 204;
-			case "Toggle Key" -> 293;
-			case "Move HUD" -> 293;
-			case "Menu Key", "Reset Layout" -> 323;
-			case "Freecam Key" -> 253;
-			case "FreeLook Key" -> 243;
-			case "Whitelist" -> 133;
-			case "Blacklist" -> 163;
-			case "Included blocks" -> 193;
-			case "Highlights" -> 223;
-			default -> throw new AssertionError(label);
-		};
+		float below = context.computeOnClient(mc -> {
+			ClickGui gui = (ClickGui) mc.screen;
+			List<?> rows = (List<?>) ((List<?>) menu(gui, "modules")).get((int) menu(gui, "page"));
+			if (label.equals(menu(rows.getFirst(), "label"))) return -1F;
+			float at = below(rows.subList(1, rows.size()), label), unit = ui(gui, "unit");
+			gui.mouseScrolled(ui(gui, "ox") + unit * 1000, ui(gui, "oy") + unit * 200, 0, (ui(gui, "popScroll") - at + 180) / 34);
+			return at;
+		});
+		context.waitTicks(12);
 		float pane = context.computeOnClient(mc -> ui((ClickGui) mc.screen, "paneX"));
-		clickMenu(context, pane + 23 + 194 * fraction, y, 0);
+		clickMenu(context, pane + 23 + 194 * fraction, below < 0 ? 29 : 88 + below - context.computeOnClient(mc -> ui((ClickGui) mc.screen, "popScroll")), 0);
 		if (label.equals("Mode")) {
 			clickMenu(context, pane + 100, 138 + 27 * ((Config.instance.mode + 1) % 5), 0);
 		}
 	}
 
-	public static void openFarm(ClientGameTestContext context) {
+	/** Clicks a module's card on the page with every module. */
+	private static void card(ClientGameTestContext context, int module, int button) {
 		clickMenu(context, 32, 131, 0);
-		clickMenu(context, 200, 372, 1);
+		int at = context.computeOnClient(mc -> ((List<?>) menu(mc.screen, "shownModules")).indexOf(module));
+		context.runOnClient(mc -> {
+			for (int i = 2; i < at / 2; i++) mc.screen.mouseScrolled(0, 0, 0, -1);
+		});
+		context.waitTicks(12);
+		int row = at / 2 - context.computeOnClient(mc -> (int) menu(mc.screen, "moduleRow"));
+		clickMenu(context, 200 + 310 * (at % 2), 100 + 68 * row, button);
+	}
+
+	public static void openFarm(ClientGameTestContext context) {
+		card(context, 17, 1);
 		context.waitTicks(15);
 	}
 
 	/** Opens the Spectate page and starts typing in its name box. */
 	public static void openSpectate(ClientGameTestContext context) {
-		clickMenu(context, 32, 131, 0);
-		clickMenu(context, 510, 304, 1);
+		card(context, 16, 1);
 		context.waitTicks(12);
 		clickMenu(context, 930, 103, 0);
 	}
 
 	private static void selectTab(ClientGameTestContext context, int tab) {
-		int[] x = {200, 510, 200, 200, 510, 510, 200};
-		int[] y = {100, 236, 304, 168, 168, 100, 236};
-		clickMenu(context, 32, 131, 0);
-		clickMenu(context, x[tab], y[tab], 1);
+		card(context, tab, 1);
 		context.waitTicks(6);
 		context.takeScreenshot("gui-" + tab);
 	}
@@ -456,20 +489,19 @@ public class IceMinerTest implements FabricClientGameTest {
 		clickMenu(context, 32, 263, 0);
 		clickMenu(context, 200, 100, 0);
 		check(Config.instance.blockOutline, "Block Outline turns on from the Visuals tab");
-		int[][] cards = {{200, 100}, {510, 100}, {200, 168}, {510, 168}, {200, 236}, {510, 236}, {200, 304}, {510, 304}, {200, 372}};
-		for (int i = 0; i < cards.length; i++) {
-			clickMenu(context, cards[i][0], cards[i][1], 1);
+		for (int i : new int[] {7, 8, 9, 10, 11, 13, 14, 15, 18}) {
+			card(context, i, 1);
 			context.waitTicks(12);
 			context.takeScreenshot("visual-page-" + i);
 		}
-		clickMenu(context, 200, 372, 0);
+		card(context, 18, 0);
 		check(!Config.instance.iosLook, "iOS Look turns off from its card");
 		context.waitTicks(12);
 		context.takeScreenshot("classic-visuals");
-		clickMenu(context, 200, 100, 1);
+		card(context, 7, 1);
 		context.waitTicks(12);
 		context.takeScreenshot("classic-page");
-		clickMenu(context, 200, 100, 1);
+		card(context, 7, 1);
 		clickMenu(context, 32, 351, 0);
 		context.waitTicks(20);
 		context.takeScreenshot("classic-settings");
@@ -483,19 +515,18 @@ public class IceMinerTest implements FabricClientGameTest {
 			Config.instance.menuTheme = 0;
 			Config.instance.menuBend = false;
 		});
-		clickMenu(context, 32, 263, 0);
-		context.waitTicks(12);
-		clickMenu(context, 200, 372, 0);
+		card(context, 18, 0);
 		check(Config.instance.iosLook, "iOS Look turns back on");
 		clickMenu(context, 32, 351, 0);
 		context.waitTicks(20);
 		context.takeScreenshot("settings");
 		boolean sounds = Config.instance.menuSounds;
+		float reset = 104 + context.computeOnClient(mc -> below((List<?>) ((List<?>) menu(mc.screen, "general")).getFirst(), "Reset All Settings"));
 		clickMenu(context, 200, 119, 0);
 		check(Config.instance.menuSounds != sounds, "Settings tab toggles menu sounds");
-		clickMenu(context, 200, 379, 0);
+		clickMenu(context, 200, reset, 0);
 		check(Config.instance.blockOutline, "reset asks first");
-		clickMenu(context, 200, 379, 0);
+		clickMenu(context, 200, reset, 0);
 		check(!Config.instance.blockOutline && context.computeOnClient(mc -> mc.keyboardHandler.getClipboard()).contains("\"block_outline\":{\"enabled\":\"true\""),
 			"second click resets and copies the old config");
 		clickMenu(context, 32, 307, 0);

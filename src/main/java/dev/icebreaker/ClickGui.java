@@ -191,6 +191,16 @@ public class ClickGui extends Screen {
 		sound("boolean_value", setting.state.getAsBoolean() ? 1.08F : 0.92F);
 	}
 
+	/** What a click on the module's card does, for its key. */
+	static void toggleModule(String name) {
+		int index = List.of(Config.MODULES).indexOf(name);
+		Toggle module = (Toggle) new ClickGui().settings(index).getFirst();
+		module.action.run();
+		Config.save();
+		boolean on = module.state.getAsBoolean();
+		Hud.notify(NAMES[index] + (on ? " on" : " off"), on ? Hud.ON : Hud.OFF);
+	}
+
 	public ClickGui() {
 		super(Component.literal("Ice Miner"));
 	}
@@ -211,7 +221,10 @@ public class ClickGui extends Screen {
 		config = Config.instance;
 		modules.clear();
 		for (int i = 0; i < NAMES.length; i++) {
-			modules.add(settings(i));
+			List<Setting> rows = settings(i);
+			KeyMapping key = PackedIceMiner.MODULE_KEYS.get(Config.MODULES[i]);
+			if (key != null) rows.add(new Keybind(NAMES[i] + " Key", key));
+			modules.add(rows);
 		}
 		general.clear();
 		general.add(List.of(
@@ -791,6 +804,10 @@ public class ClickGui extends Screen {
 			rows.add(new Slider("Hunger Threshold", 1, 19, 1, config.hungerThreshold, value -> config.hungerThreshold = (int) value));
 			rows.add(new Toggle("Auto Mend", () -> config.autoMend, () -> config.autoMend = !config.autoMend));
 			rows.add(new Slider("Mend Below", 5, 500, 1, config.mendAt, value -> config.mendAt = (int) value));
+			rows.add(new Toggle("Stop When Attacked", () -> config.stopAttacked, () -> config.stopAttacked = !config.stopAttacked));
+			rows.add(new Toggle("Stop At Low Health", () -> config.stopLowHealth, () -> config.stopLowHealth = !config.stopLowHealth));
+			rows.add(new Slider("Low Health (hearts)", 0.5, 9.5, 0.5, config.stopHearts, value -> config.stopHearts = value));
+			rows.add(new Toggle("Stop When Inventory Full", () -> config.stopFull, () -> config.stopFull = !config.stopFull));
 		}
 		return rows;
 	}
@@ -1324,8 +1341,9 @@ public class ClickGui extends Screen {
 		text(g, NAMES[index], x + inset, y + 13, 14, -1);
 		String found = searching && !query.isEmpty() && !matches(NAMES[index] + " " + DESC[index]) ? matchingSetting(index) : null;
 		marquee(g, found != null ? "Setting: " + found : DESC[index], x + inset, y + 34, 325 - inset, 11.5F, found != null ? accent : muted);
+		KeyMapping own = PackedIceMiner.MODULE_KEYS.get(Config.MODULES[index]);
 		for (Setting row : modules.get(index)) {
-			if (row instanceof Keybind key && key.mapping != PackedIceMiner.GUI_KEY && !key.mapping.isUnbound()) {
+			if (row instanceof Keybind key && key.mapping != PackedIceMiner.GUI_KEY && !key.mapping.isUnbound() && (own == null || own.isUnbound() || key.mapping == own)) {
 				String label = key.mapping.getTranslatedKeyMessage().getString();
 				float w = Math.max(20, MEDIUM.width(label, 10.5F) + 10);
 				if (w < 120) {
@@ -1373,7 +1391,7 @@ public class ClickGui extends Screen {
 
 	private void drawSettings(GuiGraphics g) {
 		String[] titles = {"Menu", "Keybinds", "Profiles"};
-		String[] notes = {Updater.status(), "Click a key, then press the new one. Escape clears it.", "Profiles keep every setting. Rename uses the name on your clipboard."};
+		String[] notes = {Updater.status(), "Click a key, then press the new one. Escape clears it. Other modules have their key on their own page.", "Profiles keep every setting. Rename uses the name on your clipboard."};
 		for (int i = 0; i < 3; i++) drawColumn(g, 74 + 238 * i, 66, i == 2 ? 204 : 404, titles[i], general.get(i), notes[i]);
 		drawColumn(g, 550, 278, 192, "Corners & Coords", general.get(6), "");
 		text(g, "Scroll over a slider for fine adjustments.", 86, 478, 11.5F, muted);
@@ -1428,7 +1446,7 @@ public class ClickGui extends Screen {
 			int h = row instanceof Slider ? 40 : row instanceof Choice choice && choice.fits() ? 52 : 30;
 			if (y + h > 78 && y < 447) {
 				float edge = Math.min(scroll > 0 ? (y + h - 78) / 26 : 1, scroll < popRange ? (447 - y) / 26 : 1);
-				opacity = alpha * in * Mth.clamp(in * 1.6F - i * 0.05F, 0, 1) * Mth.clamp(edge, 0, 1);
+				opacity = alpha * in * Mth.clamp(in * 1.6F - Math.min(i, 12) * 0.05F, 0, 1) * Mth.clamp(edge, 0, 1);
 				if (ios() && i > 1) separator(g, x, y, 216);
 				drawSetting(g, row, x, y);
 			}
@@ -1452,7 +1470,7 @@ public class ClickGui extends Screen {
 		if (page == 0 && popScroll > popRange * 0.33F && popScroll < popRange) {
 			hint = "A " + WorkArea.corner(true) + "   B " + WorkArea.corner(false) + "   Fluid Guard skips ice and exposed liquids.";
 		} else if (page == 0 && popRange > 0 && popScroll == popRange) {
-			hint = "Use hotbar food and offhand XP bottles.";
+			hint = "Uses hotbar food and offhand XP bottles. A stop also ends Auto Walk.";
 		} else if (page == BUILD && BuildOutline.size() == null) {
 			hint = "Type 3 numbers for the size: X, Y, Z. For example 83 26 81.";
 		} else if (page == BUILD && config.buildMove == 1) {
