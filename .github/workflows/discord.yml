@@ -1,0 +1,28 @@
+name: Discord
+
+# Full releases only: test builds are pre-releases and are not posted. Running it by hand posts the latest release.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          gh release view ${TAG:+"$TAG"} --json name,url,body,assets --jq '{embeds: [{
+            title: .name,
+            url: .url,
+            color: 8965375,
+            description: ((.body | split("**Install:**")[0] | .[(index("**What") // 0):] | .[:3800]) + "\n**[Download](\(.assets[0].url // .url))**")
+          }]}' | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"
