@@ -1032,14 +1032,16 @@ public class IceMinerTest implements FabricClientGameTest {
 				if (!context.computeOnClient(mc -> isLookingAhead(mc.player))) check(false, "Move Fix leaves the camera alone: " + move + ", tick " + tick);
 				float sent = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getYRot());
 				// The tick of a sprint jump goes out with the look itself, so its boost does too.
-				if (!aims.isEmpty() && grounded && !ground && context.computeOnClient(mc -> mc.player.isSprinting())) aims.set(aims.size() - 1, 180F);
+				// By the end of that tick the sprint itself can be over.
+				boolean boosted = grounded && !ground && move.startsWith("sprint");
+				if (!aims.isEmpty() && boosted) aims.set(aims.size() - 1, 180F);
 				if (aims.size() > 3) {
 					if (aims.subList(aims.size() - 3, aims.size()).stream().noneMatch(yaw -> Math.abs(Mth.wrapDegrees(yaw - sent)) < 0.01F)) check(false,
 						"the server gets the aim while moving: " + move + ", tick " + tick);
 					// What the keys added this tick, after the ground or air slowed the step before.
 					double slow = slowed ? 0.546 : 0.91;
 					double x = at.x - last.x - step.x * slow, z = at.z - last.z - step.z * slow;
-					if (grounded && !ground && context.computeOnClient(mc -> mc.player.isSprinting())) {
+					if (boosted) {
 						x += Mth.sin(aims.getLast() * Mth.DEG_TO_RAD) * 0.2;
 						z -= Mth.cos(aims.getLast() * Mth.DEG_TO_RAD) * 0.2;
 					}
