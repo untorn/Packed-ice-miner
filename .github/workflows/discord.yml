@@ -1,13 +1,22 @@
 name: Discord
 
-# Full releases only: test builds are pre-releases and are not posted. Running it by hand posts the latest release.
+# Passes GitHub's own event on to Discord, which writes the message itself.
 on:
+  push:
+    branches: ['**']
+  issues:
+    types: [opened, closed, reopened]
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, reopened]
   release:
-    types: [released]
-  workflow_dispatch:
+    types: [published]
+  fork:
+  watch:
+    types: [started]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   post:
@@ -15,14 +24,6 @@ jobs:
     steps:
       - shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.event.release.tag_name }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
-          gh release view ${TAG:+"$TAG"} --json name,url,body,assets --jq '{embeds: [{
-            title: .name,
-            url: .url,
-            color: 8965375,
-            description: ((.body | split("**Install:**")[0] | .[(index("**What") // 0):] | .[:3800]) + "\n**[Download](\(.assets[0].url // .url))**")
-          }]}' | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"
+          curl -fsS -H "Content-Type: application/json" -H "X-GitHub-Event: ${GITHUB_EVENT_NAME%_target}" --data-binary @"$GITHUB_EVENT_PATH" "$DISCORD_WEBHOOK/github"
